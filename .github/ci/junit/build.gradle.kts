@@ -57,14 +57,14 @@ dependencies {
     // compileOnly so the main src (the adapters) compiles; testImplementation so the smoke tests can
     // boot the real servers. Not framework dependencies — the published artifact keeps them
     // compileOnly (non-transitive).
-    compileOnly("org.eclipse.jetty:jetty-server:12.1.15")
-    compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.15")
+    compileOnly("org.eclipse.jetty:jetty-server:12.1.16")
+    compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     compileOnly("io.netty:netty-codec-http:4.2.21.Final")
     compileOnly("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
     compileOnly("io.grpc:grpc-servlet-jakarta:1.86.0")
     compileOnly("io.grpc:grpc-netty-shaded:1.86.0")
-    testImplementation("org.eclipse.jetty:jetty-server:12.1.15")
-    testImplementation("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.15")
+    testImplementation("org.eclipse.jetty:jetty-server:12.1.16")
+    testImplementation("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     testImplementation("io.netty:netty-codec-http:4.2.21.Final")
     testImplementation("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
     testImplementation("io.grpc:grpc-servlet-jakarta:1.86.0")

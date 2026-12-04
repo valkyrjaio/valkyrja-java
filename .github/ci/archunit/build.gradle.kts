@@ -52,8 +52,8 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // Compile the optional worker adapters in application.entry.{jetty,netty,tomcat}.
-    compileOnly("org.eclipse.jetty:jetty-server:12.1.15")
-    compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.15")
+    compileOnly("org.eclipse.jetty:jetty-server:12.1.16")
+    compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     compileOnly("io.netty:netty-codec-http:4.2.21.Final")
     compileOnly("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
     compileOnly("io.grpc:grpc-servlet-jakarta:1.86.0")
@@ -68,8 +68,8 @@ dependencies {
     "testTreeImplementation"("io.grpc:grpc-api:1.86.0")
     "testTreeImplementation"("io.grpc:grpc-netty-shaded:1.86.0")
     "testTreeImplementation"("io.grpc:grpc-servlet-jakarta:1.86.0")
-    "testTreeImplementation"("org.eclipse.jetty:jetty-server:12.1.15")
-    "testTreeImplementation"("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.15")
+    "testTreeImplementation"("org.eclipse.jetty:jetty-server:12.1.16")
+    "testTreeImplementation"("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     "testTreeImplementation"("io.netty:netty-codec-http:4.2.21.Final")
     "testTreeImplementation"("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
 }
