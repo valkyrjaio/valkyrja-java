@@ -14,7 +14,7 @@ public class ApplicationInfo {
 
     public static final String VERSION = "26.13.3";
 
-    public static final String VERSION_BUILD_DATE_TIME = "December 4 2026 13:37:35 MST";
+    public static final String VERSION_BUILD_DATE_TIME = "December 5 2026 13:14:42 MST";
 
     public static final String ASCII =
             """
