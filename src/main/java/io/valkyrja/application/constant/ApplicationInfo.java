@@ -12,9 +12,9 @@ public class ApplicationInfo {
 
     private ApplicationInfo() {}
 
-    public static final String VERSION = "26.13.5";
+    public static final String VERSION = "26.13.6";
 
-    public static final String VERSION_BUILD_DATE_TIME = "December 9 2026 19:46:19 MST";
+    public static final String VERSION_BUILD_DATE_TIME = "December 11 2026 22:40:16 MST";
 
     public static final String ASCII =
             """
