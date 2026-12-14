@@ -1,6 +1,10 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.6...26.x)
+## [Unreleased](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.7...26.x)
+
+## [v26.13.7](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.6...v26.13.7) - 2026-12-13
+
+* [Dependency] build: Update Gradle dependencies by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-java/pull/289
 
 ## [v26.13.6](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.5...v26.13.6) - 2026-12-11
 
