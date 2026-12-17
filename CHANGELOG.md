@@ -1,6 +1,10 @@
 # Release Notes for 26.x
 
-## [Unreleased](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.8...26.x)
+## [Unreleased](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.9...26.x)
+
+## [v26.13.9](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.8...v26.13.9) - 2026-12-17
+
+* [Workflow] ci: Update .github workflow refs to v26.28.1 by [@valkyrja-volundr](https://github.com/valkyrja-volundr)[bot] in https://github.com/valkyrjaio/valkyrja-java/pull/296
 
 ## [v26.13.8](https://github.com/valkyrjaio/valkyrja-java/compare/v26.13.7...v26.13.8) - 2026-12-15
 
