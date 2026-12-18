@@ -19,7 +19,7 @@ public abstract class ChildApplication<P extends ApplicationContract>
         implements ApplicationContract {
 
     protected final P parent;
-    protected final ContainerContract container;
+    private final ContainerContract container;
 
     protected ChildApplication(P parent, ContainerContract container) {
         this.parent = parent;
