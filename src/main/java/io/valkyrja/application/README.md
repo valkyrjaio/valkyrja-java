@@ -139,11 +139,10 @@ component providers of the application.
 public record AppHttpConfig(...) implements HttpConfigContract {}
 ```
 
-Warning: the container publishes the config under the contract it implements.
-`App.bootstrapServices` binds `ConfigContract`, and it binds
-`CliConfigContract`, `HttpConfigContract`, or `GrpcConfigContract` when the
-config implements that contract. Resolve the config through a contract, and
-never through the record.
+The container publishes the config under `ConfigContract`, under each contract
+it implements, and under the class of the record itself. `App.bootstrapServices`
+binds them all. Resolve the config through a contract, so a service still works
+when the application swaps the record.
 
 ```java
 HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
@@ -166,11 +165,13 @@ factory of their protocol.
 6. `bootstrapServices(app, container, config)` binds the application and the
    config, runs each config callback, and loads the container data.
 
-`bootstrapServices` binds the application under `ApplicationContract`, and under
+`bootstrapServices` binds the container under `ContainerContract`. It binds the
+application under `ApplicationContract`, and under
 `HttpApplicationContract`, `CliApplicationContract`, or
 `GrpcApplicationContract` when the application implements it. It binds the
 config under `ConfigContract`, and under each config contract that the config
-implements, `CliHttpConfigContract` and `CliGrpcConfigContract` included.
+implements, `CliHttpConfigContract` and `CliGrpcConfigContract` included. It
+also binds the config under the class of the record itself.
 
 `App.app(config, factory)` runs steps 4 to 6 alone. `Http.app(config)` boots an
 Http application in a new container that way, and it leaves the process-wide

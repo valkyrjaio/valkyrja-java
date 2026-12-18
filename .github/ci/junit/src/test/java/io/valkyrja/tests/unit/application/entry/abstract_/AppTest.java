@@ -39,6 +39,7 @@ import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.support.time.Microtime;
 import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import java.util.List;
@@ -121,8 +122,10 @@ final class AppTest {
         var app = App.app(config, ValkyrjaFixture::new);
         var container = app.getContainer();
 
+        assertSame(container, container.getSingleton(ContainerContract.class));
         assertSame(app, container.getSingleton(ApplicationContract.class));
         assertSame(config, container.getSingleton(ConfigContract.class));
+        assertSame(config, container.getSingleton(Config.class));
         assertEquals(config.timezone(), TimeZone.getDefault().getID());
         assertTrue(container.isSingleton(ContainerDataContract.class));
     }

@@ -84,6 +84,7 @@ public abstract class App {
 
     public static void bootstrapServices(
             ApplicationContract app, ContainerContract container, ConfigContract config) {
+        container.setSingleton(ContainerContract.class, container);
         container.setSingleton(ApplicationContract.class, app);
 
         if (app instanceof CliApplicationContract cliApp) {
@@ -99,6 +100,7 @@ public abstract class App {
         }
 
         container.setSingleton(ConfigContract.class, config);
+        bindConcreteConfig(container, config);
 
         if (config instanceof CliConfigContract cliConfig) {
             container.setSingleton(CliConfigContract.class, cliConfig);
@@ -123,6 +125,17 @@ public abstract class App {
         app.publishProviderCallbacks();
 
         loadContainerData(container);
+    }
+
+    /**
+     * Bind the config under its own class, so a service can resolve the config record itself.
+     *
+     * @param container the container
+     * @param config the application config
+     */
+    @SuppressWarnings("unchecked")
+    public static void bindConcreteConfig(ContainerContract container, ConfigContract config) {
+        container.setSingleton((Class<ConfigContract>) config.getClass(), config);
     }
 
     public static void loadContainerData(ContainerContract container) {
