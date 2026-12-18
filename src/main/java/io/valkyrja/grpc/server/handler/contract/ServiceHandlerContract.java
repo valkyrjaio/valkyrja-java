@@ -32,7 +32,7 @@ public interface ServiceHandlerContract {
     ServiceResponseContract handle(ServiceCallContract call);
 
     /**
-     * Send the response, and return the response the adapter writes, on every path.
+     * Send the response, and return the response that the adapter writes.
      *
      * @param call the inbound call
      * @param response the response produced by {@link #handle}
