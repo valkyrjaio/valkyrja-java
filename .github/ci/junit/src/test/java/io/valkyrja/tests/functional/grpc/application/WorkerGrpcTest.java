@@ -10,11 +10,13 @@ package io.valkyrja.tests.functional.grpc.application;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
+import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;
@@ -128,6 +130,8 @@ final class WorkerGrpcTest {
         var childApp = WorkerGrpc.getChildApplication(app, child);
         WorkerGrpc.bootstrapChildContainer(childApp, child);
 
+        assertSame(childApp, child.getSingleton(ApplicationContract.class));
+        assertSame(childApp, child.getSingleton(GrpcApplicationContract.class));
         assertNotNull(
                 child.getSingleton(
                         io.valkyrja.grpc.server.handler.contract.ServiceHandlerContract.class));

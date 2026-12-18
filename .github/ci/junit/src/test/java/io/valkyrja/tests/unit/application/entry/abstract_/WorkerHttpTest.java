@@ -25,6 +25,7 @@ import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
 import io.valkyrja.application.kernel.HttpChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
@@ -90,6 +91,7 @@ final class WorkerHttpTest {
         WorkerHttp.bootstrapChildContainer(childApp, child);
 
         assertSame(childApp, child.getSingleton(ApplicationContract.class));
+        assertSame(childApp, child.getSingleton(HttpApplicationContract.class));
         assertSame(child, child.getSingleton(ContainerContract.class));
     }
 
