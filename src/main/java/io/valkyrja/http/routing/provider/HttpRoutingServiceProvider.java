@@ -8,7 +8,6 @@
 
 package io.valkyrja.http.routing.provider;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
@@ -78,7 +77,7 @@ public class HttpRoutingServiceProvider implements ServiceProviderContract {
         RouteCollection collection = new RouteCollection();
         container.setSingleton(RouteCollectionContract.class, collection);
 
-        ApplicationContract app = container.getSingleton(ApplicationContract.class);
+        HttpApplicationContract app = container.getSingleton(HttpApplicationContract.class);
 
         // In debug mode the routes are collected from the providers and their controllers'
         // annotations on every boot. Otherwise they are loaded from the generated routing data,

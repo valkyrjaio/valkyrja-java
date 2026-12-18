@@ -15,7 +15,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.message.enum_.RequestMethod;
@@ -115,7 +114,6 @@ final class HttpRoutingServiceProviderTest {
         when(routeProvider.getControllerClasses()).thenReturn(List.of(Object.class));
         when(routeProvider.getRoutes()).thenReturn(List.of(route("direct", "/direct")));
         when(app.getHttpProviders()).thenReturn(List.of(routeProvider));
-        container.setSingleton(ApplicationContract.class, app);
         container.setSingleton(HttpApplicationContract.class, app);
 
         HttpRoutingServiceProvider.publishRouteCollection(container);
@@ -140,7 +138,6 @@ final class HttpRoutingServiceProviderTest {
         when(routeProvider.getControllerClasses()).thenReturn(List.of());
         when(routeProvider.getRoutes()).thenReturn(List.of(route("direct", "/direct")));
         when(app.getHttpProviders()).thenReturn(List.of(routeProvider));
-        container.setSingleton(ApplicationContract.class, app);
         container.setSingleton(HttpApplicationContract.class, app);
 
         HttpRoutingServiceProvider.publishRouteCollection(container);
@@ -153,8 +150,8 @@ final class HttpRoutingServiceProviderTest {
     void publishRouteCollectionOutsideDebugModeLoadsFromRoutingData() {
         var container = new Container();
 
-        var app = mock(ApplicationContract.class);
-        container.setSingleton(ApplicationContract.class, app);
+        var app = mock(HttpApplicationContract.class);
+        container.setSingleton(HttpApplicationContract.class, app);
         container.setSingleton(
                 HttpRoutingDataContract.class,
                 new HttpRoutingData(
