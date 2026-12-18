@@ -19,6 +19,7 @@ import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.data.contract.CliHttpConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
+import io.valkyrja.cli.interaction.message.contract.MessageContract;
 import io.valkyrja.cli.interaction.output.Output;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
@@ -101,7 +102,6 @@ final class HttpListCommandTest {
     @Test
     void runWithRoutesListsPathsNamesAndRegex() {
         Map<String, RouteContract> routes = new LinkedHashMap<>();
-        routes.put("/users", new Route("/users", "users.index", HttpListCommandTest::handle));
         routes.put(
                 "/users/{id}",
                 new DynamicRoute(
@@ -110,10 +110,19 @@ final class HttpListCommandTest {
                         "/users/(\\d+)",
                         List.of(),
                         HttpListCommandTest::handle));
+        routes.put("/users", new Route("/users", "users.index", HttpListCommandTest::handle));
+        routes.put("/about", new Route("/about", "about", HttpListCommandTest::handle));
         when(collection.getAll(RequestMethod.ANY)).thenReturn(routes);
 
         var output = new HttpListCommand(configWithCollection(), outputFactory).run();
 
+        var paths = List.of("/about", "/users", "/users/{id}");
+        assertEquals(
+                paths,
+                output.getMessages().stream()
+                        .map(MessageContract::getText)
+                        .filter(paths::contains)
+                        .toList());
         assertEquals(ExitCode.SUCCESS, output.getExitCode());
         assertTrue(hasText(output, "/users"));
         assertTrue(hasText(output, "users.index"));
