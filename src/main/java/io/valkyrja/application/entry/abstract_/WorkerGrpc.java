@@ -92,7 +92,7 @@ public abstract class WorkerGrpc extends App {
         ServiceHandlerContract handler = childContainer.getSingleton(ServiceHandlerContract.class);
 
         ServiceResponseContract response = handler.handle(call);
-        response = handler.sending(call, response);
+        response = handler.send(call, response);
 
         try {
             writer.accept(response);
@@ -175,7 +175,7 @@ public abstract class WorkerGrpc extends App {
             return;
         }
         opened[0] = true;
-        ServiceResponseContract shell = handler.sending(call, ServiceResponse.ok());
+        ServiceResponseContract shell = handler.send(call, ServiceResponse.ok());
         outbound.sendHeaders(shell.getInitialMetadata());
     }
 

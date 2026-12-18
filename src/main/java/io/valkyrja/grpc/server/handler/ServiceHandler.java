@@ -79,7 +79,7 @@ public class ServiceHandler implements ServiceHandlerContract {
     }
 
     @Override
-    public ServiceResponseContract sending(
+    public ServiceResponseContract send(
             ServiceCallContract call, ServiceResponseContract response) {
         ServiceResponseContract sent = sendingResponseHandler.sendingResponse(call, response);
         container.setSingleton(ServiceResponseContract.class, sent);
@@ -93,7 +93,7 @@ public class ServiceHandler implements ServiceHandlerContract {
 
     @Override
     public ServiceResponseContract run(ServiceCallContract call) {
-        return sending(call, handle(call));
+        return send(call, handle(call));
     }
 
     protected ServiceResponseContract dispatchRouter(ServiceCallContract call) {

@@ -27,16 +27,16 @@ the [http component](../http/README.md), and the two read alike.
 | Method                      | Does                                         |
 | :-------------------------- | :------------------------------------------- |
 | `handle(call)`              | Runs the `CallReceived` stage and the router |
-| `sending(call, response)`   | Runs the `SendingResponse` stage             |
+| `send(call, response)`      | Runs the `SendingResponse` stage             |
 | `terminate(call, response)` | Runs the `ResponseSent` stage                |
-| `run(call)`                 | Calls `handle`, and then `sending`           |
+| `run(call)`                 | Calls `handle`, and then `send`              |
 
 `handle` catches every `Throwable`.
 
 Warning: the debug branch runs first, and it ends the call. When `debugMode` is
 `true` the handler wraps the throwable in a `java.lang.RuntimeException` and
 throws that out of `handle`, so the `ThrowableCaught` stage does not run and
-`run` never reaches `sending`. A `catch` clause that names the original type
+`run` never reaches `send`. A `catch` clause that names the original type
 does not match the wrapper, so read the cause. `GrpcServerServiceProvider` reads
 `app.getDebugMode()` and passes it to the constructor.
 

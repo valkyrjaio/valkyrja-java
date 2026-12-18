@@ -157,13 +157,13 @@ final class ServiceHandlerTest {
     }
 
     @Test
-    void sendingRunsSendingResponseStage() {
+    void sendRunsSendingResponseStage() {
         ServiceCallContract call = call(new CancellationToken());
         ServiceResponseContract in = ServiceResponse.ok();
         ServiceResponseContract out = ServiceResponse.ok("sent");
         when(sendingResponseHandler.sendingResponse(call, in)).thenReturn(out);
 
-        assertSame(out, handler(false).sending(call, in));
+        assertSame(out, handler(false).send(call, in));
         assertSame(out, container.getSingleton(ServiceResponseContract.class));
     }
 
