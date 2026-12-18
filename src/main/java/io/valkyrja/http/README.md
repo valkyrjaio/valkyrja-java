@@ -19,23 +19,24 @@ component. The [application component](../application/README.md) describes them.
 ## The request handler
 
 `io.valkyrja.http.server.handler.contract.RequestHandlerContract` runs one
-request. `RequestHandler` is the default implementation, and `run` performs four
+request. `RequestHandler` is the default implementation, and `run` performs three
 steps.
 
 1. `handle(request)` binds the request as `ServerRequestContract`, runs the
    `RequestReceived` stage, and calls the router.
-2. `sendingResponseHandler.sendingResponse(request, response)` runs the
-   `SendingResponse` stage.
-3. `send(response)` writes the status line, the headers, and the body.
-4. `terminate(request, response)` runs the `ResponseSent` stage.
+2. `send(request, response)` runs the `SendingResponse` stage, binds the
+   response from that stage as `ResponseContract`, and writes the status line,
+   the headers, and the body. `send` returns the response that it writes.
+3. `terminate(request, response)` runs the `ResponseSent` stage with the
+   response that `send` returns.
 
 `handle` catches every `Throwable`.
 
 Warning: the debug branch runs first, and it ends the request. When `debugMode`
 is `true` the handler wraps the throwable in a `java.lang.RuntimeException` and
 throws that out of `handle`. Nothing below this warning then happens: the
-`ThrowableCaught` stage does not run, `run` never reaches `sendingResponse`,
-`send`, or `terminate`, and no response reaches the client. A `catch` clause
+`ThrowableCaught` stage does not run, `run` never reaches `send` or
+`terminate`, and no response reaches the client. A `catch` clause
 that names the original type does not match the wrapper, so read the cause.
 `HttpServerServiceProvider` reads `app.getDebugMode()` and passes it to the
 constructor.

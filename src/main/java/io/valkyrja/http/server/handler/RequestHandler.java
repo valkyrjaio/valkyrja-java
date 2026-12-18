@@ -87,9 +87,14 @@ public class RequestHandler implements RequestHandlerContract {
     }
 
     @Override
-    public RequestHandlerContract send(ResponseContract response) {
-        response.send();
-        return this;
+    public ResponseContract send(ServerRequestContract request, ResponseContract response) {
+        ResponseContract sent = sendingResponseHandler.sendingResponse(request, response);
+
+        container.setSingleton(ResponseContract.class, sent);
+
+        sent.send();
+
+        return sent;
     }
 
     @Override
@@ -99,12 +104,8 @@ public class RequestHandler implements RequestHandlerContract {
 
     @Override
     public void run(ServerRequestContract request) {
-        ResponseContract response = handle(request);
-        response = sendingResponseHandler.sendingResponse(request, response);
+        ResponseContract response = send(request, handle(request));
 
-        container.setSingleton(ResponseContract.class, response);
-
-        send(response);
         terminate(request, response);
     }
 

@@ -8,13 +8,14 @@
 
 package io.valkyrja.tests.unit.http.server.handler;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,6 +35,7 @@ import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.RequestHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 /** Test the http server {@link RequestHandler}. */
 final class RequestHandlerTest {
@@ -138,14 +140,42 @@ final class RequestHandlerTest {
     }
 
     @Test
-    void sendTerminateAndRun() {
-        when(router.dispatch(any())).thenReturn(new EmptyResponse());
+    void sendRunsTheSendingResponseStageAndWritesItsResponse() {
+        var handled = mock(ResponseContract.class);
+        var sent = mock(ResponseContract.class);
+        when(sendingResponseHandler.sendingResponse(request, handled)).thenReturn(sent);
 
-        var handler = handler(false);
-        assertDoesNotThrow(() -> handler.send(new EmptyResponse()));
-        handler.terminate(request, new EmptyResponse());
-        verify(responseSentHandler).responseSent(any(), any());
+        var result = handler(false).send(request, handled);
 
-        assertDoesNotThrow(() -> handler.run(request));
+        assertSame(sent, result);
+        assertSame(sent, container.getSingleton(ResponseContract.class));
+        verify(sent).send();
+        verify(handled, never()).send();
+    }
+
+    @Test
+    void terminateRunsTheResponseSentStage() {
+        var response = new EmptyResponse();
+
+        handler(false).terminate(request, response);
+
+        verify(responseSentHandler).responseSent(request, response);
+    }
+
+    @Test
+    void runSendsTheHandledResponseAndTerminatesWithTheSentResponse() {
+        var handled = mock(ResponseContract.class);
+        var sent = mock(ResponseContract.class);
+        when(router.dispatch(request)).thenReturn(handled);
+        when(sendingResponseHandler.sendingResponse(request, handled)).thenReturn(sent);
+
+        handler(false).run(request);
+
+        InOrder order = inOrder(sendingResponseHandler, sent, responseSentHandler);
+        order.verify(sendingResponseHandler).sendingResponse(request, handled);
+        order.verify(sent).send();
+        order.verify(responseSentHandler).responseSent(request, sent);
+        verify(handled, never()).send();
+        assertSame(sent, container.getSingleton(ResponseContract.class));
     }
 }
