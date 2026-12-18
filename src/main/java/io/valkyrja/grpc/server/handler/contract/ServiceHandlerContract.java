@@ -24,7 +24,7 @@ import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 public interface ServiceHandlerContract {
 
     /**
-     * Handle the call.
+     * Handle the call, and return the response.
      *
      * @param call the inbound call
      * @return the response
@@ -32,7 +32,7 @@ public interface ServiceHandlerContract {
     ServiceResponseContract handle(ServiceCallContract call);
 
     /**
-     * Send the response.
+     * Send the response, and return the response the adapter writes, on every path.
      *
      * @param call the inbound call
      * @param response the response produced by {@link #handle}
@@ -41,7 +41,7 @@ public interface ServiceHandlerContract {
     ServiceResponseContract send(ServiceCallContract call, ServiceResponseContract response);
 
     /**
-     * Terminate the call.
+     * Terminate the call after the adapter writes the response.
      *
      * @param call the inbound call
      * @param response the response that was written
