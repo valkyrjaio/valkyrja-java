@@ -18,6 +18,5 @@ public interface HttpApplicationContract extends ApplicationContract {
      *
      * @return flat list of HTTP route provider instances
      */
-    @Override
     List<HttpRouteProviderContract> getHttpProviders();
 }

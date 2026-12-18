@@ -9,17 +9,22 @@
 package io.valkyrja.application.entry.abstract_;
 
 import io.valkyrja.application.data.contract.CliConfigContract;
+import io.valkyrja.application.data.contract.CliGrpcConfigContract;
+import io.valkyrja.application.data.contract.CliHttpConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
-import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.CliApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.ServiceProvider;
 import io.valkyrja.support.time.Microtime;
+import java.util.function.BiFunction;
 
 public abstract class App {
 
@@ -29,7 +34,15 @@ public abstract class App {
         return APP_START;
     }
 
-    public static ApplicationContract start(ConfigContract config) {
+    /**
+     * Run the process-wide steps, then boot an application from the given factory.
+     *
+     * @param config the application config
+     * @param factory builds the protocol's application from the container and the config
+     * @return the bootstrapped application
+     */
+    public static <C extends ConfigContract, A extends ApplicationContract> A start(
+            C config, BiFunction<ContainerContract, C, A> factory) {
         if (config.debugMode()) {
             defaultExceptionHandler();
         }
@@ -37,7 +50,7 @@ public abstract class App {
         appStart();
         directory(config.dir());
 
-        return app(config);
+        return app(config, factory);
     }
 
     public static void appStart() {
@@ -48,9 +61,17 @@ public abstract class App {
         Directory.setBasePath(dir);
     }
 
-    public static ApplicationContract app(ConfigContract config) {
+    /**
+     * Boot an application from the given factory in a new container, with no process-wide step.
+     *
+     * @param config the application config
+     * @param factory builds the protocol's application from the container and the config
+     * @return the bootstrapped application
+     */
+    public static <C extends ConfigContract, A extends ApplicationContract> A app(
+            C config, BiFunction<ContainerContract, C, A> factory) {
         ContainerContract container = getContainer();
-        ApplicationContract app = getApplication(container, config);
+        A app = factory.apply(container, config);
 
         bootstrapServices(app, container, config);
 
@@ -61,14 +82,22 @@ public abstract class App {
         return new Container();
     }
 
-    public static ApplicationContract getApplication(
-            ContainerContract container, ConfigContract config) {
-        return new Valkyrja(container, config);
-    }
-
     public static void bootstrapServices(
             ApplicationContract app, ContainerContract container, ConfigContract config) {
         container.setSingleton(ApplicationContract.class, app);
+
+        if (app instanceof CliApplicationContract cliApp) {
+            container.setSingleton(CliApplicationContract.class, cliApp);
+        }
+
+        if (app instanceof HttpApplicationContract httpApp) {
+            container.setSingleton(HttpApplicationContract.class, httpApp);
+        }
+
+        if (app instanceof GrpcApplicationContract grpcApp) {
+            container.setSingleton(GrpcApplicationContract.class, grpcApp);
+        }
+
         container.setSingleton(ConfigContract.class, config);
 
         if (config instanceof CliConfigContract cliConfig) {
@@ -81,6 +110,14 @@ public abstract class App {
 
         if (config instanceof GrpcConfigContract grpcConfig) {
             container.setSingleton(GrpcConfigContract.class, grpcConfig);
+        }
+
+        if (config instanceof CliHttpConfigContract cliHttpConfig) {
+            container.setSingleton(CliHttpConfigContract.class, cliHttpConfig);
+        }
+
+        if (config instanceof CliGrpcConfigContract cliGrpcConfig) {
+            container.setSingleton(CliGrpcConfigContract.class, cliGrpcConfig);
         }
 
         app.publishProviderCallbacks();

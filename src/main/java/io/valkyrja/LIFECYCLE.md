@@ -67,16 +67,18 @@ from your configuration. All framework path resolution uses this as its root, so
 file lookups behave consistently regardless of where the PHP process was invoked
 from.
 
-**3. Application instantiation.** A new container is created. The container,
-along with your configuration object, is passed to a new
-`Valkyrja\Application\Kernel\Valkyrja` instance. This instance is the
-application — it holds the container, exposes the configuration, and coordinates
-component loading.
+**3. Application instantiation.** A new container is created. The protocol
+entry passes the container and your configuration object to the application of
+its protocol: `Http` builds an `HttpValkyrja`, `Cli` builds a `CliValkyrja`, and
+`Grpc` builds a `GrpcValkyrja`. This instance is the application. It holds the
+container, exposes the configuration, and coordinates component loading.
 
-Several core singletons are immediately registered into the container: `Env`,
-`Config`, the concrete config class (e.g. `HttpConfig`), `ContainerContract`,
-and `ApplicationContract` itself. If a `CliConfig` is in use, its embedded
-`HttpConfig` is also registered.
+`App.bootstrapServices` binds the application under `ApplicationContract` and
+under the application contract of its protocol, such as
+`HttpApplicationContract`. It binds the config under `ConfigContract` and under
+each protocol config contract that the config implements. A CLI config that
+implements `CliHttpConfigContract` or `CliGrpcConfigContract` is bound under
+that contract too.
 
 ## Loading Components
 
@@ -89,8 +91,10 @@ When `debugMode` is `true` (or no data cache exists), the application iterates
 through the component providers listed in your configuration's `providers`
 array. Each component provider is asked for its container service providers,
 which are registered into the container's deferred service map. Routes and
-events are loaded the same way via `getHttpProviders()`, `getCliProviders()`,
-and `getEventProviders()`.
+events are loaded the same way via `getEventProviders()` and the route reader of
+the protocol, such as `getHttpProviders()`. The application of a protocol reads
+routes only from the component providers that implement the component provider
+contract of that protocol.
 
 No services are instantiated at this stage — the container only builds a map of
 what exists and how to create it. Services are resolved lazily, on first access.

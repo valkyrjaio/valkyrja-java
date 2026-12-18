@@ -10,7 +10,7 @@ package io.valkyrja.application.entry.tomcat;
 
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -58,7 +58,7 @@ public class TomcatHttp extends WorkerHttp {
      * @throws LifecycleException if Tomcat fails to start
      */
     public static Tomcat server(HttpConfigContract config) throws LifecycleException {
-        ApplicationContract app = bootstrap(config);
+        HttpApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         Tomcat tomcat = new Tomcat();

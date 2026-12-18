@@ -8,7 +8,7 @@
 
 package io.valkyrja.grpc.routing.provider;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.grpc.middleware.handler.contract.ResponseSentHandlerContract;
@@ -59,7 +59,7 @@ public class GrpcRoutingServiceProvider implements ServiceProviderContract {
         RouteCollection collection = new RouteCollection();
         container.setSingleton(RouteCollectionContract.class, collection);
 
-        ApplicationContract app = container.getSingleton(ApplicationContract.class);
+        GrpcApplicationContract app = container.getSingleton(GrpcApplicationContract.class);
 
         List<Class<?>> controllers = new ArrayList<>();
         List<RouteContract> routes = new ArrayList<>();

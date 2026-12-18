@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
-import io.valkyrja.application.kernel.ChildApplication;
+import io.valkyrja.application.kernel.HttpChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
@@ -75,7 +75,7 @@ final class WorkerHttpTest {
 
         var childApp = WorkerHttp.getChildApplication(app, child);
 
-        assertInstanceOf(ChildApplication.class, childApp);
+        assertInstanceOf(HttpChildApplication.class, childApp);
         assertSame(child, childApp.getContainer());
         assertNotSame(app, childApp);
     }

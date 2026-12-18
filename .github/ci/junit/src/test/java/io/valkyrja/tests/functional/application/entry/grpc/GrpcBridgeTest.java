@@ -32,7 +32,7 @@ import io.grpc.ServerMethodDefinition;
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
@@ -135,7 +135,7 @@ final class GrpcBridgeTest {
 
     @Test
     void registryLookupBuildsAByteMethodDefinition() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         HandlerRegistry registry = GrpcBridge.registry(app, data);
@@ -447,7 +447,7 @@ final class GrpcBridgeTest {
     @Test
     @Timeout(10)
     void bufferedHalfCloseReturnsWhileTheHeldDrainAwaitsReadiness() throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -498,7 +498,7 @@ final class GrpcBridgeTest {
     @Test
     @Timeout(10)
     void streamingHoldsEmitsUntilTheListenerSignalsReadiness() throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -553,7 +553,7 @@ final class GrpcBridgeTest {
     @Test
     @Timeout(10)
     void streamingDropsEmitsOnceTheCallIsGone() throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -629,7 +629,7 @@ final class GrpcBridgeTest {
     @Test
     @Timeout(10)
     void handlerBuffersUnderFlowControlAndDispatchesOnHalfClose() throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -655,7 +655,7 @@ final class GrpcBridgeTest {
 
     @Test
     void handlerRejectsWhenTheInboundBufferOverflows() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call = mockCall();
 
@@ -683,7 +683,7 @@ final class GrpcBridgeTest {
     @Test
     void handlerHonorsAConfiguredInboundLimit() {
         // A GrpcConfig with a lower maxInboundMessages rejects sooner than the 1000 default.
-        ApplicationContract app = WorkerGrpc.bootstrap(config(2));
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config(2));
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call = mockCall();
 
@@ -707,7 +707,7 @@ final class GrpcBridgeTest {
     void handlerBuffersAClientStreamingMethodRatherThanStreamingIt() throws InterruptedException {
         // Client-streaming (not bidirectional) takes the buffered path: buffer, dispatch on
         // half-close, write one response.
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -730,7 +730,7 @@ final class GrpcBridgeTest {
     @Timeout(5)
     void streamingOnCancelCompletesTheInboundSoTheWorkerThreadFinishes()
             throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -758,7 +758,7 @@ final class GrpcBridgeTest {
     @Timeout(5)
     void streamingRequestsTheHighWaterUpFrontAndRefillsOnePerDrainedMessage()
             throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config(1000));
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config(1000));
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -792,7 +792,7 @@ final class GrpcBridgeTest {
     @Timeout(5)
     void streamingCancelMidStreamAfterAMessageUnwindsTheHandlerAndCloses()
             throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
@@ -832,7 +832,7 @@ final class GrpcBridgeTest {
     @Timeout(5)
     void handlerStreamsBidirectionallyEchoingEachMessageThroughAWorkerThread()
             throws InterruptedException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         ServerCall<byte[], byte[]> call =
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));

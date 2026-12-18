@@ -9,8 +9,10 @@
 package io.valkyrja.application.entry.abstract_;
 
 import io.valkyrja.application.data.contract.GrpcConfigContract;
-import io.valkyrja.application.kernel.ChildApplication;
+import io.valkyrja.application.entry.Grpc;
+import io.valkyrja.application.kernel.GrpcChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
@@ -31,8 +33,8 @@ import java.util.function.Function;
  * <p>Usage — once at worker startup:
  *
  * <pre>{@code
- * ApplicationContract app  = WorkerGrpc.bootstrap(config);
- * ContainerData       data = (ContainerData) app.getContainer().getData();
+ * GrpcApplicationContract app  = WorkerGrpc.bootstrap(config);
+ * ContainerData           data = (ContainerData) app.getContainer().getData();
  * }</pre>
  *
  * <p>Then per call inside the server's request loop:
@@ -57,8 +59,8 @@ public abstract class WorkerGrpc extends App {
      * @param config the gRPC configuration
      * @return the bootstrapped, frozen application
      */
-    public static ApplicationContract bootstrap(GrpcConfigContract config) {
-        ApplicationContract app = start(config);
+    public static GrpcApplicationContract bootstrap(GrpcConfigContract config) {
+        GrpcApplicationContract app = start(config, Grpc::getApplication);
         ContainerContract container = app.getContainer();
 
         bootstrapThrowableHandler(app, container);
@@ -80,12 +82,12 @@ public abstract class WorkerGrpc extends App {
      * @param writer writes the response to the wire (invoked before {@code ResponseSent})
      */
     public static void dispatch(
-            ApplicationContract app,
+            GrpcApplicationContract app,
             ContainerData data,
             ServiceCallContract call,
             Consumer<ServiceResponseContract> writer) {
         ContainerContract childContainer = getChildContainer(app, data);
-        ApplicationContract childApp = getChildApplication(app, childContainer);
+        GrpcApplicationContract childApp = getChildApplication(app, childContainer);
 
         bootstrapChildContainer(childApp, childContainer);
 
@@ -121,12 +123,12 @@ public abstract class WorkerGrpc extends App {
      * @param outbound the transport-side outbound stream
      */
     public static void dispatchStreaming(
-            ApplicationContract app,
+            GrpcApplicationContract app,
             ContainerData data,
             Function<Consumer<Object>, ServiceCallContract> callFactory,
             OutboundStreamContract outbound) {
         ContainerContract childContainer = getChildContainer(app, data);
-        ApplicationContract childApp = getChildApplication(app, childContainer);
+        GrpcApplicationContract childApp = getChildApplication(app, childContainer);
 
         bootstrapChildContainer(childApp, childContainer);
 
@@ -197,9 +199,9 @@ public abstract class WorkerGrpc extends App {
      * @param container the call-scoped child container
      * @return the child application for this call
      */
-    public static ApplicationContract getChildApplication(
-            ApplicationContract app, ContainerContract container) {
-        return new ChildApplication(app, container);
+    public static GrpcApplicationContract getChildApplication(
+            GrpcApplicationContract app, ContainerContract container) {
+        return new GrpcChildApplication(app, container);
     }
 
     /**
@@ -209,8 +211,9 @@ public abstract class WorkerGrpc extends App {
      * @param container the call-scoped child container
      */
     public static void bootstrapChildContainer(
-            ApplicationContract app, ContainerContract container) {
+            GrpcApplicationContract app, ContainerContract container) {
         container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(GrpcApplicationContract.class, app);
         container.setSingleton(ContainerContract.class, container);
     }
 

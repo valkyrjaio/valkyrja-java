@@ -51,7 +51,7 @@
         because it only reads from the already-assigned `config` field.
     -->
     <Match>
-        <Class name="io.valkyrja.application.kernel.Valkyrja" />
+        <Class name="io.valkyrja.application.kernel.abstract_.Valkyrja" />
         <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR" />
     </Match>
 

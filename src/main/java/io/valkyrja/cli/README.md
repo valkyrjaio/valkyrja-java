@@ -133,9 +133,10 @@ List<RouteContract> getRoutes();
 The collector reads the annotations of each controller class. A route in
 `getRoutes` needs no annotation, and a provider returns both.
 
-A component provider returns its route providers from `getCliProviders`.
-`CliRoutingServiceProvider.publishRouteCollection` reads every route provider of
-the application, and it adds the routes of `getRoutes` to the collection.
+A component provider that implements `CliComponentProviderContract` returns its
+route providers from `getCliProviders`.
+`CliRoutingServiceProvider.publishRouteCollection` resolves
+`CliApplicationContract`, reads every route provider of that application, and it adds the routes of `getRoutes` to the collection.
 
 Warning: the framework publishes no binding for
 `io.valkyrja.cli.routing.collector.contract.RouteCollectorContract`.
@@ -468,6 +469,7 @@ names the throwable it caught and names the command whenever the input reads.
 | `RouteCollectionContract`        | `CliRoutingServiceProvider`     | `RouteCollection`, filled from the route providers                                             |
 | `CasterContract`                 | `CliRoutingServiceProvider`     | `Caster`, which applies a parameter cast                                                       |
 | `InputHandlerContract`           | `CliServerServiceProvider`      | `InputHandler`                                                                                 |
+| `HttpListCommand`                | `CliServerServiceProvider`      | `HttpListCommand`, with the `CliHttpConfigContract` binding when the config implements it      |
 
 Each middleware handler reads its list from `CliConfigContract`, so the config
 of the application decides the middleware of each stage.
@@ -511,7 +513,25 @@ annotation on one of them registers nothing either, because the collector that
 reads an annotation carries no binding. An application that wants one returns a
 prebuilt `RouteContract` from `getRoutes()`.
 
-`io.valkyrja.cli.server.constant.CliCommandName` holds the three command names,
+### The Http route list
+
+`HttpListCommand` lists the routes of the Http application, and it runs as
+`http:list`. `CliRoutingCliRouteProvider` registers that route, so every CLI
+application holds it.
+
+The command boots a new Http application from the `httpConfig` of
+`CliHttpConfigContract`, in a container of its own. It then reads the route
+collection of that container. The CLI application registers no Http component.
+
+```java
+public record AppCliConfig(...) implements CliConfigContract, CliHttpConfigContract {}
+```
+
+Warning: a CLI config that does not implement `CliHttpConfigContract` gives the
+command no Http config. The command then writes an error banner and ends with
+the `ERROR` exit code.
+
+`io.valkyrja.cli.server.constant.CliCommandName` holds the four command names,
 and `io.valkyrja.cli.routing.constant.OptionName` and `OptionShortName` hold the
 six global option names.
 

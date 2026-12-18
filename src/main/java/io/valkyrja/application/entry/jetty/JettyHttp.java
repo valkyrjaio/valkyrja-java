@@ -10,7 +10,7 @@ package io.valkyrja.application.entry.jetty;
 
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -61,7 +61,7 @@ public class JettyHttp extends WorkerHttp {
      * @throws Exception if Jetty fails to start
      */
     public static Server server(HttpConfigContract config) throws Exception {
-        ApplicationContract app = bootstrap(config);
+        HttpApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         Server server = new Server(config.port());

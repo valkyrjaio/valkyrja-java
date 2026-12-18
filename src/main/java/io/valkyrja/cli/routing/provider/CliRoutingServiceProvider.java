@@ -8,7 +8,7 @@
 
 package io.valkyrja.cli.routing.provider;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.CliApplicationContract;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
@@ -66,7 +66,7 @@ public class CliRoutingServiceProvider implements ServiceProviderContract {
         RouteCollection collection = new RouteCollection();
         container.setSingleton(RouteCollectionContract.class, collection);
 
-        ApplicationContract app = container.getSingleton(ApplicationContract.class);
+        CliApplicationContract app = container.getSingleton(CliApplicationContract.class);
 
         List<Class<?>> controllers = new ArrayList<>();
         List<RouteContract> routes = new ArrayList<>();

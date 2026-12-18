@@ -20,6 +20,5 @@ public interface CliComponentProviderContract extends ComponentProviderContract 
      * @param app the application
      * @return list of CLI route provider instances
      */
-    @Override
     List<CliRouteProviderContract> getCliProviders(ApplicationContract app);
 }

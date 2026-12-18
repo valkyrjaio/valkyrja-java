@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.unit.application.kernel;
+package io.valkyrja.tests.unit.application.kernel.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -14,13 +14,14 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.kernel.ChildApplication;
-import io.valkyrja.application.kernel.Valkyrja;
+import io.valkyrja.application.kernel.abstract_.ChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.NativeChildContainer;
+import io.valkyrja.tests.fixtures.application.kernel.ChildApplicationFixture;
+import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import io.valkyrja.tests.fixtures.container.SingletonFixture;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,11 +29,13 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Test the {@link ChildApplication}: own container, all other methods delegate to parent. */
+/**
+ * Test the shared {@link ChildApplication}: own container, all other methods delegate to parent.
+ */
 final class ChildApplicationTest {
 
-    private Valkyrja parent;
-    private ChildApplication child;
+    private ValkyrjaFixture parent;
+    private ChildApplicationFixture child;
     private NativeChildContainer childContainer;
 
     private static Config configWith(List<Consumer<ApplicationContract>> callbacks) {
@@ -54,10 +57,10 @@ final class ChildApplicationTest {
     void setUp() {
         var config = new Config();
         var parentContainer = new Container();
-        parent = new Valkyrja(parentContainer, config);
+        parent = new ValkyrjaFixture(parentContainer, config);
 
         childContainer = new NativeChildContainer(parentContainer);
-        child = new ChildApplication(parent, childContainer);
+        child = new ChildApplicationFixture(parent, childContainer);
     }
 
     // getContainer
@@ -76,9 +79,9 @@ final class ChildApplicationTest {
 
         List<Consumer<ApplicationContract>> callbacks = List.of(received::add);
         var parentContainer = new Container();
-        var localParent = new Valkyrja(parentContainer, configWith(callbacks));
+        var localParent = new ValkyrjaFixture(parentContainer, configWith(callbacks));
         var localChild =
-                new ChildApplication(localParent, new NativeChildContainer(parentContainer));
+                new ChildApplicationFixture(localParent, new NativeChildContainer(parentContainer));
 
         localChild.publishProviderCallbacks();
 
@@ -103,21 +106,6 @@ final class ChildApplicationTest {
     @Test
     void getEventProvidersDelegatesToParent() {
         assertEquals(parent.getEventProviders(), child.getEventProviders());
-    }
-
-    @Test
-    void getCliProvidersDelegatesToParent() {
-        assertEquals(parent.getCliProviders(), child.getCliProviders());
-    }
-
-    @Test
-    void getHttpProvidersDelegatesToParent() {
-        assertEquals(parent.getHttpProviders(), child.getHttpProviders());
-    }
-
-    @Test
-    void getGrpcProvidersDelegatesToParent() {
-        assertEquals(parent.getGrpcProviders(), child.getGrpcProviders());
     }
 
     @Test
@@ -158,10 +146,10 @@ final class ChildApplicationTest {
     @Test
     void worksWithChildContainer() {
         var parentContainer = new Container();
-        var localParent = new Valkyrja(parentContainer, new Config());
+        var localParent = new ValkyrjaFixture(parentContainer, new Config());
         var data = (ContainerData) parentContainer.getData();
         var localChildContainer = new ChildContainer(parentContainer, data);
-        var localChild = new ChildApplication(localParent, localChildContainer);
+        var localChild = new ChildApplicationFixture(localParent, localChildContainer);
 
         assertSame(localChildContainer, localChild.getContainer());
         assertEquals(localParent.getEnvironment(), localChild.getEnvironment());
@@ -173,7 +161,7 @@ final class ChildApplicationTest {
     @Test
     void multipleChildrenHaveIndependentContainers() {
         var child2Container = new NativeChildContainer((Container) parent.getContainer());
-        var child2 = new ChildApplication(parent, child2Container);
+        var child2 = new ChildApplicationFixture(parent, child2Container);
 
         assertNotSame(child.getContainer(), child2.getContainer());
         assertEquals(child.getEnvironment(), child2.getEnvironment());
@@ -182,7 +170,7 @@ final class ChildApplicationTest {
     @Test
     void multipleChildrenContainerWritesAreIsolatedFromEachOther() {
         var child2Container = new NativeChildContainer((Container) parent.getContainer());
-        var child2 = new ChildApplication(parent, child2Container);
+        var child2 = new ChildApplicationFixture(parent, child2Container);
 
         var instance = new SingletonFixture();
         child.getContainer().setSingleton(SingletonFixture.class, instance);

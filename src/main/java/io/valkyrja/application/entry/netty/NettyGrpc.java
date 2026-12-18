@@ -13,7 +13,7 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
@@ -66,7 +66,7 @@ public class NettyGrpc extends WorkerGrpc {
      * @throws IOException if the server fails to bind
      */
     public static Server server(GrpcConfigContract config) throws IOException {
-        ApplicationContract app = bootstrap(config);
+        GrpcApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         return NettyServerBuilder.forPort(config.port())

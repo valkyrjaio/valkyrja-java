@@ -49,8 +49,6 @@ final class HttpServerProvidersTest {
                 HttpServerServiceProvider.class, provider.getContainerProviders(app).get(0));
         assertTrue(provider.getComponentProviders(app).isEmpty());
         assertTrue(provider.getEventProviders(app).isEmpty());
-        assertTrue(provider.getCliProviders(app).isEmpty());
-        assertTrue(provider.getHttpProviders(app).isEmpty());
     }
 
     @Test

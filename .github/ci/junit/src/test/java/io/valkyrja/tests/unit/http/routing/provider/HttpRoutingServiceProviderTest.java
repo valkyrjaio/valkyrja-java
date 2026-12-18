@@ -16,6 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.response.EmptyResponse;
@@ -108,13 +109,14 @@ final class HttpRoutingServiceProviderTest {
                 .thenReturn(List.<RouteContract>of(route("generated", "/gen")));
         container.setSingleton(RouteCollectorContract.class, collector);
 
-        var app = mock(ApplicationContract.class);
+        var app = mock(HttpApplicationContract.class);
         when(app.getDebugMode()).thenReturn(true);
         var routeProvider = mock(HttpRouteProviderContract.class);
         when(routeProvider.getControllerClasses()).thenReturn(List.of(Object.class));
         when(routeProvider.getRoutes()).thenReturn(List.of(route("direct", "/direct")));
         when(app.getHttpProviders()).thenReturn(List.of(routeProvider));
         container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(HttpApplicationContract.class, app);
 
         HttpRoutingServiceProvider.publishRouteCollection(container);
 
@@ -132,13 +134,14 @@ final class HttpRoutingServiceProviderTest {
         var container = new Container();
         container.setSingleton(ProcessorContract.class, new Processor());
 
-        var app = mock(ApplicationContract.class);
+        var app = mock(HttpApplicationContract.class);
         when(app.getDebugMode()).thenReturn(true);
         var routeProvider = mock(HttpRouteProviderContract.class);
         when(routeProvider.getControllerClasses()).thenReturn(List.of());
         when(routeProvider.getRoutes()).thenReturn(List.of(route("direct", "/direct")));
         when(app.getHttpProviders()).thenReturn(List.of(routeProvider));
         container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(HttpApplicationContract.class, app);
 
         HttpRoutingServiceProvider.publishRouteCollection(container);
 

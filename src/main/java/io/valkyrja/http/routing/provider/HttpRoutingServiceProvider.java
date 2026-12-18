@@ -9,6 +9,7 @@
 package io.valkyrja.http.routing.provider;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.http.message.response.factory.contract.ResponseFactoryContract;
@@ -107,7 +108,7 @@ public class HttpRoutingServiceProvider implements ServiceProviderContract {
      */
     public static void publishData(ContainerContract container) {
         RouteCollectionContract collection = container.getSingleton(RouteCollectionContract.class);
-        ApplicationContract app = container.getSingleton(ApplicationContract.class);
+        HttpApplicationContract app = container.getSingleton(HttpApplicationContract.class);
         ProcessorContract processor = container.getSingleton(ProcessorContract.class);
 
         List<Class<?>> controllers = new ArrayList<>();

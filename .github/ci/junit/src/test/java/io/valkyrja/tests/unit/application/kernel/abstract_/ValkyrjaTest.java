@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.unit.application.kernel;
+package io.valkyrja.tests.unit.application.kernel.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -14,31 +14,26 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.kernel.Valkyrja;
+import io.valkyrja.application.kernel.abstract_.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.provider.ContainerComponentProvider;
 import io.valkyrja.event.provider.EventComponentProvider;
+import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import io.valkyrja.tests.fixtures.application.provider.CliComponentProviderFixture;
-import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
-import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.HttpComponentProviderFixture;
-import io.valkyrja.tests.fixtures.application.provider.HttpRouteComponentProviderFixture;
-import io.valkyrja.tests.fixtures.cli.routing.provider.CliRouteProviderFixture;
 import io.valkyrja.tests.fixtures.event.provider.ListenerProviderFixture;
-import io.valkyrja.tests.fixtures.grpc.GreeterRouteProviderFixture;
-import io.valkyrja.tests.fixtures.http.routing.provider.HttpRouteProviderFixture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
-/** Test the {@link Valkyrja} application kernel. */
+/** Test the shared {@link Valkyrja} application, through a fixture that serves no protocol. */
 final class ValkyrjaTest {
 
     /** Build a config that overrides only providers and callbacks, keeping all other defaults. */
@@ -60,8 +55,8 @@ final class ValkyrjaTest {
     }
 
     /** Build an application whose config holds the given providers and no callbacks. */
-    private static Valkyrja appWith(ComponentProviderContract... providers) {
-        return new Valkyrja(new Container(), configWith(List.of(providers), List.of()));
+    private static ValkyrjaFixture appWith(ComponentProviderContract... providers) {
+        return new ValkyrjaFixture(new Container(), configWith(List.of(providers), List.of()));
     }
 
     @Test
@@ -69,7 +64,7 @@ final class ValkyrjaTest {
         var config = new Config();
         var container = new Container();
 
-        var application = new Valkyrja(container, config);
+        var application = new ValkyrjaFixture(container, config);
 
         assertSame(container, application.getContainer());
         assertEquals(config.environment(), application.getEnvironment());
@@ -145,71 +140,11 @@ final class ValkyrjaTest {
     }
 
     @Test
-    void getCliProviders() {
-        var application = appWith(new CliRouteComponentProviderFixture());
-
-        var result = application.getCliProviders();
-
-        assertEquals(1, result.size());
-        assertInstanceOf(CliRouteProviderFixture.class, result.get(0));
-    }
-
-    @Test
-    void getCliProvidersIsCached() {
-        var application = appWith(new CliRouteComponentProviderFixture());
-
-        var first = application.getCliProviders();
-
-        assertEquals(1, first.size());
-        assertSame(first, application.getCliProviders());
-    }
-
-    @Test
-    void getHttpProviders() {
-        var application = appWith(new HttpRouteComponentProviderFixture());
-
-        var result = application.getHttpProviders();
-
-        assertEquals(1, result.size());
-        assertInstanceOf(HttpRouteProviderFixture.class, result.get(0));
-    }
-
-    @Test
-    void getHttpProvidersIsCached() {
-        var application = appWith(new HttpRouteComponentProviderFixture());
-
-        var first = application.getHttpProviders();
-
-        assertEquals(1, first.size());
-        assertSame(first, application.getHttpProviders());
-    }
-
-    @Test
-    void getGrpcProviders() {
-        var application = appWith(new GrpcRouteComponentProviderFixture());
-
-        var result = application.getGrpcProviders();
-
-        assertEquals(1, result.size());
-        assertInstanceOf(GreeterRouteProviderFixture.class, result.get(0));
-    }
-
-    @Test
-    void getGrpcProvidersIsCached() {
-        var application = appWith(new GrpcRouteComponentProviderFixture());
-
-        var first = application.getGrpcProviders();
-
-        assertEquals(1, first.size());
-        assertSame(first, application.getGrpcProviders());
-    }
-
-    @Test
     void publishProviderCallbacks() {
         var received = new ArrayList<ApplicationContract>();
 
         List<Consumer<ApplicationContract>> callbacks = List.of(received::add, received::add);
-        var application = new Valkyrja(new Container(), configWith(List.of(), callbacks));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), callbacks));
 
         application.publishProviderCallbacks();
 
@@ -220,18 +155,16 @@ final class ValkyrjaTest {
 
     @Test
     void providerGettersWithNoProviders() {
-        var application = new Valkyrja(new Container(), configWith(List.of(), List.of()));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), List.of()));
 
         assertTrue(application.getProviders().isEmpty());
         assertTrue(application.getContainerProviders().isEmpty());
         assertTrue(application.getEventProviders().isEmpty());
-        assertTrue(application.getCliProviders().isEmpty());
-        assertTrue(application.getHttpProviders().isEmpty());
     }
 
     @Test
     void publishProviderCallbacksWithNoCallbacks() {
-        var application = new Valkyrja(new Container(), configWith(List.of(), List.of()));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), List.of()));
 
         // No exception should be thrown.
         application.publishProviderCallbacks();

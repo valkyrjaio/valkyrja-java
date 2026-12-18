@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.grpc.message.response.ServiceResponse;
@@ -32,11 +32,11 @@ import org.junit.jupiter.api.Test;
 final class GrpcRoutingServiceProviderTest {
 
     private ContainerContract containerWith(GrpcRouteProviderContract provider) {
-        ApplicationContract app = mock(ApplicationContract.class);
+        GrpcApplicationContract app = mock(GrpcApplicationContract.class);
         when(app.getGrpcProviders()).thenReturn(List.of(provider));
 
         ContainerContract container = new Container();
-        container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(GrpcApplicationContract.class, app);
         return container;
     }
 

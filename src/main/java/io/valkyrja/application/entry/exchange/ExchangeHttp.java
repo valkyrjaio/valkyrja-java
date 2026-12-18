@@ -12,7 +12,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -64,7 +64,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @throws IOException if the server socket cannot be opened
      */
     public static HttpServer server(HttpConfigContract config) throws IOException {
-        ApplicationContract app = bootstrap(config);
+        HttpApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         HttpServer server = HttpServer.create(new InetSocketAddress(config.port()), 0);

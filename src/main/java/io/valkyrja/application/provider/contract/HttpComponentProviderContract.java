@@ -20,6 +20,5 @@ public interface HttpComponentProviderContract extends ComponentProviderContract
      * @param app the application
      * @return list of HTTP route provider instances
      */
-    @Override
     List<HttpRouteProviderContract> getHttpProviders(ApplicationContract app);
 }

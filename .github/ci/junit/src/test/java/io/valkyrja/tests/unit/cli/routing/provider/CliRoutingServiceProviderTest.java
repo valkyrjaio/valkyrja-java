@@ -15,7 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.CliApplicationContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
@@ -82,10 +82,10 @@ final class CliRoutingServiceProviderTest {
     @Test
     void publishRouteCollectionWithProviderRoutesOnly() {
         var container = new Container();
-        var app = mock(ApplicationContract.class);
+        var app = mock(CliApplicationContract.class);
         var provider = new CliRoutingCliRouteProvider();
         when(app.getCliProviders()).thenReturn(List.of(provider));
-        container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(CliApplicationContract.class, app);
 
         CliRoutingServiceProvider.publishRouteCollection(container);
 
@@ -95,15 +95,33 @@ final class CliRoutingServiceProviderTest {
     }
 
     @Test
+    void publishRouteCollectionSkipsControllersWhenNoCollectorIsBound() {
+        var container = new Container();
+        var app = mock(CliApplicationContract.class);
+        var provider =
+                mock(io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract.class);
+        when(provider.getControllerClasses()).thenReturn(List.of(Object.class));
+        when(provider.getRoutes()).thenReturn(List.<RouteContract>of(route("direct")));
+        when(app.getCliProviders()).thenReturn(List.of(provider));
+        container.setSingleton(CliApplicationContract.class, app);
+
+        CliRoutingServiceProvider.publishRouteCollection(container);
+
+        var collection = container.getSingleton(RouteCollectionContract.class);
+        assertTrue(collection.has("direct"));
+        assertEquals(1, collection.all().size());
+    }
+
+    @Test
     void publishRouteCollectionUsesCollectorWhenControllersPresent() {
         var container = new Container();
-        var app = mock(ApplicationContract.class);
+        var app = mock(CliApplicationContract.class);
         var provider =
                 mock(io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract.class);
         when(provider.getControllerClasses()).thenReturn(List.of(Object.class));
         when(provider.getRoutes()).thenReturn(List.of());
         when(app.getCliProviders()).thenReturn(List.of(provider));
-        container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(CliApplicationContract.class, app);
         var collector = mock(RouteCollectorContract.class);
         when(collector.getRoutes(any())).thenReturn(List.<RouteContract>of(route("generated")));
         container.setSingleton(RouteCollectorContract.class, collector);

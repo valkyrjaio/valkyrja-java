@@ -12,7 +12,7 @@ import io.grpc.servlet.jakarta.ServletServerBuilder;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import jakarta.servlet.Servlet;
 import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
@@ -67,7 +67,7 @@ public class JettyGrpc extends WorkerGrpc {
      * @throws Exception if Jetty fails to start
      */
     public static Server server(GrpcConfigContract config) throws Exception {
-        ApplicationContract app = bootstrap(config);
+        GrpcApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         ServletServerBuilder builder = new ServletServerBuilder();

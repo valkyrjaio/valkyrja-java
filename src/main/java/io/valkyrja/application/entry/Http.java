@@ -10,7 +10,8 @@ package io.valkyrja.application.entry;
 
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.App;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.HttpValkyrja;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
@@ -32,7 +33,7 @@ public class Http extends App {
      * @param config the HTTP configuration
      */
     public static void run(HttpConfigContract config) {
-        ApplicationContract app = start(config);
+        HttpApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
 
         bootstrapThrowableHandler(app, container);
@@ -40,6 +41,38 @@ public class Http extends App {
         RequestHandlerContract handler = container.getSingleton(RequestHandlerContract.class);
         ServerRequestContract request = getRequest();
         handler.run(request);
+    }
+
+    /**
+     * Run the process-wide steps, then boot the HTTP application.
+     *
+     * @param config the HTTP configuration
+     * @return the bootstrapped HTTP application
+     */
+    public static HttpApplicationContract start(HttpConfigContract config) {
+        return start(config, Http::getApplication);
+    }
+
+    /**
+     * Boot the HTTP application in a new container, with no process-wide step.
+     *
+     * @param config the HTTP configuration
+     * @return the bootstrapped HTTP application
+     */
+    public static HttpApplicationContract app(HttpConfigContract config) {
+        return app(config, Http::getApplication);
+    }
+
+    /**
+     * Build the HTTP application.
+     *
+     * @param container the container
+     * @param config the HTTP configuration
+     * @return the HTTP application
+     */
+    public static HttpApplicationContract getApplication(
+            ContainerContract container, HttpConfigContract config) {
+        return new HttpValkyrja(container, config);
     }
 
     /**

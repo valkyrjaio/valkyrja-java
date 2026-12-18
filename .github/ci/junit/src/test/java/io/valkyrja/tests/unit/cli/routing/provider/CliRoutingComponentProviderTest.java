@@ -9,11 +9,14 @@
 package io.valkyrja.tests.unit.cli.routing.provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.provider.contract.GrpcComponentProviderContract;
+import io.valkyrja.application.provider.contract.HttpComponentProviderContract;
 import io.valkyrja.cli.routing.provider.CliRoutingCliRouteProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingComponentProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingServiceProvider;
@@ -52,12 +55,8 @@ final class CliRoutingComponentProviderTest {
     }
 
     @Test
-    void getHttpProvidersIsEmpty() {
-        assertTrue(provider.getHttpProviders(app).isEmpty());
-    }
-
-    @Test
-    void getGrpcProvidersIsEmpty() {
-        assertTrue(provider.getGrpcProviders(app).isEmpty());
+    void implementsNoContractForAProtocolItDoesNotServe() {
+        assertFalse(HttpComponentProviderContract.class.isInstance(provider));
+        assertFalse(GrpcComponentProviderContract.class.isInstance(provider));
     }
 }

@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;
 import io.valkyrja.grpc.message.cancellation.CancellationToken;
@@ -65,7 +65,7 @@ final class WorkerGrpcTest {
 
     @Test
     void bootstrapThenDispatchWritesResponseBeforeTerminate() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         AtomicReference<ServiceResponseContract> written = new AtomicReference<>();
@@ -80,7 +80,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchRunsResponseSentEvenWhenTheWriterThrows() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         // A wire write that blows up must not skip the ResponseSent stage, or per-call resources
@@ -102,7 +102,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchIsolatesEachCallInAChildContainer() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         AtomicReference<ServiceResponseContract> first = new AtomicReference<>();
@@ -121,7 +121,7 @@ final class WorkerGrpcTest {
 
     @Test
     void lifecycleHelpersAreReusableStandalone() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         var child = WorkerGrpc.getChildContainer(app, data);
@@ -135,7 +135,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchStreamingEchoesInboundAndFiresMiddlewareOnceAtOpenAndClose() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         GreeterControllerFixture.SendingMiddleware.calls.set(0);
         GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);
@@ -160,7 +160,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchStreamingOpensAndClosesEvenWhenTheHandlerEmitsNothing() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         GreeterControllerFixture.SendingMiddleware.calls.set(0);
         GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);

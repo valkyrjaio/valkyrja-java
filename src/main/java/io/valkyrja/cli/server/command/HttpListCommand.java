@@ -6,8 +6,11 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.http.routing.cli.command;
+package io.valkyrja.cli.server.command;
 
+import io.valkyrja.application.data.contract.CliHttpConfigContract;
+import io.valkyrja.application.entry.Http;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.enum_.TextColor;
 import io.valkyrja.cli.interaction.format.TextColorFormat;
@@ -27,14 +30,16 @@ import io.valkyrja.http.routing.data.contract.RouteContract;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
-public class ListCommand {
+public final class HttpListCommand {
 
-    protected RouteCollectionContract collection;
-    protected OutputFactoryContract outputFactory;
+    private final @Nullable CliHttpConfigContract config;
+    private final OutputFactoryContract outputFactory;
 
-    public ListCommand(RouteCollectionContract collection, OutputFactoryContract outputFactory) {
-        this.collection = collection;
+    public HttpListCommand(
+            @Nullable CliHttpConfigContract config, OutputFactoryContract outputFactory) {
+        this.config = config;
         this.outputFactory = outputFactory;
     }
 
@@ -44,6 +49,17 @@ public class ListCommand {
 
     public OutputContract run() {
         OutputContract output = outputFactory.createOutput();
+
+        if (config == null) {
+            return output.withExitCode(ExitCode.ERROR)
+                    .withAddedMessages(new Banner(new ErrorMessage("Http is not configured")));
+        }
+
+        // A fresh Http application, in its own container, so the Cli application registers
+        // nothing of Http's.
+        HttpApplicationContract app = Http.app(config.httpConfig());
+        RouteCollectionContract collection =
+                app.getContainer().getSingleton(RouteCollectionContract.class);
 
         Map<String, RouteContract> routes = collection.getAll(RequestMethod.ANY);
 
@@ -82,7 +98,7 @@ public class ListCommand {
         return output.withAddedMessages(new NewLine());
     }
 
-    protected OutputContract getOutputForDynamicRoute(OutputContract output, RouteContract route) {
+    private OutputContract getOutputForDynamicRoute(OutputContract output, RouteContract route) {
         if (route instanceof DynamicRouteContract dynamic) {
             String regex = dynamic.getRegex();
             if (!regex.isEmpty()) {

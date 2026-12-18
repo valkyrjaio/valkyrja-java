@@ -9,8 +9,10 @@
 package io.valkyrja.application.entry.abstract_;
 
 import io.valkyrja.application.data.contract.HttpConfigContract;
-import io.valkyrja.application.kernel.ChildApplication;
+import io.valkyrja.application.entry.Http;
+import io.valkyrja.application.kernel.HttpChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
@@ -31,8 +33,8 @@ import org.jspecify.annotations.Nullable;
  * <p>Usage — once at worker startup:
  *
  * <pre>{@code
- * ApplicationContract app  = WorkerHttp.bootstrap(config);
- * ContainerData       data = (ContainerData) app.getContainer().getData();
+ * HttpApplicationContract app  = WorkerHttp.bootstrap(config);
+ * ContainerData           data = (ContainerData) app.getContainer().getData();
  * }</pre>
  *
  * <p>Then per-request inside the worker loop:
@@ -70,15 +72,15 @@ public abstract class WorkerHttp extends App {
      * Bootstrap the application once at worker startup.
      *
      * <p>Call this once before the worker request loop begins. The returned {@link
-     * ApplicationContract} is frozen after this call — its container must not be written to again.
-     * Pass it (along with the snapshot from {@code app.getContainer().getData()}) to {@link
+     * HttpApplicationContract} is frozen after this call — its container must not be written to
+     * again. Pass it (along with the snapshot from {@code app.getContainer().getData()}) to {@link
      * #dispatch} for every subsequent request.
      *
      * @param config the HTTP configuration
      * @return the bootstrapped, frozen application
      */
-    public static ApplicationContract bootstrap(HttpConfigContract config) {
-        ApplicationContract app = start(config);
+    public static HttpApplicationContract bootstrap(HttpConfigContract config) {
+        HttpApplicationContract app = start(config, Http::getApplication);
         ContainerContract container = app.getContainer();
 
         bootstrapThrowableHandler(app, container);
@@ -108,12 +110,12 @@ public abstract class WorkerHttp extends App {
      *     terminate})
      */
     public static void dispatch(
-            ApplicationContract app,
+            HttpApplicationContract app,
             ContainerData data,
             ServerRequestContract request,
             Consumer<ResponseContract> emitter) {
         ContainerContract childContainer = getChildContainer(app, data);
-        ApplicationContract childApp = getChildApplication(app, childContainer);
+        HttpApplicationContract childApp = getChildApplication(app, childContainer);
 
         bootstrapChildContainer(childApp, childContainer);
 
@@ -151,7 +153,7 @@ public abstract class WorkerHttp extends App {
     /**
      * Get a child application scoped to the current request.
      *
-     * <p>Returns a {@link ChildApplication} wrapping the frozen parent with the request-scoped
+     * <p>Returns a {@link HttpChildApplication} wrapping the frozen parent with the request-scoped
      * child container, so {@link ApplicationContract} resolves to the request-scoped wrapper rather
      * than the frozen parent.
      *
@@ -159,9 +161,9 @@ public abstract class WorkerHttp extends App {
      * @param container the request-scoped child container
      * @return the child application for this request
      */
-    public static ApplicationContract getChildApplication(
-            ApplicationContract app, ContainerContract container) {
-        return new ChildApplication(app, container);
+    public static HttpApplicationContract getChildApplication(
+            HttpApplicationContract app, ContainerContract container) {
+        return new HttpChildApplication(app, container);
     }
 
     /**
@@ -171,8 +173,9 @@ public abstract class WorkerHttp extends App {
      * @param container the request-scoped child container
      */
     public static void bootstrapChildContainer(
-            ApplicationContract app, ContainerContract container) {
+            HttpApplicationContract app, ContainerContract container) {
         container.setSingleton(ApplicationContract.class, app);
+        container.setSingleton(HttpApplicationContract.class, app);
         container.setSingleton(ContainerContract.class, container);
     }
 

@@ -9,11 +9,14 @@
 package io.valkyrja.container.provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.provider.contract.CliComponentProviderContract;
+import io.valkyrja.application.provider.contract.HttpComponentProviderContract;
 import org.junit.jupiter.api.Test;
 
 final class ContainerComponentProviderTest {
@@ -37,17 +40,13 @@ final class ContainerComponentProviderTest {
     }
 
     @Test
-    void getCliProvidersIsEmpty() {
-        assertTrue(provider.getCliProviders(app).isEmpty());
-    }
-
-    @Test
-    void getHttpProvidersIsEmpty() {
-        assertTrue(provider.getHttpProviders(app).isEmpty());
-    }
-
-    @Test
     void getContainerProvidersReturnsExactlyOne() {
         assertEquals(1, provider.getContainerProviders(app).size());
+    }
+
+    @Test
+    void implementsNoContractForAProtocolItDoesNotServe() {
+        assertFalse(CliComponentProviderContract.class.isInstance(provider));
+        assertFalse(HttpComponentProviderContract.class.isInstance(provider));
     }
 }

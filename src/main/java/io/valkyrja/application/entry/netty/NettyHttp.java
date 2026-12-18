@@ -29,7 +29,7 @@ import io.netty.handler.codec.http.HttpServerCodec;
 import io.netty.handler.codec.http.HttpVersion;
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.HttpApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -73,7 +73,7 @@ public class NettyHttp extends WorkerHttp {
      * @throws InterruptedException if the bind is interrupted
      */
     public static Channel server(HttpConfigContract config) throws InterruptedException {
-        ApplicationContract app = bootstrap(config);
+        HttpApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         EventLoopGroup bossGroup = new NioEventLoopGroup(1);

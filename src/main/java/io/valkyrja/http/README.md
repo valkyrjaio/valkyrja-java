@@ -399,7 +399,6 @@ the implementation.
 | `RequestStructMiddleware`        | `HttpServerServiceProvider`     | The middleware instance                            |
 | `ResponseStructMiddleware`       | `HttpServerServiceProvider`     | The middleware instance                            |
 | `CacheResponseMiddleware`        | `HttpServerServiceProvider`     | The middleware instance                            |
-| `ListCommand`                    | `HttpRoutingCliServiceProvider` | The command that lists the routes                  |
 
 The framework ships one default for each key, and an application replaces a
 default with a publisher of its own. The

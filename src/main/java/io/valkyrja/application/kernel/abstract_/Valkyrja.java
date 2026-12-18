@@ -6,22 +6,19 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.kernel;
+package io.valkyrja.application.kernel.abstract_;
 
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
-import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.event.provider.contract.ListenerProviderContract;
-import io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract;
-import io.valkyrja.http.routing.provider.contract.HttpRouteProviderContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
 
-public class Valkyrja implements ApplicationContract {
+public abstract class Valkyrja implements ApplicationContract {
 
     protected final ContainerContract container;
     protected final ConfigContract config;
@@ -29,11 +26,8 @@ public class Valkyrja implements ApplicationContract {
     protected List<ComponentProviderContract> providers = List.of();
     protected List<ServiceProviderContract> serviceProviders = List.of();
     protected List<ListenerProviderContract> eventProviders = List.of();
-    protected List<CliRouteProviderContract> cliRouteProviders = List.of();
-    protected List<HttpRouteProviderContract> httpRouteProviders = List.of();
-    protected List<GrpcRouteProviderContract> grpcRouteProviders = List.of();
 
-    public Valkyrja(ContainerContract container, ConfigContract config) {
+    protected Valkyrja(ContainerContract container, ConfigContract config) {
         this.container = container;
         this.config = config;
         bootstrapTimezone();
@@ -94,51 +88,6 @@ public class Valkyrja implements ApplicationContract {
         }
 
         return eventProviders;
-    }
-
-    @Override
-    public List<CliRouteProviderContract> getCliProviders() {
-        if (!cliRouteProviders.isEmpty()) {
-            return cliRouteProviders;
-        }
-
-        cliRouteProviders = new ArrayList<>();
-
-        for (ComponentProviderContract provider : getProviders()) {
-            cliRouteProviders.addAll(provider.getCliProviders(this));
-        }
-
-        return cliRouteProviders;
-    }
-
-    @Override
-    public List<HttpRouteProviderContract> getHttpProviders() {
-        if (!httpRouteProviders.isEmpty()) {
-            return httpRouteProviders;
-        }
-
-        httpRouteProviders = new ArrayList<>();
-
-        for (ComponentProviderContract provider : getProviders()) {
-            httpRouteProviders.addAll(provider.getHttpProviders(this));
-        }
-
-        return httpRouteProviders;
-    }
-
-    @Override
-    public List<GrpcRouteProviderContract> getGrpcProviders() {
-        if (!grpcRouteProviders.isEmpty()) {
-            return grpcRouteProviders;
-        }
-
-        grpcRouteProviders = new ArrayList<>();
-
-        for (ComponentProviderContract provider : getProviders()) {
-            grpcRouteProviders.addAll(provider.getGrpcProviders(this));
-        }
-
-        return grpcRouteProviders;
     }
 
     @Override

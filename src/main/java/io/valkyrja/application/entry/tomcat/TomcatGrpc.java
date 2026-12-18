@@ -12,7 +12,7 @@ import io.grpc.servlet.jakarta.ServletServerBuilder;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import jakarta.servlet.Servlet;
 import org.apache.catalina.Context;
@@ -75,7 +75,7 @@ public class TomcatGrpc extends WorkerGrpc {
      * @throws LifecycleException if Tomcat fails to start
      */
     public static Tomcat server(GrpcConfigContract config) throws LifecycleException {
-        ApplicationContract app = bootstrap(config);
+        GrpcApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         ServletServerBuilder builder = new ServletServerBuilder();

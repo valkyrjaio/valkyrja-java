@@ -18,6 +18,5 @@ public interface CliApplicationContract extends ApplicationContract {
      *
      * @return flat list of CLI route provider instances
      */
-    @Override
     List<CliRouteProviderContract> getCliProviders();
 }

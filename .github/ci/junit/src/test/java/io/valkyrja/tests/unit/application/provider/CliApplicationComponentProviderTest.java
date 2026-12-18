@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.application.provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -16,6 +17,9 @@ import static org.mockito.Mockito.mock;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.CliApplicationComponentProvider;
+import io.valkyrja.application.provider.contract.CliComponentProviderContract;
+import io.valkyrja.application.provider.contract.GrpcComponentProviderContract;
+import io.valkyrja.application.provider.contract.HttpComponentProviderContract;
 import io.valkyrja.cli.interaction.provider.CliInteractionComponentProvider;
 import io.valkyrja.cli.middleware.provider.CliMiddlewareComponentProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingComponentProvider;
@@ -53,17 +57,9 @@ final class CliApplicationComponentProviderTest {
     }
 
     @Test
-    void getCliProvidersIsEmpty() {
-        assertTrue(provider.getCliProviders(app).isEmpty());
-    }
-
-    @Test
-    void getHttpProvidersIsEmpty() {
-        assertTrue(provider.getHttpProviders(app).isEmpty());
-    }
-
-    @Test
-    void getGrpcProvidersIsEmpty() {
-        assertTrue(provider.getGrpcProviders(app).isEmpty());
+    void implementsNoContractForAProtocolItDoesNotServe() {
+        assertFalse(CliComponentProviderContract.class.isInstance(provider));
+        assertFalse(HttpComponentProviderContract.class.isInstance(provider));
+        assertFalse(GrpcComponentProviderContract.class.isInstance(provider));
     }
 }

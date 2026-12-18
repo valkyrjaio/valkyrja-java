@@ -8,11 +8,14 @@
 
 package io.valkyrja.cli.server.provider;
 
+import io.valkyrja.application.data.contract.CliHttpConfigContract;
 import io.valkyrja.cli.interaction.data.contract.CliInteractionConfigContract;
+import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.InputReceivedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.cli.routing.dispatcher.contract.RouterContract;
+import io.valkyrja.cli.server.command.HttpListCommand;
 import io.valkyrja.cli.server.handler.InputHandler;
 import io.valkyrja.cli.server.handler.contract.InputHandlerContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
@@ -24,7 +27,22 @@ public class CliServerServiceProvider implements ServiceProviderContract {
 
     @Override
     public Map<Class<?>, Consumer<ContainerContract>> publishers() {
-        return Map.of(InputHandlerContract.class, CliServerServiceProvider::publishInputHandler);
+        return Map.of(
+                InputHandlerContract.class,
+                CliServerServiceProvider::publishInputHandler,
+                HttpListCommand.class,
+                CliServerServiceProvider::publishHttpListCommand);
+    }
+
+    public static void publishHttpListCommand(ContainerContract container) {
+        CliHttpConfigContract config =
+                container.isSingleton(CliHttpConfigContract.class)
+                        ? container.getSingleton(CliHttpConfigContract.class)
+                        : null;
+
+        container.setSingleton(
+                HttpListCommand.class,
+                new HttpListCommand(config, container.getSingleton(OutputFactoryContract.class)));
     }
 
     public static void publishInputHandler(ContainerContract container) {

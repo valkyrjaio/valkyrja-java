@@ -17,7 +17,7 @@ import io.grpc.ServerCallHandler;
 import io.grpc.ServerMethodDefinition;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
@@ -70,7 +70,7 @@ public final class GrpcBridge {
      * @param data the container data snapshot
      * @return the fallback handler registry
      */
-    public static HandlerRegistry registry(ApplicationContract app, ContainerData data) {
+    public static HandlerRegistry registry(GrpcApplicationContract app, ContainerData data) {
         return new HandlerRegistry() {
             @Override
             public ServerMethodDefinition<byte[], byte[]> lookupMethod(
@@ -100,7 +100,7 @@ public final class GrpcBridge {
      * @return the server call handler
      */
     public static ServerCallHandler<byte[], byte[]> handler(
-            ApplicationContract app, ContainerData data, String fullMethodName) {
+            GrpcApplicationContract app, ContainerData data, String fullMethodName) {
         // The buffered path caps and rejects; the streaming path uses this as a flow-control
         // high-water mark. Configurable via GrpcConfig.
         int maxInboundMessages =
@@ -206,7 +206,7 @@ public final class GrpcBridge {
     }
 
     /** Whether the method's route is bidirectional (both streaming flags set). */
-    private static boolean isBidirectional(ApplicationContract app, String method) {
+    private static boolean isBidirectional(GrpcApplicationContract app, String method) {
         RouteCollectionContract collection =
                 app.getContainer().getSingleton(RouteCollectionContract.class);
         if (!collection.has(method)) {
@@ -223,7 +223,7 @@ public final class GrpcBridge {
      * transport thread, where the gRPC {@link Context} is bound) rather than on the virtual thread.
      */
     private static ServerCall.Listener<byte[]> streamingListener(
-            ApplicationContract app,
+            GrpcApplicationContract app,
             ContainerData data,
             ServerCall<byte[], byte[]> call,
             io.grpc.Metadata headers,

@@ -10,7 +10,8 @@ package io.valkyrja.application.entry;
 
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.App;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.GrpcValkyrja;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
@@ -31,11 +32,43 @@ public class Grpc extends App {
      * @param config the gRPC configuration
      * @return the bootstrapped application
      */
-    public static ApplicationContract bootstrap(GrpcConfigContract config) {
-        ApplicationContract app = start(config);
+    public static GrpcApplicationContract bootstrap(GrpcConfigContract config) {
+        GrpcApplicationContract app = start(config);
         bootstrapThrowableHandler(app, app.getContainer());
 
         return app;
+    }
+
+    /**
+     * Run the process-wide steps, then boot the gRPC application.
+     *
+     * @param config the gRPC configuration
+     * @return the bootstrapped gRPC application
+     */
+    public static GrpcApplicationContract start(GrpcConfigContract config) {
+        return start(config, Grpc::getApplication);
+    }
+
+    /**
+     * Boot the gRPC application in a new container, with no process-wide step.
+     *
+     * @param config the gRPC configuration
+     * @return the bootstrapped gRPC application
+     */
+    public static GrpcApplicationContract app(GrpcConfigContract config) {
+        return app(config, Grpc::getApplication);
+    }
+
+    /**
+     * Build the gRPC application.
+     *
+     * @param container the container
+     * @param config the gRPC configuration
+     * @return the gRPC application
+     */
+    public static GrpcApplicationContract getApplication(
+            ContainerContract container, GrpcConfigContract config) {
+        return new GrpcValkyrja(container, config);
     }
 
     /**
@@ -48,7 +81,7 @@ public class Grpc extends App {
      */
     public static ServiceResponseContract handle(
             GrpcConfigContract config, ServiceCallContract call) {
-        ApplicationContract app = bootstrap(config);
+        GrpcApplicationContract app = bootstrap(config);
         ContainerContract container = app.getContainer();
 
         ServiceHandlerContract handler = container.getSingleton(ServiceHandlerContract.class);

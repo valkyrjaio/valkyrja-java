@@ -25,7 +25,7 @@ import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.kernel.contract.GrpcApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
 import java.io.IOException;
@@ -78,7 +78,7 @@ final class GrpcNettyEndToEndTest {
     }
 
     private Server startServer() throws IOException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        GrpcApplicationContract app = WorkerGrpc.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         return NettyServerBuilder.forPort(0)
                 .fallbackHandlerRegistry(GrpcBridge.registry(app, data))

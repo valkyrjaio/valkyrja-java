@@ -21,6 +21,7 @@ final class CliCommandNameTest {
     @Test
     void exposesConstants() {
         assertEquals("help", CliCommandName.HELP);
+        assertEquals("http:list", CliCommandName.HTTP_LIST);
     }
 
     @Test

@@ -20,6 +20,5 @@ public interface GrpcComponentProviderContract extends ComponentProviderContract
      * @param app the application
      * @return list of gRPC route provider instances
      */
-    @Override
     List<GrpcRouteProviderContract> getGrpcProviders(ApplicationContract app);
 }

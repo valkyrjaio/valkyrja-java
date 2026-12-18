@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.CliConfig;
-import io.valkyrja.application.provider.CliWithHttpApplicationComponentProvider;
+import io.valkyrja.application.provider.CliApplicationComponentProvider;
 import org.junit.jupiter.api.Test;
 
 final class CliConfigTest {
@@ -41,7 +41,7 @@ final class CliConfigTest {
         assertTrue(config.throwableCaughtMiddleware().isEmpty());
         assertTrue(config.processExitingMiddleware().isEmpty());
         assertFalse(config.providers().isEmpty());
-        assertInstanceOf(CliWithHttpApplicationComponentProvider.class, config.providers().get(0));
+        assertInstanceOf(CliApplicationComponentProvider.class, config.providers().get(0));
         assertTrue(config.callbacks().isEmpty());
     }
 }

@@ -13,12 +13,9 @@ import io.valkyrja.application.provider.contract.ComponentProviderContract;
 import io.valkyrja.cli.interaction.provider.CliInteractionComponentProvider;
 import io.valkyrja.cli.middleware.provider.CliMiddlewareComponentProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingComponentProvider;
-import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import io.valkyrja.cli.server.provider.CliServerComponentProvider;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.event.provider.contract.ListenerProviderContract;
-import io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract;
-import io.valkyrja.http.routing.provider.contract.HttpRouteProviderContract;
 import io.valkyrja.log.provider.LogComponentProvider;
 import java.util.List;
 
@@ -42,21 +39,6 @@ public class CliApplicationComponentProvider implements ComponentProviderContrac
 
     @Override
     public List<ListenerProviderContract> getEventProviders(ApplicationContract app) {
-        return List.of();
-    }
-
-    @Override
-    public List<CliRouteProviderContract> getCliProviders(ApplicationContract app) {
-        return List.of();
-    }
-
-    @Override
-    public List<HttpRouteProviderContract> getHttpProviders(ApplicationContract app) {
-        return List.of();
-    }
-
-    @Override
-    public List<GrpcRouteProviderContract> getGrpcProviders(ApplicationContract app) {
         return List.of();
     }
 }

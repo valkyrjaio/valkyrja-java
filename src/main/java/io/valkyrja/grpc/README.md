@@ -173,7 +173,8 @@ type.
 
 A route provider returns the controller classes and any prebuilt route.
 `io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract` declares
-the two methods, and a component provider returns its route providers from
+the two methods. A component provider that implements
+`GrpcComponentProviderContract` returns its route providers from
 `getGrpcProviders`. The [application component](../application/README.md)
 describes the providers.
 
