@@ -95,7 +95,15 @@ public enum StatusCode {
     }
 
     public boolean isError() {
-        return value >= INTERNAL_SERVER_ERROR.value;
+        return isClientError() || isServerError();
+    }
+
+    public boolean isClientError() {
+        return value >= 400 && value < 500;
+    }
+
+    public boolean isServerError() {
+        return value >= 500;
     }
 
     public String asPhrase() {
