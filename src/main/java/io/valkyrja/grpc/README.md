@@ -31,6 +31,10 @@ the [http component](../http/README.md), and the two read alike.
 | `terminate(call, response)` | Runs the `ResponseSent` stage                |
 | `run(call)`                 | Calls `handle`, and then `send`              |
 
+An adapter that calls `handle` instead of `run` calls `send` with the response,
+writes the response that `send` returns, and then passes that response to
+`terminate`.
+
 `handle` catches every `Throwable`.
 
 Warning: the debug branch runs first, and it ends the call. When `debugMode` is
