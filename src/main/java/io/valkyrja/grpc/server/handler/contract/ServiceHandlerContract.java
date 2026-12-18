@@ -24,8 +24,7 @@ import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 public interface ServiceHandlerContract {
 
     /**
-     * Run {@code CallReceived} → {@code Router}, converting any thrown throwable via {@code
-     * ThrowableCaught}. Includes the entry-point cancellation pre-check.
+     * Handle the call.
      *
      * @param call the inbound call
      * @return the response
@@ -42,7 +41,7 @@ public interface ServiceHandlerContract {
     ServiceResponseContract send(ServiceCallContract call, ServiceResponseContract response);
 
     /**
-     * Run the {@code ResponseSent} stage after the response has been written to the wire.
+     * Terminate the call.
      *
      * @param call the inbound call
      * @param response the response that was written
