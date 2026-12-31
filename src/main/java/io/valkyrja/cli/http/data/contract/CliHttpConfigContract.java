@@ -6,7 +6,9 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.data.contract;
+package io.valkyrja.cli.http.data.contract;
+
+import io.valkyrja.application.data.contract.HttpConfigContract;
 
 public interface CliHttpConfigContract {
 

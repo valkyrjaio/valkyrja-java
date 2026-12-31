@@ -6,12 +6,13 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.kernel.contract;
+package io.valkyrja.http.application.kernel.contract;
 
 import io.valkyrja.http.routing.provider.contract.HttpRouteProviderContract;
 import java.util.List;
 
-public interface HttpApplicationContract extends ApplicationContract {
+public interface ApplicationContract
+        extends io.valkyrja.application.kernel.contract.ApplicationContract {
 
     /**
      * Get the HTTP route providers of every component provider that serves HTTP.

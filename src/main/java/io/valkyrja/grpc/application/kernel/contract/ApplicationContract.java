@@ -6,12 +6,13 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.kernel.contract;
+package io.valkyrja.grpc.application.kernel.contract;
 
 import io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract;
 import java.util.List;
 
-public interface GrpcApplicationContract extends ApplicationContract {
+public interface ApplicationContract
+        extends io.valkyrja.application.kernel.contract.ApplicationContract {
 
     /**
      * Get the gRPC route providers of every component provider that serves gRPC.

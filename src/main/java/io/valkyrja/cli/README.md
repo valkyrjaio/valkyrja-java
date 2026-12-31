@@ -3,7 +3,7 @@
 ## Introduction
 
 The CLI component runs a command from the arguments of the process. It holds
-four sub-components.
+six sub-components.
 
 | Sub-component | Holds                                                                |
 | :------------ | :------------------------------------------------------------------- |
@@ -11,6 +11,8 @@ four sub-components.
 | `routing`     | The route, the collection, the collector, the caster, and the router |
 | `middleware`  | The six middleware stages and their handlers                         |
 | `server`      | The input handler, the built-in commands, and the exiter             |
+| `application` | The CLI application contract and the CLI component provider contract |
+| `http`        | The contracts for a command that reads the HTTP routes               |
 
 `io.valkyrja.application.entry.Cli` starts the component. The
 [application component](../application/README.md) describes the entry classes
@@ -547,10 +549,10 @@ arguments.
 
 ## Exceptions
 
-Each sub-component holds its own throwables. `CliThrowable` is the contract of
-the component, and each sub-component contract extends it:
-`CliInteractionThrowable`, `CliMiddlewareThrowable`, `CliRoutingThrowable`, and
-`CliServerThrowable`.
+Each sub-component except `application` holds its own throwables. `CliThrowable`
+is the contract of the component, and each sub-component contract extends it:
+`CliHttpThrowable`, `CliInteractionThrowable`, `CliMiddlewareThrowable`,
+`CliRoutingThrowable`, and `CliServerThrowable`.
 
 | Exception                                       | The component throws it when                                               |
 | :---------------------------------------------- | :------------------------------------------------------------------------- |

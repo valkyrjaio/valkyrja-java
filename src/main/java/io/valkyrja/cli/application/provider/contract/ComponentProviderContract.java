@@ -6,13 +6,14 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.provider.contract;
+package io.valkyrja.cli.application.provider.contract;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import java.util.List;
 
-public interface CliComponentProviderContract extends ComponentProviderContract {
+public interface ComponentProviderContract
+        extends io.valkyrja.application.provider.contract.ComponentProviderContract {
 
     /**
      * Get the component's CLI route providers.
