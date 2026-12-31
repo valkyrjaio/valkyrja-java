@@ -39,6 +39,8 @@ ServiceResponseContract response = handler.send(call, handler.handle(call));
 // Before
 public class AppServiceHandler extends ServiceHandler {
 
+    // The constructor does not change.
+
     @Override
     public ServiceResponseContract sending(
             ServiceCallContract call, ServiceResponseContract response) {
@@ -48,6 +50,8 @@ public class AppServiceHandler extends ServiceHandler {
 
 // After
 public class AppServiceHandler extends ServiceHandler {
+
+    // The constructor does not change.
 
     @Override
     public ServiceResponseContract send(
