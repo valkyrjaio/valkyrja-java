@@ -26,11 +26,33 @@ import io.valkyrja.http.message.param.ServerParamCollection;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.tests.fixtures.http.message.response.ResponseVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.Map;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link ServerRequest}. */
 final class ServerRequestTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideIsXmlHttpRequestVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.request.server-request.is-xml-http-request");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsXmlHttpRequestVectors")
+    void isXmlHttpRequestVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        ResponseVectorFixture.serverRequest(vectorCase.inputMap())
+                                .isXmlHttpRequest());
+    }
 
     @Test
     void defaultsHaveEmptyParamCollections() {

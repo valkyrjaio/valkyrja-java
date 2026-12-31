@@ -25,10 +25,40 @@ import io.valkyrja.http.message.stream.throwable.exception.HttpStreamStreamWrite
 import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnreadableStreamException;
 import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnseekableStreamException;
 import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnwritableStreamException;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link StreamFactory}. */
 final class StreamFactoryTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideIsModeReadableVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.stream.factory.stream-factory.is-mode-readable");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsModeReadableVectors")
+    void isModeReadableVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> StreamFactory.isModeReadable(vectorCase.inputString()));
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideIsModeWriteableVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.stream.factory.stream-factory.is-mode-writeable");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsModeWriteableVectors")
+    void isModeWriteableVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> StreamFactory.isModeWriteable(vectorCase.inputString()));
+    }
 
     @Test
     void isModeWriteable() {

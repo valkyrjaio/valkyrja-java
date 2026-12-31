@@ -17,10 +17,100 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupported
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetUnsetException;
 import io.valkyrja.http.message.header.value.Value;
 import io.valkyrja.http.message.header.value.component.Component;
+import io.valkyrja.tests.fixtures.http.message.header.HeaderVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Value} header value. */
 final class ValueTest {
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.value.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectValue(
+                                new Value(HeaderVectorFixture.components(vectorCase.input()))));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromValueVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.value.from-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromValueVectors")
+    void fromValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectValue(
+                                Value.fromValue(vectorCase.inputString())));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideToStringVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.value.to-string");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideToStringVectors")
+    void toStringVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> new Value(HeaderVectorFixture.components(vectorCase.input())).toString());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithAddedComponentsVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.value.with-added-components");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithAddedComponentsVectors")
+    void withAddedComponentsVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectValue(
+                                new Value(
+                                                HeaderVectorFixture.components(
+                                                        vectorCase.inputMap().get("components")))
+                                        .withAddedComponents(
+                                                HeaderVectorFixture.components(
+                                                        vectorCase
+                                                                .inputMap()
+                                                                .get("withAddedComponents")))));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithComponentsVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.value.with-components");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithComponentsVectors")
+    void withComponentsVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectValue(
+                                new Value(
+                                                HeaderVectorFixture.components(
+                                                        vectorCase.inputMap().get("components")))
+                                        .withComponents(
+                                                HeaderVectorFixture.components(
+                                                        vectorCase
+                                                                .inputMap()
+                                                                .get("withComponents")))));
+    }
 
     @Test
     void fromValueSplitsOnSemicolon() {

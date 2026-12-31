@@ -15,18 +15,264 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.message.uri.factory.UriFactory;
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidFromStringException;
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPathException;
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPortException;
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidQueryException;
+import io.valkyrja.tests.fixtures.http.message.MessageVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link UriFactory}. */
 final class UriFactoryTest {
+
+    static Stream<Named<VectorCaseFixture>> provideFilterFragmentVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-fragment");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterFragmentVectors")
+    void filterFragmentVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> UriFactory.filterFragment(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterHostVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-host");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterHostVectors")
+    void filterHostVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> UriFactory.filterHost(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterPathVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-path");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterPathVectors")
+    void filterPathVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> UriFactory.filterPath(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterQueryVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-query");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterQueryVectors")
+    void filterQueryVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> UriFactory.filterQuery(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterSchemeVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-scheme");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterSchemeVectors")
+    void filterSchemeVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    return UriFactory.filterScheme(vectorCase.inputString()).getValue();
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterUserInfoVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.filter-user-info");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterUserInfoVectors")
+    void filterUserInfoVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> UriFactory.filterUserInfo(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromStringVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.from-string");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromStringVectors")
+    void fromStringVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    return projectUri(UriFactory.fromString(vectorCase.inputString()));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsStandardPortVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.is-standard-port");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsStandardPortVectors")
+    void isStandardPortVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> arguments = vectorCase.inputMap();
+
+                    return UriFactory.isStandardPort(
+                            schemeOf(arguments.get("scheme")),
+                            (String) arguments.get("host"),
+                            MessageVectorFixture.integer(arguments.get("port")));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsStandardSecurePortVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.uri.factory.uri-factory.is-standard-secure-port");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsStandardSecurePortVectors")
+    void isStandardSecurePortVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> arguments = vectorCase.inputMap();
+
+                    return UriFactory.isStandardSecurePort(
+                            schemeOf(arguments.get("scheme")),
+                            MessageVectorFixture.integer(arguments.get("port")));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsStandardUnsecurePortVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.uri.factory.uri-factory.is-standard-unsecure-port");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsStandardUnsecurePortVectors")
+    void isStandardUnsecurePortVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> arguments = vectorCase.inputMap();
+
+                    return UriFactory.isStandardUnsecurePort(
+                            schemeOf(arguments.get("scheme")),
+                            MessageVectorFixture.integer(arguments.get("port")));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideValidateFragmentVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.uri.factory.uri-factory.validate-fragment");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideValidateFragmentVectors")
+    void validateFragmentVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    UriFactory.validateFragment(vectorCase.inputString());
+
+                    return null;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideValidatePathVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.validate-path");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideValidatePathVectors")
+    void validatePathVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    UriFactory.validatePath(vectorCase.inputString());
+
+                    return null;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideValidatePortVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.validate-port");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideValidatePortVectors")
+    void validatePortVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    UriFactory.validatePort(vectorCase.inputInt());
+
+                    return null;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideValidateQueryVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.factory.uri-factory.validate-query");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideValidateQueryVectors")
+    void validateQueryVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    UriFactory.validateQuery(vectorCase.inputString());
+
+                    return null;
+                });
+    }
+
+    /** Project a URI to the fields that a vector's `returns` names. */
+    private static Map<String, @Nullable Object> projectUri(UriContract uri) {
+        Map<String, @Nullable Object> projection = new LinkedHashMap<>();
+
+        projection.put("scheme", uri.getScheme().getValue());
+        projection.put("username", uri.getUsername());
+        projection.put("password", uri.getPassword());
+        projection.put("userInfo", uri.getUserInfo());
+        projection.put("host", uri.getHost());
+        projection.put("port", uri.getPort());
+        projection.put("hasPort", uri.hasPort());
+        projection.put("path", uri.getPath());
+        projection.put("query", uri.getQuery());
+        projection.put("fragment", uri.getFragment());
+
+        return projection;
+    }
+
+    /** Get the scheme whose value a vector input names. */
+    private static Scheme schemeOf(@Nullable Object value) {
+        for (Scheme scheme : Scheme.values()) {
+            if (scheme.getValue().equals(value)) {
+                return scheme;
+            }
+        }
+
+        throw new VectorConsumerErrorFixture("No scheme has the value `" + value + "`");
+    }
 
     @Test
     void fromStringParsesFullUrl() {

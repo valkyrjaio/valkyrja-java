@@ -18,12 +18,104 @@ import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.header.factory.HeaderFactory;
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidNameException;
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidValueException;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link HeaderFactory}. */
 final class HeaderFactoryTest {
+
+    static Stream<Named<VectorCaseFixture>> provideAssertValidNameVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.assert-valid-name");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAssertValidNameVectors")
+    void assertValidNameVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    HeaderFactory.assertValidName(vectorCase.inputString());
+
+                    return null;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideAssertValidValueVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.assert-valid-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAssertValidValueVectors")
+    void assertValidValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    HeaderFactory.assertValidValue(vectorCase.inputString());
+
+                    return null;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFilterValueVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.filter-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFilterValueVectors")
+    void filterValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> HeaderFactory.filterValue(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsValidNameVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.is-valid-name");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsValidNameVectors")
+    void isValidNameVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> HeaderFactory.isValidName(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsValidValueVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.is-valid-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsValidValueVectors")
+    void isValidValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> HeaderFactory.isValidValue(vectorCase.inputString()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideMarshalHeadersVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.header.factory.header-factory.marshal-headers");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMarshalHeadersVectors")
+    void marshalHeadersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        projectHeaderLines(
+                                HeaderFactory.marshalHeaders(stringMap(vectorCase.inputMap()))));
+    }
 
     @Test
     void filterValueStripsControlCharacters() {
@@ -96,5 +188,27 @@ final class HeaderFactoryTest {
     @Test
     void isInstantiableBySubclass() {
         assertNotNull(new HeaderFactory() {});
+    }
+
+    /** Get a vector map of strings as a map of strings. */
+    private static Map<String, String> stringMap(Map<String, ?> input) {
+        Map<String, String> map = new LinkedHashMap<>();
+
+        for (Map.Entry<String, ?> entry : input.entrySet()) {
+            map.put(entry.getKey(), String.valueOf(entry.getValue()));
+        }
+
+        return map;
+    }
+
+    /** Project each header, by its key, to its header line. */
+    private static Map<String, String> projectHeaderLines(Map<String, HeaderContract> headers) {
+        Map<String, String> projected = new LinkedHashMap<>();
+
+        for (Map.Entry<String, HeaderContract> entry : headers.entrySet()) {
+            projected.put(entry.getKey(), entry.getValue().getHeaderLine());
+        }
+
+        return projected;
     }
 }

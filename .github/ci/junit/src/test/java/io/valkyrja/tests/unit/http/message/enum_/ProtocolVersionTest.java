@@ -13,7 +13,14 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.http.message.enum_.ProtocolVersion;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link ProtocolVersion} enum. */
 final class ProtocolVersionTest {
@@ -34,5 +41,16 @@ final class ProtocolVersionTest {
         for (ProtocolVersion v : ProtocolVersion.values()) {
             assertSame(v, ProtocolVersion.valueOf(v.name()));
         }
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.protocol-version.from");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromVectors")
+    void fromVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ProtocolVersion.from(vectorCase.inputString()).getValue());
     }
 }

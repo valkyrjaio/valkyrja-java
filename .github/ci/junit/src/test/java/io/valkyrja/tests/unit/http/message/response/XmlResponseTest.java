@@ -14,10 +14,55 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.response.XmlResponse;
+import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.tests.fixtures.http.message.MessageVectorFixture;
+import io.valkyrja.tests.fixtures.http.message.response.ResponseVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link XmlResponse}. */
 final class XmlResponseTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.response.xml-response.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        ResponseVectorFixture.projectResponse(
+                                vectorResponse(vectorCase.inputMap()),
+                                "status",
+                                "reason",
+                                "protocol",
+                                "headers",
+                                "body"));
+    }
+
+    private static ResponseContract vectorResponse(Map<String, @Nullable Object> input) {
+        if (input.isEmpty()) {
+            return new XmlResponse();
+        }
+
+        MessageVectorFixture.requireKeys(input, "XmlResponse", "xml", "status", "headers");
+
+        XmlResponse defaults = new XmlResponse();
+
+        return new XmlResponse(
+                ResponseVectorFixture.contentOr(input, "xml", defaults),
+                ResponseVectorFixture.statusOr(input, defaults),
+                ResponseVectorFixture.headersOr(input, defaults));
+    }
 
     @Test
     void setsXmlContentTypeAndBody() {

@@ -15,10 +15,55 @@ import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.throwable.exception.HttpRedirectResponseException;
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.http.message.uri.factory.UriFactory;
+import io.valkyrja.tests.fixtures.http.message.response.ResponseVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link HttpRedirectResponseException}. */
 final class HttpRedirectResponseExceptionTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.throwable.exception.http-redirect-response-exception.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    HttpRedirectResponseException exception =
+                            new HttpRedirectResponseException(
+                                    map.containsKey("uri")
+                                            ? UriFactory.fromString(String.valueOf(map.get("uri")))
+                                            : null,
+                                    ResponseVectorFixture.statusOrNull(map),
+                                    null,
+                                    ResponseVectorFixture.responseOrNull(map));
+                    Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+
+                    projected.put("status", exception.getStatusCode().getValue());
+                    projected.put("message", exception.getMessage());
+                    projected.put("uri", exception.getUri().toString());
+                    projected.put(
+                            "response",
+                            ResponseVectorFixture.projectExceptionResponse(
+                                    exception.getResponse()));
+
+                    return projected;
+                });
+    }
 
     @Test
     void buildsRedirectResponseWhenNoneProvided() {

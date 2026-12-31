@@ -14,10 +14,62 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.enum_.SameSite;
 import io.valkyrja.http.message.header.value.Cookie;
+import io.valkyrja.tests.fixtures.http.message.header.HeaderVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Cookie} header value. */
 final class CookieTest {
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.cookie.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> projectCookie(cookie(vectorCase)));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDeleteVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.cookie.delete");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDeleteVectors")
+    void deleteVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> cookie(vectorCase).delete().toString());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetMaxAgeVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.cookie.get-max-age");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetMaxAgeVectors")
+    void getMaxAgeVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> cookie(vectorCase).getMaxAge());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideToStringVectors() {
+        return VectorLoaderFixture.provide("http.message.header.value.cookie.to-string");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideToStringVectors")
+    void toStringVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> cookie(vectorCase).toString());
+    }
 
     @Test
     void defaultsForNameOnly() {
@@ -120,5 +172,27 @@ final class CookieTest {
                 ((Cookie) new Cookie("s", "v").withHttpOnly(false))
                         .toString()
                         .contains("httponly"));
+    }
+
+    /** Build the cookie of a vector case. */
+    private static Cookie cookie(VectorCaseFixture vectorCase) {
+        return HeaderVectorFixture.cookie((Map<?, ?>) vectorCase.inputMap().get("cookie"));
+    }
+
+    /** Project a cookie to each of its attributes. */
+    private static Map<String, @Nullable Object> projectCookie(Cookie cookie) {
+        Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+        projected.put("name", cookie.getName());
+        projected.put("value", cookie.getValue());
+        projected.put("expire", cookie.getExpire());
+        projected.put("path", cookie.getPath());
+        projected.put("domain", cookie.getDomain());
+        projected.put("secure", cookie.isSecure());
+        projected.put("httpOnly", cookie.isHttpOnly());
+        projected.put("raw", cookie.isRaw());
+        projected.put("sameSite", cookie.getSameSite().getValue());
+        projected.put("maxAge", cookie.getMaxAge());
+
+        return projected;
     }
 }

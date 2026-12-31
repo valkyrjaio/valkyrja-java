@@ -18,10 +18,99 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidName
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetSetException;
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetUnsetException;
 import io.valkyrja.http.message.header.value.Value;
+import io.valkyrja.tests.fixtures.http.message.header.HeaderVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Header}. */
 final class HeaderTest {
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.header.header.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectHeader(
+                                HeaderVectorFixture.header(vectorCase.inputMap())));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromValueVectors() {
+        return VectorLoaderFixture.provide("http.message.header.header.from-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromValueVectors")
+    void fromValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectHeader(
+                                Header.fromValue(vectorCase.inputString())));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithAddedValuesVectors() {
+        return VectorLoaderFixture.provide("http.message.header.header.with-added-values");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithAddedValuesVectors")
+    void withAddedValuesVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectHeader(
+                                HeaderVectorFixture.header(vectorCase.inputMap())
+                                        .withAddedValues(
+                                                HeaderVectorFixture.headerValues(
+                                                        vectorCase
+                                                                .inputMap()
+                                                                .get("withAddedValues")))));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithNameVectors() {
+        return VectorLoaderFixture.provide("http.message.header.header.with-name");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithNameVectors")
+    void withNameVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectHeader(
+                                HeaderVectorFixture.header(vectorCase.inputMap())
+                                        .withName(
+                                                String.valueOf(
+                                                        vectorCase.inputMap().get("withName")))));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithValuesVectors() {
+        return VectorLoaderFixture.provide("http.message.header.header.with-values");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithValuesVectors")
+    void withValuesVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        HeaderVectorFixture.projectHeader(
+                                HeaderVectorFixture.header(vectorCase.inputMap())
+                                        .withValues(
+                                                HeaderVectorFixture.headerValues(
+                                                        vectorCase.inputMap().get("withValues")))));
+    }
 
     @Test
     void constructorNormalizesName() {

@@ -18,15 +18,259 @@ import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.response.Response;
+import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.Stream;
+import io.valkyrja.tests.fixtures.http.message.MessageVectorFixture;
+import io.valkyrja.tests.fixtures.http.message.header.HeaderVectorFixture;
+import io.valkyrja.tests.fixtures.http.message.response.ResponseVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Response} and the abstract {@code Message} base. */
 final class ResponseTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        ResponseVectorFixture.projectResponse(
+                                vectorConstruct(vectorCase.inputMap()),
+                                "status",
+                                "reason",
+                                "protocol",
+                                "headers",
+                                "body"));
+    }
+
+    private static ResponseContract vectorConstruct(Map<String, @Nullable Object> input) {
+        if (input.isEmpty()) {
+            return new Response();
+        }
+
+        MessageVectorFixture.requireKeys(input, "Response", "body", "status", "headers");
+
+        Response defaults = new Response();
+
+        return new Response(
+                input.containsKey("body")
+                        ? ResponseVectorFixture.stream(String.valueOf(input.get("body")))
+                        : defaults.getBody(),
+                ResponseVectorFixture.statusOr(input, defaults),
+                ResponseVectorFixture.headersOr(input, defaults));
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideCreateVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.create");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideCreateVectors")
+    void createVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+
+                    return ResponseVectorFixture.projectResponse(
+                            Response.create(
+                                    ResponseVectorFixture.stringOrNull(map, "content"),
+                                    ResponseVectorFixture.statusOrNull(map),
+                                    ResponseVectorFixture.headersOrNull(map)),
+                            "status",
+                            "reason",
+                            "protocol",
+                            "headers",
+                            "body");
+                });
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideSendHeadersVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.send-headers");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSendHeadersVectors")
+    void sendHeadersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    ResponseContract response =
+                            vectorWithCookies(vectorResponse(map), map.get("cookies"));
+
+                    return captureStdout(response::sendHeaders).lines().toList();
+                });
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideSendHttpLineVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.send-http-line");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSendHttpLineVectors")
+    void sendHttpLineVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    ResponseContract response = vectorResponse(map);
+
+                    if (map.containsKey("protocol")) {
+                        response =
+                                (ResponseContract)
+                                        response.withProtocolVersion(
+                                                ProtocolVersion.from(
+                                                        String.valueOf(map.get("protocol"))));
+                    }
+
+                    if (map.containsKey("reason")) {
+                        response = response.withReasonPhrase(String.valueOf(map.get("reason")));
+                    }
+
+                    return captureStdout(response::sendHttpLine).lines().findFirst().orElse("");
+                });
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideWithBodyVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.with-body");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithBodyVectors")
+    void withBodyVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+
+                    return Response.create(String.valueOf(map.get("body")), null, null)
+                            .withBody(
+                                    ResponseVectorFixture.stream(
+                                            String.valueOf(map.get("newBody"))))
+                            .getBody()
+                            .toString();
+                });
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideWithCookieVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.with-cookie");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithCookieVectors")
+    void withCookieVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        ResponseVectorFixture.projectHeaders(
+                                vectorWithCookies(
+                                                new Response(),
+                                                vectorCase.inputMap().get("cookies"))
+                                        .getHeaders()));
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideWithProtocolVersionVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.with-protocol-version");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithProtocolVersionVectors")
+    void withProtocolVersionVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        new Response()
+                                .withProtocolVersion(
+                                        ProtocolVersion.from(
+                                                String.valueOf(
+                                                        vectorCase.inputMap().get("protocol"))))
+                                .getProtocolVersion()
+                                .getValue());
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideWithReasonPhraseVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.with-reason-phrase");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithReasonPhraseVectors")
+    void withReasonPhraseVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+
+                    return ResponseVectorFixture.projectResponse(
+                            vectorResponse(map).withReasonPhrase(String.valueOf(map.get("reason"))),
+                            "status",
+                            "reason");
+                });
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideWithStatusCodeVectors() {
+        return VectorLoaderFixture.provide("http.message.response.response.with-status-code");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithStatusCodeVectors")
+    void withStatusCodeVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    ResponseContract response = vectorResponse(map);
+
+                    if (map.containsKey("reason")) {
+                        response = response.withReasonPhrase(String.valueOf(map.get("reason")));
+                    }
+
+                    return ResponseVectorFixture.projectResponse(
+                            response.withStatusCode(
+                                    ResponseVectorFixture.status(map.get("newStatus"))),
+                            "status",
+                            "reason");
+                });
+    }
+
+    private static ResponseContract vectorResponse(Map<String, @Nullable Object> input) {
+        return Response.create(
+                null,
+                ResponseVectorFixture.statusOrNull(input),
+                ResponseVectorFixture.headersOrNull(input));
+    }
+
+    private static ResponseContract vectorWithCookies(
+            ResponseContract response, @Nullable Object cookies) {
+        ResponseContract result = response;
+
+        if (cookies instanceof List<?> items) {
+            for (Object item : items) {
+                Map<?, ?> cookie = (Map<?, ?>) item;
+
+                result = result.withCookie(HeaderVectorFixture.cookie(cookie));
+            }
+        }
+
+        return result;
+    }
 
     private static String captureStdout(Supplier<?> action) {
         var original = System.out;

@@ -21,11 +21,25 @@ import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidUplo
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileMoveFailureException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileUnableToWriteFileException;
 import io.valkyrja.http.message.stream.Stream;
+import io.valkyrja.http.message.stream.contract.StreamContract;
+import io.valkyrja.tests.fixtures.http.message.MessageVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link UploadedFile}. */
 final class UploadedFileTest {
@@ -174,5 +188,168 @@ final class UploadedFileTest {
         file.moveTo(target.toString());
 
         assertEquals("data", Files.readString(target));
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.file.uploaded-file.construct");
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideGetStreamVectors() {
+        return VectorLoaderFixture.provide("http.message.file.uploaded-file.get-stream");
+    }
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideMoveToVectors() {
+        return VectorLoaderFixture.provide("http.message.file.uploaded-file.move-to");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    UploadedFile file = createVectorUploadedFile(map, createVectorStream(map));
+                    Map<String, Object> projected = new LinkedHashMap<>();
+
+                    projected.put("size", file.getSize());
+                    projected.put("hasSize", file.hasSize());
+                    projected.put("clientFilename", file.getClientFilename());
+                    projected.put("hasClientFilename", file.hasClientFilename());
+                    projected.put("clientMediaType", file.getClientMediaType());
+                    projected.put("hasClientMediaType", file.hasClientMediaType());
+
+                    return projected;
+                });
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetStreamVectors")
+    void getStreamVectors(VectorCaseFixture vectorCase, @TempDir Path directory) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    UploadedFile file = createVectorUploadedFile(map, createVectorStream(map));
+                    List<Map<String, @Nullable Object>> steps =
+                            map.containsKey("steps") ? vectorCase.steps() : List.of();
+                    List<@Nullable Object> results = runVectorSteps(file, steps, directory);
+                    // A case whose last step is getStream already holds the stream.
+                    Object stream =
+                            !steps.isEmpty()
+                                            && "getStream"
+                                                    .equals(steps.get(steps.size() - 1).get("call"))
+                                    ? results.get(results.size() - 1)
+                                    : file.getStream();
+                    Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+
+                    projected.put("content", String.valueOf(stream));
+                    projected.put(
+                            "sourceAfter",
+                            map.get("file") instanceof String source
+                                    ? Files.readString(Path.of(source))
+                                    : null);
+
+                    return projected;
+                });
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMoveToVectors")
+    void moveToVectors(VectorCaseFixture vectorCase, @TempDir Path directory) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+
+                    if (map.get("directories") instanceof List<?> directories) {
+                        for (Object subdirectory : directories) {
+                            Files.createDirectory(directory.resolve(String.valueOf(subdirectory)));
+                        }
+                    }
+
+                    Stream stream = createVectorStream(map);
+                    UploadedFile file = createVectorUploadedFile(map, stream);
+                    List<Map<String, @Nullable Object>> steps = vectorCase.steps();
+
+                    if (stream != null && map.containsKey("position")) {
+                        stream.seek(
+                                MessageVectorFixture.integer(map.get("position")),
+                                StreamContract.SEEK_SET);
+                    }
+
+                    runVectorSteps(file, steps, directory);
+
+                    Object target =
+                            ((List<?>)
+                                            Objects.requireNonNull(
+                                                    steps.get(steps.size() - 1).get("args")))
+                                    .get(0);
+                    Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+
+                    projected.put(
+                            "target", Files.readString(directory.resolve(String.valueOf(target))));
+                    projected.put(
+                            "sourceExists",
+                            map.get("file") instanceof String source
+                                    ? Files.isRegularFile(Path.of(source))
+                                    : null);
+                    projected.put("streamReadable", stream == null ? null : stream.isReadable());
+
+                    return projected;
+                });
+    }
+
+    /** Build the stream that a vector input names, or null when the input names none. */
+    private static @Nullable Stream createVectorStream(Map<String, @Nullable Object> input) {
+        if (!input.containsKey("stream")) {
+            return null;
+        }
+
+        Stream stream = new Stream();
+        stream.write(String.valueOf(input.get("stream")));
+        stream.rewind();
+
+        return stream;
+    }
+
+    /** Build the uploaded file that a vector input names. */
+    private static UploadedFile createVectorUploadedFile(
+            Map<String, @Nullable Object> input, @Nullable Stream stream) {
+        Map<String, @Nullable Object> arguments =
+                MessageVectorFixture.without(input, "steps", "position", "directories");
+
+        // Each argument but size takes null when it is absent.
+        if (!arguments.containsKey("size")
+                || !Set.of("file", "stream", "size", "fileName", "mediaType")
+                        .containsAll(arguments.keySet())) {
+            throw MessageVectorFixture.noOverload("UploadedFile", arguments);
+        }
+
+        return new UploadedFile(
+                (String) input.get("file"),
+                stream,
+                MessageVectorFixture.integer(input.get("size")),
+                (String) input.get("fileName"),
+                (String) input.get("mediaType"));
+    }
+
+    /** Run the steps of a vector input on a file, with each moveTo target inside a directory. */
+    private static List<@Nullable Object> runVectorSteps(
+            UploadedFile file, List<Map<String, @Nullable Object>> steps, Path directory)
+            throws Exception {
+        return VectorAssertFixture.runVectorSteps(
+                steps,
+                (call, args) ->
+                        switch (call) {
+                            case "moveTo" -> {
+                                file.moveTo(
+                                        directory.resolve(String.valueOf(args.get(0))).toString());
+
+                                yield null;
+                            }
+                            case "getStream" -> file.getStream();
+                            default -> throw VectorAssertFixture.unknownStep(call);
+                        });
     }
 }

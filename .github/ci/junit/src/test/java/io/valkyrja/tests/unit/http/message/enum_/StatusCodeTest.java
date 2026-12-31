@@ -14,7 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.Arrays;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link StatusCode} enum. */
 final class StatusCodeTest {
@@ -76,5 +85,82 @@ final class StatusCodeTest {
         assertFalse(StatusCode.OK.isRedirect());
         assertTrue(StatusCode.FOUND.isRedirect());
         assertFalse(StatusCode.BAD_REQUEST.isRedirect());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideAsPhraseVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.as-phrase");
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsErrorVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.is-error");
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsClientErrorVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.is-client-error");
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsServerErrorVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.is-server-error");
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsRedirectVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.is-redirect");
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideCodeVectors() {
+        return VectorLoaderFixture.provide("http.message.enum.status-code.code");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAsPhraseVectors")
+    void asPhraseVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> statusCodeOf(vectorCase.inputInt()).asPhrase());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsErrorVectors")
+    void isErrorVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> statusCodeOf(vectorCase.inputInt()).isError());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsClientErrorVectors")
+    void isClientErrorVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> statusCodeOf(vectorCase.inputInt()).isClientError());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsServerErrorVectors")
+    void isServerErrorVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> statusCodeOf(vectorCase.inputInt()).isServerError());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsRedirectVectors")
+    void isRedirectVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> statusCodeOf(vectorCase.inputInt()).isRedirect());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideCodeVectors")
+    void codeVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> StatusCode.valueOf(vectorCase.inputString()).code());
+    }
+
+    /** Get the status code case that holds the code a vector input names. */
+    private static StatusCode statusCodeOf(int code) {
+        return Arrays.stream(StatusCode.values())
+                .filter(statusCode -> statusCode.code() == code)
+                .findFirst()
+                .orElseThrow(
+                        () ->
+                                new VectorConsumerErrorFixture(
+                                        "No StatusCode case has the code " + code));
     }
 }

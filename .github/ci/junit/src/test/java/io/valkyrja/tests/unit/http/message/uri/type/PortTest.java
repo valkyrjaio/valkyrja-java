@@ -13,10 +13,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPortException;
 import io.valkyrja.http.message.uri.type.Port;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Port} type. */
 final class PortTest {
+
+    static Stream<Named<VectorCaseFixture>> provideFromValueVectors() {
+        return VectorLoaderFixture.provide("http.message.uri.type.port.from-value");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromValueVectors")
+    void fromValueVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> Port.fromValue(input).asFlatValue());
+    }
 
     @Test
     void validPort() {

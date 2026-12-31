@@ -16,9 +16,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.param.ServerParamCollection;
 import io.valkyrja.http.message.param.abstract_.ParamCollection;
+import io.valkyrja.tests.fixtures.http.message.param.ParamCollectionFixture;
+import io.valkyrja.tests.fixtures.http.message.param.ParamVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the abstract {@link ParamCollection} base (via {@link ServerParamCollection}). */
 final class ParamCollectionTest {
@@ -94,5 +103,148 @@ final class ParamCollectionTest {
 
         assertEquals("v", collection.get("k"));
         assertNull(collection.get("missing"));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(
+                            new ParamCollectionFixture(
+                                    ParamVectorFixture.params(args, ParamCollectionFixture::new)));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromArrayVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.from-array");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromArrayVectors")
+    void fromArrayVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(ParamCollectionFixture.fromArray(args));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetAllExceptVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.get-all-except");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetAllExceptVectors")
+    void getAllExceptVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(
+                            new ParamCollectionFixture(
+                                            ParamVectorFixture.params(
+                                                    args.get("params"),
+                                                    ParamCollectionFixture::new))
+                                    .getAllExcept(ParamVectorFixture.keys(args.get("keys"))));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetOnlyVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.get-only");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetOnlyVectors")
+    void getOnlyVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(
+                            new ParamCollectionFixture(
+                                            ParamVectorFixture.params(
+                                                    args.get("params"),
+                                                    ParamCollectionFixture::new))
+                                    .getOnly(ParamVectorFixture.keys(args.get("keys"))));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.has");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasVectors")
+    void hasVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return new ParamCollectionFixture(
+                                    ParamVectorFixture.params(
+                                            args.get("params"), ParamCollectionFixture::new))
+                            .has(String.valueOf(args.get("key")));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithAddedVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.with-added");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithAddedVectors")
+    void withAddedVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(
+                            new ParamCollectionFixture(
+                                            ParamVectorFixture.params(
+                                                    args.get("params"),
+                                                    ParamCollectionFixture::new))
+                                    .withAdded(
+                                            ParamVectorFixture.params(
+                                                    args.get("withAdded"),
+                                                    ParamCollectionFixture::new)));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWithVectors() {
+        return VectorLoaderFixture.provide("http.message.param.param-collection.with");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWithVectors")
+    void withVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var args = vectorCase.inputMap();
+
+                    return ParamVectorFixture.project(
+                            new ParamCollectionFixture(
+                                            ParamVectorFixture.params(
+                                                    args.get("params"),
+                                                    ParamCollectionFixture::new))
+                                    .with(
+                                            ParamVectorFixture.params(
+                                                    args.get("with"),
+                                                    ParamCollectionFixture::new)));
+                });
     }
 }

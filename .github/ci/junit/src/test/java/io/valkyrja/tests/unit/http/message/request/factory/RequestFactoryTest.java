@@ -17,14 +17,76 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.JsonServerRequest;
+import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.JsonServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.uri.contract.UriContract;
+import io.valkyrja.tests.fixtures.http.message.response.ResponseVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link RequestFactory}. */
 final class RequestFactoryTest {
+
+    static java.util.stream.Stream<Named<VectorCaseFixture>> provideFromGlobalsVectors() {
+        return VectorLoaderFixture.provide(
+                "http.message.request.factory.request-factory.from-globals");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromGlobalsVectors")
+    void fromGlobalsVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    ServerRequest request =
+                            RequestFactory.fromGlobals(
+                                    vectorServer(vectorCase.inputMap().get("server")), null);
+                    UriContract uri = request.getUri();
+                    Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+
+                    projected.put("method", request.getMethod().getValue());
+                    projected.put("protocol", request.getProtocolVersion().getValue());
+                    projected.put("requestTarget", request.getRequestTarget());
+                    projected.put("uri", uri.toString());
+                    projected.put("scheme", uri.getScheme().getValue());
+                    projected.put("host", uri.getHost());
+                    projected.put("port", uri.getPort());
+                    projected.put("path", uri.getPath());
+                    projected.put("query", uri.getQuery());
+                    projected.put("fragment", uri.getFragment());
+                    projected.put(
+                            "headers", ResponseVectorFixture.projectHeaders(request.getHeaders()));
+                    projected.put("cookies", request.getCookieParams().getAll());
+                    projected.put("serverParams", request.getServerParams().getAll());
+                    projected.put("xhr", request.isXmlHttpRequest());
+
+                    return projected;
+                });
+    }
+
+    private static Map<String, String> vectorServer(@Nullable Object server) {
+        Map<String, String> params = new LinkedHashMap<>();
+
+        if (!(server instanceof Map<?, ?> map)) {
+            throw new VectorConsumerErrorFixture("The vector holds no server map");
+        }
+
+        for (Map.Entry<?, ?> entry : map.entrySet()) {
+            params.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
+        }
+
+        return params;
+    }
 
     @Test
     void fromGlobalsWithDefaults() {
