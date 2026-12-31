@@ -28,7 +28,7 @@ public interface ServiceHandlerContract {
      *
      * @param call the inbound call
      * @return the response
-     * @throws RuntimeException when the call fails in debug mode
+     * @throws RuntimeException when a throwable ends the call in debug mode
      */
     ServiceResponseContract handle(ServiceCallContract call);
 
@@ -36,16 +36,16 @@ public interface ServiceHandlerContract {
      * Prepare the response to send, and return the response that the adapter writes.
      *
      * @param call the inbound call
-     * @param response the response produced by {@link #handle}
+     * @param response the response to prepare
      * @return the response to write to the wire
      */
     ServiceResponseContract send(ServiceCallContract call, ServiceResponseContract response);
 
     /**
-     * Terminate the call after the adapter writes the response.
+     * Terminate the call after the adapter writes the response, or fails to write it.
      *
      * @param call the inbound call
-     * @param response the response that was written
+     * @param response the response that ended the call
      */
     void terminate(ServiceCallContract call, ServiceResponseContract response);
 
