@@ -51,6 +51,12 @@ import org.jspecify.annotations.Nullable;
  */
 public final class RouteVectorFixture {
 
+    /** The name of a route or a parameter that the case does not write out. */
+    public static final String UNWRITTEN_NAME = "unwritten";
+
+    /** The description of a route or a parameter that the case does not write out. */
+    public static final String UNWRITTEN_DESCRIPTION = "Not written out by the case";
+
     private RouteVectorFixture() {}
 
     /**
@@ -61,8 +67,8 @@ public final class RouteVectorFixture {
         Map<String, @Nullable Object> map = mapOf(spec);
         ArgumentParameterContract parameter =
                 new ArgumentParameter(
-                        required(map, "name", "ArgumentParameter"),
-                        required(map, "description", "ArgumentParameter"));
+                        writtenOr(map, "name", UNWRITTEN_NAME),
+                        writtenOr(map, "description", UNWRITTEN_DESCRIPTION));
 
         if (map.containsKey("mode")) {
             parameter = parameter.withMode(ArgumentMode.valueOf(required(map, "mode", "mode")));
@@ -90,8 +96,8 @@ public final class RouteVectorFixture {
         Map<String, @Nullable Object> map = mapOf(spec);
         OptionParameterContract parameter =
                 new OptionParameter(
-                        required(map, "name", "OptionParameter"),
-                        required(map, "description", "OptionParameter"));
+                        writtenOr(map, "name", UNWRITTEN_NAME),
+                        writtenOr(map, "description", UNWRITTEN_DESCRIPTION));
 
         if (map.containsKey("defaultValue")) {
             parameter = parameter.withDefaultValue(required(map, "defaultValue", "defaultValue"));
@@ -182,17 +188,14 @@ public final class RouteVectorFixture {
             @Nullable Object spec,
             BiFunction<ContainerContract, RouteContract, OutputContract> handler) {
         if (spec instanceof String name) {
-            throw new VectorConsumerErrorFixture(
-                    "The vector gives the route `"
-                            + name
-                            + "` with no description, and every Route constructor takes one");
+            return new Route(name, UNWRITTEN_DESCRIPTION, handler);
         }
 
         Map<String, @Nullable Object> map = mapOf(spec);
         RouteContract route =
                 new Route(
-                        required(map, "name", "Route"),
-                        required(map, "description", "Route"),
+                        writtenOr(map, "name", UNWRITTEN_NAME),
+                        writtenOr(map, "description", UNWRITTEN_DESCRIPTION),
                         handler);
 
         if (map.containsKey("arguments")) {
@@ -313,5 +316,11 @@ public final class RouteVectorFixture {
         }
 
         return String.valueOf(value);
+    }
+
+    /** Get the value of a key, or the given value when the case does not write the key out. */
+    public static String writtenOr(
+            Map<String, @Nullable Object> map, String key, String unwritten) {
+        return map.containsKey(key) ? required(map, key, key) : unwritten;
     }
 }
