@@ -550,7 +550,7 @@ arguments.
 
 Each sub-component except `application` holds its own throwables. `CliThrowable`
 is the contract of the component, and each sub-component contract extends it:
-`CliHttpThrowable`, `CliInteractionThrowable`, `CliMiddlewareThrowable`,
+`CliInteractionThrowable`, `CliMiddlewareThrowable`,
 `CliRoutingThrowable`, and `CliServerThrowable`.
 
 | Exception                                       | The component throws it when                                               |
