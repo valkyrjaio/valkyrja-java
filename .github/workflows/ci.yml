@@ -70,7 +70,7 @@ jobs:
   # as `CI / Tools / <Tool> / …`.
   tools:
     name: Tools
-    uses: valkyrjaio/.github/.github/workflows/_java-ci-tools.yml@b8112f1e0c1d8c44132d88bc777a2aaade684c93
+    uses: valkyrjaio/.github/.github/workflows/_java-ci-tools.yml@4b10bb6395ff780bbb0ab8b1a4bfccbc714590ac
     with:
       source-paths: |
         src/**/*.java
