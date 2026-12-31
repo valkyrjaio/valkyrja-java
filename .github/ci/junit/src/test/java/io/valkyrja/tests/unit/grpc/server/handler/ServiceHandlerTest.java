@@ -178,14 +178,14 @@ final class ServiceHandlerTest {
     }
 
     @Test
-    void runBundlesHandleAndSending() {
+    void runBundlesHandleAndSend() {
         ServiceCallContract call = call(new CancellationToken());
         ServiceResponseContract routed = ServiceResponse.ok("routed");
         ServiceResponseContract sent = ServiceResponse.ok("sent");
         when(callReceivedHandler.callReceived(any()))
                 .thenReturn(new CallReceivedResult(call, null));
         when(router.dispatch(any())).thenReturn(routed);
-        when(sendingResponseHandler.sendingResponse(any(), any())).thenReturn(sent);
+        when(sendingResponseHandler.sendingResponse(call, routed)).thenReturn(sent);
 
         assertSame(sent, handler(false).run(call));
     }
