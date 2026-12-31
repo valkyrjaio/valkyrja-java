@@ -6,8 +6,8 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.cli.http.throwable.contract;
+package io.valkyrja.bifrost.cli.http.throwable.contract;
 
-import io.valkyrja.cli.throwable.contract.CliThrowable;
+import io.valkyrja.throwable.contract.ThrowableContract;
 
-public interface CliHttpThrowable extends CliThrowable {}
+public interface CliHttpThrowable extends ThrowableContract {}

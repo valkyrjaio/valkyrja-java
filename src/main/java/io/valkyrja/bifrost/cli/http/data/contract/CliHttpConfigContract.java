@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.cli.http.data.contract;
+package io.valkyrja.bifrost.cli.http.data.contract;
 
 import io.valkyrja.application.data.contract.HttpConfigContract;
 
