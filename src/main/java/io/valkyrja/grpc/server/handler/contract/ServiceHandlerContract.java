@@ -24,15 +24,16 @@ import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 public interface ServiceHandlerContract {
 
     /**
-     * Handle the call, and return the response.
+     * Handle the call, and return the response, for a call that fails or is canceled too.
      *
      * @param call the inbound call
      * @return the response
+     * @throws RuntimeException when the call fails in debug mode
      */
     ServiceResponseContract handle(ServiceCallContract call);
 
     /**
-     * Send the response, and return the response that the adapter writes.
+     * Prepare the response to send, and return the response that the adapter writes.
      *
      * @param call the inbound call
      * @param response the response produced by {@link #handle}
