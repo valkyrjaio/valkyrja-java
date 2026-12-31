@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The gRPC component turns an inbound call into a response. It holds four
+The gRPC component turns an inbound call into a response. It holds five
 sub-components.
 
 | Sub-component | Holds                                                                                                |
@@ -11,6 +11,7 @@ sub-components.
 | `routing`     | The route, the service map, the collector, and the router                                            |
 | `middleware`  | The seven middleware stages and their handlers                                                       |
 | `server`      | The service handler and the adapter contract                                                         |
+| `application` | The gRPC application contract and the gRPC component provider contract                               |
 
 The component references no gRPC library and no generated protobuf type. A
 message crosses the boundary as an `Object`, and the handler of the application

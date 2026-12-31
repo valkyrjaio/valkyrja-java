@@ -33,6 +33,13 @@ public class ArchitectureTest {
     /** The package a component's always-present categorical exceptions live in. */
     private static final String CATEGORICAL_PACKAGE = "throwable.exception.abstract_";
 
+    /** The applications that throw the exceptions of the shared Application component. */
+    private static final Set<String> PROTOCOL_APPLICATION_PACKAGES =
+            Set.of(
+                    "io.valkyrja.cli.application",
+                    "io.valkyrja.grpc.application",
+                    "io.valkyrja.http.application");
+
     /** The package that marks its parent as a component with something to register. */
     private static final String PROVIDER_PACKAGE = "provider";
 
@@ -191,20 +198,29 @@ public class ArchitectureTest {
      * <p>The provider package is the machine-checkable stand-in for "is a component". It is
      * sufficient, not necessary: a component with nothing to register (http.client, http.struct)
      * still owns its categoricals, and this rule cannot see it.
+     *
+     * <p>A protocol application is exempt, because the shared Application component holds its
+     * throwables. The exemption ends when the protocol application declares a throwable.
      */
     @ArchTest
     public static void components_should_ship_a_throwable_package(JavaClasses classes) {
         Set<String> components = new TreeSet<>();
         Set<String> componentsWithCategoricals = new TreeSet<>();
+        Set<String> componentsWithThrowables = new TreeSet<>();
 
         for (JavaClass clazz : classes) {
             String packageName = clazz.getPackageName();
 
             parentOf(packageName, PROVIDER_PACKAGE).ifPresent(components::add);
             parentOf(packageName, CATEGORICAL_PACKAGE).ifPresent(componentsWithCategoricals::add);
+            parentOf(packageName, "throwable").ifPresent(componentsWithThrowables::add);
         }
 
         components.removeAll(componentsWithCategoricals);
+        components.removeIf(
+                component ->
+                        PROTOCOL_APPLICATION_PACKAGES.contains(component)
+                                && !componentsWithThrowables.contains(component));
 
         assertTrue(
                 components.isEmpty(),

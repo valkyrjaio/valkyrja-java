@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The HTTP component turns a request into a response. It holds six sub-components.
+The HTTP component turns a request into a response. It holds seven sub-components.
 
 | Sub-component | Holds                                                                                |
 | :------------ | :----------------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ The HTTP component turns a request into a response. It holds six sub-components.
 | `server`      | The request handler and the middleware the framework ships                           |
 | `struct`      | The request struct and the response struct                                           |
 | `client`      | The contract of an HTTP client                                                       |
+| `application` | The HTTP application contract and the HTTP component provider contract               |
 
 `io.valkyrja.application.entry.Http` and the worker entry classes start the
 component. The [application component](../application/README.md) describes them.
@@ -409,8 +410,8 @@ which the providers register.
 
 ## Exceptions
 
-Each sub-component holds its own throwables, and the contracts nest two levels
-deep.
+Each sub-component except `application` holds its own throwables, and the
+contracts nest two levels deep.
 
 Six contracts extend `HttpThrowable`: `HttpMessageThrowable`,
 `HttpRoutingThrowable`, `HttpMiddlewareThrowable`, `HttpServerThrowable`,
