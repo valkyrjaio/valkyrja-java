@@ -116,7 +116,7 @@ final class PerRouteMiddlewareTest {
 
         ServiceCallContract call = ServiceCall.unary(METHOD, "req");
 
-        // Adapter flow: run() (handle + sending), write to wire, then terminate.
+        // Adapter flow: run() (handle + send), write to wire, then terminate.
         ServiceResponseContract response = serviceHandler.run(call);
         serviceHandler.terminate(call, response);
 
