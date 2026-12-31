@@ -88,6 +88,13 @@ tasks.withType<JavaCompile> {
 tasks.test {
     useJUnitPlatform()
     finalizedBy(tasks.jacocoTestReport)
+    // The tests read the test vectors at the revision that parity.json pins, so a new pin, another
+    // checkout path, or a change to the vectors in the checkout runs them again.
+    inputs.file("../../../parity.json")
+    System.getenv("VALKYRJA_VECTORS_PATH")?.takeIf { file("$it/component").isDirectory }?.let {
+        inputs.dir("$it/component").withPropertyName("vectors")
+    }
+    inputs.property("vectorsPath", System.getenv("VALKYRJA_VECTORS_PATH") ?: "")
 }
 
 // Exclude non-unit-testable infra:
