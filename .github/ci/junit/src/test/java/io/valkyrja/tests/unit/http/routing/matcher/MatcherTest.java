@@ -37,13 +37,18 @@ import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.matcher.Matcher;
 import io.valkyrja.http.routing.processor.Processor;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRoutePathException;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
 import io.valkyrja.tests.fixtures.type.TypeFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import io.valkyrja.type.data.Cast;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -381,5 +386,95 @@ final class MatcherTest {
         var route = new DynamicRoute(path, name, "", parameters, HANDLER);
 
         return (DynamicRouteContract) new Processor().route(route);
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideMatchVectors() {
+        return VectorLoaderFixture.provide("http.routing.matcher.matcher.match");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMatchVectors")
+    void matchVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var matcher =
+                            new Matcher(
+                                    RouteVectorFixture.collection(
+                                            RouteVectorFixture.maps(
+                                                    vectorCase.inputMap().get("routes"))),
+                                    RouteVectorFixture.container(
+                                            !vectorCase.inputMap().containsKey("castTypesBound")
+                                                    || RouteVectorFixture.bool(
+                                                            vectorCase
+                                                                    .inputMap()
+                                                                    .get("castTypesBound"))));
+                    var path = RouteVectorFixture.string(vectorCase.inputMap().get("path"));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return RouteVectorFixture.projectMatch(matcher.match(path, method));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideMatchStaticVectors() {
+        return VectorLoaderFixture.provide("http.routing.matcher.matcher.match-static");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMatchStaticVectors")
+    void matchStaticVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var matcher =
+                            new Matcher(
+                                    RouteVectorFixture.collection(
+                                            RouteVectorFixture.maps(
+                                                    vectorCase.inputMap().get("routes"))),
+                                    RouteVectorFixture.container(
+                                            !vectorCase.inputMap().containsKey("castTypesBound")
+                                                    || RouteVectorFixture.bool(
+                                                            vectorCase
+                                                                    .inputMap()
+                                                                    .get("castTypesBound"))));
+                    var path = RouteVectorFixture.string(vectorCase.inputMap().get("path"));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return RouteVectorFixture.projectMatch(matcher.matchStatic(path, method));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideMatchDynamicVectors() {
+        return VectorLoaderFixture.provide("http.routing.matcher.matcher.match-dynamic");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMatchDynamicVectors")
+    void matchDynamicVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var matcher =
+                            new Matcher(
+                                    RouteVectorFixture.collection(
+                                            RouteVectorFixture.maps(
+                                                    vectorCase.inputMap().get("routes"))),
+                                    RouteVectorFixture.container(
+                                            !vectorCase.inputMap().containsKey("castTypesBound")
+                                                    || RouteVectorFixture.bool(
+                                                            vectorCase
+                                                                    .inputMap()
+                                                                    .get("castTypesBound"))));
+                    var path = RouteVectorFixture.string(vectorCase.inputMap().get("path"));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return RouteVectorFixture.projectMatch(matcher.matchDynamic(path, method));
+                });
     }
 }

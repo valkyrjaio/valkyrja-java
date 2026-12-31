@@ -15,9 +15,19 @@ import io.valkyrja.http.message.param.ParsedJsonParamCollection;
 import io.valkyrja.http.message.request.JsonServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.abstract_.JsonRequestStruct;
+import io.valkyrja.tests.fixtures.http.HttpVectorFixture;
 import io.valkyrja.tests.fixtures.http.struct.JsonStructFixture;
+import io.valkyrja.tests.fixtures.http.struct.VectorJsonRequestStructFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link JsonRequestStruct}. */
 final class JsonRequestStructTest {
@@ -32,5 +42,47 @@ final class JsonRequestStructTest {
 
         assertFalse(struct.getDataFromRequest(request).isEmpty());
         assertTrue(struct.determineIfRequestContainsExtraData(request));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetDataFromRequestVectors() {
+        return VectorLoaderFixture.provide(
+                "http.struct.request.json-request-struct.get-data-from-request");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetDataFromRequestVectors")
+    void getDataFromRequestVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        struct(vectorCase)
+                                .getDataFromRequest(
+                                        HttpVectorFixture.dataRequest(vectorCase.inputMap())));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDetermineIfRequestContainsExtraDataVectors() {
+        return VectorLoaderFixture.provide(
+                "http.struct.request.json-request-struct.determine-if-request-contains-extra-data");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDetermineIfRequestContainsExtraDataVectors")
+    void determineIfRequestContainsExtraDataVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        struct(vectorCase)
+                                .determineIfRequestContainsExtraData(
+                                        HttpVectorFixture.dataRequest(vectorCase.inputMap())));
+    }
+
+    /** Get the struct that the struct fixture of the input names. */
+    private static JsonRequestStruct struct(VectorCaseFixture vectorCase) {
+        Object struct = vectorCase.inputMap().get("struct");
+
+        return switch (String.valueOf(HttpVectorFixture.fixtureName(struct))) {
+            case "request-struct.json" -> new VectorJsonRequestStructFixture();
+            default -> throw new VectorConsumerErrorFixture("No struct maps the fixture " + struct);
+        };
     }
 }

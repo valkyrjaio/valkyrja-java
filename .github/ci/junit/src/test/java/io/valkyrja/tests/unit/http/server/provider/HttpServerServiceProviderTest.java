@@ -39,8 +39,19 @@ import io.valkyrja.http.server.middleware.routematched.ResponseStructMiddleware;
 import io.valkyrja.http.server.middleware.throwablecaught.LogThrowableCaughtMiddleware;
 import io.valkyrja.http.server.provider.HttpServerServiceProvider;
 import io.valkyrja.log.logger.contract.LoggerContract;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link HttpServerServiceProvider}. */
 final class HttpServerServiceProviderTest {
@@ -134,5 +145,35 @@ final class HttpServerServiceProviderTest {
         when(request.getUri()).thenReturn(new Uri("/path"));
 
         return request;
+    }
+
+    static Stream<Named<VectorCaseFixture>> providePublishersVectors() {
+        return VectorLoaderFixture.provide(
+                "http.server.provider.http-server-service-provider.publishers");
+    }
+
+    @ParameterizedTest
+    @MethodSource("providePublishersVectors")
+    void publishersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        asSet(
+                                new HttpServerServiceProvider().publishers().keySet(),
+                                vectorCase.expect()));
+    }
+
+    /**
+     * Project binding keys to their class names. The vector compares the names as a set, so the
+     * names that the expected list holds come first, in its order, and every other name follows.
+     */
+    private static List<String> asSet(Set<Class<?>> keys, @Nullable Object expected) {
+        List<?> order = expected instanceof List<?> list ? list : List.of();
+        List<String> names = new ArrayList<>(keys.stream().map(Class::getSimpleName).toList());
+        names.sort(
+                Comparator.comparingInt(
+                        name -> order.contains(name) ? order.indexOf(name) : order.size()));
+
+        return names;
     }
 }

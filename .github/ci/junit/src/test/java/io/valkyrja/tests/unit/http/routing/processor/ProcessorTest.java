@@ -25,9 +25,17 @@ import io.valkyrja.http.routing.data.contract.ParameterContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.processor.Processor;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRoutePathException;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -321,5 +329,31 @@ final class ProcessorTest {
 
     private static Parameter optionalNonCapture(String name, String regex) {
         return new Parameter(name, regex, null, true, false, null, null);
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRouteVectors() {
+        return VectorLoaderFixture.provide("http.routing.processor.processor.route");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRouteVectors")
+    void routeVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    RouteContract route =
+                            new Processor().route(RouteVectorFixture.route(vectorCase.inputMap()));
+                    Map<String, @Nullable Object> projection = new LinkedHashMap<>();
+
+                    projection.put("path", route.getPath());
+                    projection.put("dynamic", route instanceof DynamicRouteContract);
+                    projection.put(
+                            "hasRegex",
+                            route instanceof DynamicRouteContract dynamic
+                                    ? Boolean.valueOf(!dynamic.getRegex().isEmpty())
+                                    : null);
+
+                    return projection;
+                });
     }
 }

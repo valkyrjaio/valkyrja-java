@@ -25,10 +25,18 @@ import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRouteNameException;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRoutePathException;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRouteRegexException;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the http routing {@link RouteCollection}. */
 final class RouteCollectionTest {
@@ -145,5 +153,137 @@ final class RouteCollectionTest {
     @Test
     void hasRegexFalseWhenMethodHasNoRegexes() {
         assertFalse(collection.hasRegex("/users/(\\d+)", RequestMethod.POST));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetAllVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.get-all");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetAllVectors")
+    void getAllVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return RouteVectorFixture.inExpectedOrder(
+                            collection.getAll(method).values().stream()
+                                    .map(RouteContract::getName)
+                                    .toList(),
+                            vectorCase.expect());
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetByNameVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.get-by-name");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetByNameVectors")
+    void getByNameVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+
+                    return collection
+                            .getByName(RouteVectorFixture.string(vectorCase.inputMap().get("name")))
+                            .getPath();
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetByPathVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.get-by-path");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetByPathVectors")
+    void getByPathVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return collection
+                            .getByPath(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("path")),
+                                    method)
+                            .getName();
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetPathsVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.get-paths");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetPathsVectors")
+    void getPathsVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return collection.getPaths(method);
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasNameVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.has-name");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasNameVectors")
+    void hasNameVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+
+                    return collection.hasName(
+                            RouteVectorFixture.string(vectorCase.inputMap().get("name")));
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasPathVectors() {
+        return VectorLoaderFixture.provide("http.routing.collection.route-collection.has-path");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasPathVectors")
+    void hasPathVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var collection =
+                            RouteVectorFixture.collection(
+                                    RouteVectorFixture.maps(vectorCase.inputMap().get("routes")));
+                    var method =
+                            RequestMethod.from(
+                                    RouteVectorFixture.string(vectorCase.inputMap().get("method")));
+
+                    return collection.hasPath(
+                            RouteVectorFixture.string(vectorCase.inputMap().get("path")), method);
+                });
     }
 }

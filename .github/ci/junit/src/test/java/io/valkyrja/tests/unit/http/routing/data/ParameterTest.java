@@ -15,10 +15,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.routing.data.Parameter;
+import io.valkyrja.http.routing.data.contract.ParameterContract;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingNoCastException;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
 import io.valkyrja.tests.fixtures.type.TypeFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import io.valkyrja.type.data.Cast;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the http routing {@link Parameter}. */
 final class ParameterTest {
@@ -66,5 +78,51 @@ final class ParameterTest {
         assertFalse(parameter.shouldCapture());
         assertEquals("d", parameter.getDefault());
         assertEquals("v", parameter.getValue());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("http.routing.data.parameter.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    ParameterContract parameter =
+                            RouteVectorFixture.constructParameter(vectorCase.inputMap());
+                    Map<String, @Nullable Object> projection = new LinkedHashMap<>();
+
+                    projection.put("name", parameter.getName());
+                    projection.put("regex", RouteVectorFixture.regexName(parameter.getRegex()));
+                    projection.put("hasCast", parameter.hasCast());
+                    projection.put("isOptional", parameter.isOptional());
+                    projection.put("shouldCapture", parameter.shouldCapture());
+                    projection.put("default", parameter.getDefault());
+                    projection.put("value", parameter.getValue());
+
+                    return projection;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetCastVectors() {
+        return VectorLoaderFixture.provide("http.routing.data.parameter.get-cast");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetCastVectors")
+    void getCastVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Cast cast = RouteVectorFixture.parameter(vectorCase.inputMap()).getCast();
+
+                    return Map.of(
+                            "type",
+                            RouteVectorFixture.castTypeName(cast),
+                            "convert",
+                            cast.isConvert());
+                });
     }
 }

@@ -26,10 +26,19 @@ import io.valkyrja.http.routing.data.contract.DynamicRouteContract;
 import io.valkyrja.http.routing.data.contract.ParameterContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.factory.RouteFactory;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.lang.reflect.Constructor;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the http routing {@link RouteFactory}. */
 final class RouteFactoryTest {
@@ -92,5 +101,32 @@ final class RouteFactoryTest {
         constructor.setAccessible(true);
 
         assertNotNull(constructor.newInstance());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromRouteVectors() {
+        return VectorLoaderFixture.provide("http.routing.factory.route-factory.from-route");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromRouteVectors")
+    void fromRouteVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    RouteContract route =
+                            RouteFactory.fromRoute(RouteVectorFixture.route(vectorCase.inputMap()));
+
+                    return Map.of(
+                            "dynamic",
+                            route instanceof DynamicRouteContract,
+                            "path",
+                            route.getPath(),
+                            "name",
+                            route.getName(),
+                            "methods",
+                            RouteVectorFixture.methodNames(route.getRequestMethods()),
+                            "parameters",
+                            RouteVectorFixture.parameterNames(route));
+                });
     }
 }

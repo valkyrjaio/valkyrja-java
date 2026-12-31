@@ -18,7 +18,15 @@ import io.valkyrja.http.routing.cli.command.ListCommand;
 import io.valkyrja.http.routing.collection.RouteCollection;
 import io.valkyrja.http.routing.collection.contract.RouteCollectionContract;
 import io.valkyrja.http.routing.provider.HttpRoutingCliServiceProvider;
+import io.valkyrja.tests.fixtures.http.routing.vector.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link HttpRoutingCliServiceProvider}. */
 final class HttpRoutingCliServiceProviderTest {
@@ -37,5 +45,25 @@ final class HttpRoutingCliServiceProviderTest {
         HttpRoutingCliServiceProvider.publishListCommand(container);
 
         assertInstanceOf(ListCommand.class, container.getSingleton(ListCommand.class));
+    }
+
+    static Stream<Named<VectorCaseFixture>> providePublishersVectors() {
+        return VectorLoaderFixture.provide(
+                "http.routing.provider.http-routing-cli-service-provider.publishers");
+    }
+
+    @ParameterizedTest
+    @MethodSource("providePublishersVectors")
+    void publishersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    return RouteVectorFixture.inExpectedOrder(
+                            new HttpRoutingCliServiceProvider()
+                                    .publishers().keySet().stream()
+                                            .map(Class::getSimpleName)
+                                            .toList(),
+                            vectorCase.expect());
+                });
     }
 }

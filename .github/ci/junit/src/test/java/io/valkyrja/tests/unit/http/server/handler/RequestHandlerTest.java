@@ -19,21 +19,50 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
+import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.EmptyResponse;
+import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.http.message.response.factory.ResponseFactory;
 import io.valkyrja.http.message.throwable.exception.HttpResponseException;
+import io.valkyrja.http.message.uri.factory.UriFactory;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
+import io.valkyrja.http.middleware.handler.RequestReceivedHandler;
+import io.valkyrja.http.middleware.handler.ResponseSentHandler;
+import io.valkyrja.http.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.http.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.http.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.http.middleware.handler.SendingResponseHandler;
+import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
+import io.valkyrja.http.routing.collection.RouteCollection;
+import io.valkyrja.http.routing.data.Route;
+import io.valkyrja.http.routing.data.contract.RouteContract;
+import io.valkyrja.http.routing.dispatcher.Router;
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
+import io.valkyrja.http.routing.matcher.Matcher;
 import io.valkyrja.http.server.handler.RequestHandler;
+import io.valkyrja.tests.fixtures.http.HttpVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the http server {@link RequestHandler}. */
 final class RequestHandlerTest {
@@ -147,5 +176,81 @@ final class RequestHandlerTest {
         verify(responseSentHandler).responseSent(any(), any());
 
         assertDoesNotThrow(() -> handler.run(request));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHandleVectors() {
+        return VectorLoaderFixture.provide("http.server.handler.request-handler.handle");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHandleVectors")
+    void handleVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> handle(vectorCase.inputMap()));
+    }
+
+    /**
+     * Handle a request for the input's path with a router that holds one route at the root, whose
+     * handler the input names, and project the response status.
+     */
+    private static Map<String, Object> handle(Map<String, @Nullable Object> input) {
+        BiFunction<ContainerContract, RouteContract, ResponseContract> routeHandler =
+                switch (HttpVectorFixture.string(input.get("handler"))) {
+                    case "ok" -> (c, route) -> new Response();
+                    case "throws" ->
+                            (c, route) -> {
+                                throw new IllegalStateException("The handler failed");
+                            };
+                    case "throws-http-418" ->
+                            (c, route) -> {
+                                throw new HttpResponseException(
+                                        StatusCode.I_AM_A_TEAPOT,
+                                        "The handler failed",
+                                        new HeaderCollection(),
+                                        null);
+                            };
+                    default ->
+                            throw new VectorConsumerErrorFixture(
+                                    "No route handler maps the name " + input.get("handler"));
+                };
+
+        if (!input.containsKey("debug")) {
+            throw new VectorConsumerErrorFixture(
+                    "The route reaches a RequestHandler only through the constructor that also"
+                            + " takes debug, and the input gives no debug");
+        }
+
+        var vectorContainer = new Container();
+        var collection = new RouteCollection();
+        collection.add(new Route("/", "route", routeHandler));
+
+        var router =
+                new Router(
+                        vectorContainer,
+                        new Matcher(collection, vectorContainer),
+                        new ResponseFactory(),
+                        new ThrowableCaughtHandler(vectorContainer),
+                        new RouteMatchedHandler(vectorContainer),
+                        new RouteNotMatchedHandler(vectorContainer),
+                        new RouteDispatchedHandler(vectorContainer),
+                        new SendingResponseHandler(vectorContainer),
+                        new ResponseSentHandler(vectorContainer));
+        var requestHandler =
+                new RequestHandler(
+                        vectorContainer,
+                        router,
+                        new RequestReceivedHandler(vectorContainer),
+                        new ThrowableCaughtHandler(vectorContainer),
+                        new SendingResponseHandler(vectorContainer),
+                        new ResponseSentHandler(vectorContainer),
+                        HttpVectorFixture.bool(input.get("debug")));
+        ServerRequestContract request =
+                (ServerRequestContract)
+                        new ServerRequest()
+                                .withUri(
+                                        UriFactory.fromString(
+                                                HttpVectorFixture.string(input.get("path"))),
+                                        false);
+
+        return Map.of("status", requestHandler.handle(request).getStatusCode().getValue());
     }
 }

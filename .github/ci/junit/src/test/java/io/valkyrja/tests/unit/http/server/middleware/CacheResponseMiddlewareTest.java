@@ -17,25 +17,42 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.Response;
+import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
+import io.valkyrja.http.middleware.handler.RequestReceivedHandler;
+import io.valkyrja.http.middleware.handler.ResponseSentHandler;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.server.middleware.CacheResponseMiddleware;
+import io.valkyrja.tests.fixtures.http.HttpVectorFixture;
+import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link CacheResponseMiddleware}. */
 final class CacheResponseMiddlewareTest {
@@ -198,5 +215,110 @@ final class CacheResponseMiddlewareTest {
         cache.requestReceived(request, receivedHandler());
 
         assertTrue(file.exists());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRequestReceivedVectors() {
+        return VectorLoaderFixture.provide(
+                "http.server.middleware.cache-response-middleware.request-received");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRequestReceivedVectors")
+    void requestReceivedVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> requestReceived(vectorCase.inputMap()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideResponseSentVectors() {
+        return VectorLoaderFixture.provide(
+                "http.server.middleware.cache-response-middleware.response-sent");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideResponseSentVectors")
+    void responseSentVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> responseSent(vectorCase.inputMap()));
+    }
+
+    /** Fill the cache with the input's cached response, then receive the input's request. */
+    private static Map<String, @Nullable Object> requestReceived(
+            Map<String, @Nullable Object> input) throws IOException {
+        Path directory = Files.createTempDirectory("valkyrja-vector-cache-");
+        RequestReceivedResult result;
+
+        try {
+            CacheResponseMiddleware middleware =
+                    input.containsKey("debug")
+                            ? new CacheResponseMiddleware(
+                                    directory.toString(),
+                                    HttpVectorFixture.bool(input.get("debug")))
+                            : new CacheResponseMiddleware(directory.toString());
+            Object cached = input.get("cached");
+
+            if (cached != null) {
+                Map<String, @Nullable Object> spec = HttpVectorFixture.map(cached);
+
+                middleware.responseSent(
+                        HttpVectorFixture.request(spec.get("request")),
+                        new Response()
+                                .withStatusCode(HttpVectorFixture.statusCode(spec.get("status"))),
+                        new ResponseSentHandler(new Container()));
+            }
+
+            result =
+                    middleware.requestReceived(
+                            HttpVectorFixture.request(input.get("request")),
+                            new RequestReceivedHandler(new Container()));
+        } finally {
+            removeDirectory(directory);
+        }
+
+        ResponseContract response = result.response();
+        Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+        projected.put("served", response != null);
+        projected.put("status", response != null ? response.getStatusCode().getValue() : null);
+
+        return projected;
+    }
+
+    /** Send the input's response, and report whether the next response-sent middleware ran. */
+    private static Map<String, Object> responseSent(Map<String, @Nullable Object> input)
+            throws IOException {
+        Path directory = Files.createTempDirectory("valkyrja-vector-cache-");
+        AtomicBoolean nextRan = new AtomicBoolean(false);
+        var container = new Container();
+        container.bind(
+                PassThroughHttpMiddlewareFixture.class,
+                (c, arguments) -> {
+                    nextRan.set(true);
+
+                    return new PassThroughHttpMiddlewareFixture();
+                });
+
+        try {
+            new CacheResponseMiddleware(directory.toString())
+                    .responseSent(
+                            HttpVectorFixture.request(input.get("request")),
+                            new Response()
+                                    .withStatusCode(
+                                            HttpVectorFixture.statusCode(input.get("status"))),
+                            new ResponseSentHandler(
+                                    container, PassThroughHttpMiddlewareFixture.class));
+        } finally {
+            removeDirectory(directory);
+        }
+
+        return Map.of("nextRan", nextRan.get());
+    }
+
+    /** Remove a cache directory and the files in it. */
+    private static void removeDirectory(Path directory) throws IOException {
+        try (Stream<Path> files = Files.list(directory)) {
+            for (Path file : files.toList()) {
+                Files.delete(file);
+            }
+        }
+
+        Files.delete(directory);
     }
 }
