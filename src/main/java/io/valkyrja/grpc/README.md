@@ -385,9 +385,9 @@ entry class of the runtime, and the entry class holds the handler.
 
 ## Exceptions
 
-`GrpcThrowable` is the contract of the component, and each sub-component
-contract extends it: `GrpcRoutingThrowable`, `GrpcMiddlewareThrowable`, and
-`GrpcServerThrowable`.
+`GrpcThrowable` is the contract of the component. The routing, middleware, and
+server sub-components each have a contract that extends it:
+`GrpcRoutingThrowable`, `GrpcMiddlewareThrowable`, and `GrpcServerThrowable`.
 
 | Exception                            | The component throws it when                                                                                                                                                                          |
 | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
