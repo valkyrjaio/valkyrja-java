@@ -3,7 +3,7 @@
 ## Introduction
 
 The CLI component runs a command from the arguments of the process. It holds
-six sub-components.
+five sub-components.
 
 | Sub-component | Holds                                                                |
 | :------------ | :------------------------------------------------------------------- |
@@ -12,7 +12,6 @@ six sub-components.
 | `middleware`  | The six middleware stages and their handlers                         |
 | `server`      | The input handler, the built-in commands, and the exiter             |
 | `application` | The CLI application contract and the CLI component provider contract |
-| `http`        | The contracts for a command that reads the HTTP routes               |
 
 `io.valkyrja.application.entry.Cli` starts the component. The
 [application component](../application/README.md) describes the entry classes
