@@ -18,8 +18,15 @@ import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.*;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 final class ServiceProviderTest {
 
@@ -43,5 +50,20 @@ final class ServiceProviderTest {
 
         verify(container).register(nestedProvider);
         verify(container).setSingleton(ContainerDataContract.class, data);
+    }
+
+    static Stream<Named<VectorCaseFixture>> providePublishersVectors() {
+        return VectorLoaderFixture.provide(
+                "container.provider.container-service-provider.publishers");
+    }
+
+    @ParameterizedTest
+    @MethodSource("providePublishersVectors")
+    void publishersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        new ServiceProvider()
+                                .publishers().keySet().stream().map(Class::getSimpleName).toList());
     }
 }

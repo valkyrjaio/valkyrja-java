@@ -30,11 +30,19 @@ import io.valkyrja.tests.fixtures.container.SingletonFixture;
 import io.valkyrja.tests.fixtures.container.provider.BindingProviderFixture;
 import io.valkyrja.tests.fixtures.container.provider.ProvidedFixture;
 import io.valkyrja.tests.fixtures.container.provider.PublishingProviderFixture;
+import io.valkyrja.tests.fixtures.container.vector.ContainerStepRunnerFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Per-request child container delegating to the parent through the contract only. */
 final class ChildContainerTest {
@@ -829,5 +837,161 @@ final class ChildContainerTest {
         // The nested target leaves the outer one in flight, so neither chain reads the other
         assertInstanceOf(
                 SingletonFixture.class, localChild.getAliased(CharSequence.class, Map.of()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideBindAliasVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.bind-alias");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideBindAliasVectors")
+    void bindAliasVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.get");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetVectors")
+    void getVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetAliasedVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.get-aliased");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetAliasedVectors")
+    void getAliasedVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetAliasedIdVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.get-aliased-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetAliasedIdVectors")
+    void getAliasedIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetServiceVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.get-service");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetServiceVectors")
+    void getServiceVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetSingletonVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.get-singleton");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetSingletonVectors")
+    void getSingletonVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.has");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasVectors")
+    void hasVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsAliasVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.is-alias");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsAliasVectors")
+    void isAliasVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsPublishedVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.is-published");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsPublishedVectors")
+    void isPublishedVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsServiceVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.is-service");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsServiceVectors")
+    void isServiceVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsSingletonBindingVectors() {
+        return VectorLoaderFixture.provide(
+                "container.manager.child-container.is-singleton-binding");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsSingletonBindingVectors")
+    void isSingletonBindingVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideIsSingletonInstanceVectors() {
+        return VectorLoaderFixture.provide(
+                "container.manager.child-container.is-singleton-instance");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideIsSingletonInstanceVectors")
+    void isSingletonInstanceVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> providePublishVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.publish");
+    }
+
+    @ParameterizedTest
+    @MethodSource("providePublishVectors")
+    void publishVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideSetFromDataVectors() {
+        return VectorLoaderFixture.provide("container.manager.child-container.set-from-data");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSetFromDataVectors")
+    void setFromDataVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase, input -> ContainerStepRunnerFixture.runSteps(vectorCase.steps()));
     }
 }
