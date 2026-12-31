@@ -19,6 +19,7 @@ import io.valkyrja.application.data.Config;
 import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
+import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
@@ -26,17 +27,37 @@ import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.support.time.Microtime;
+import io.valkyrja.tests.fixtures.application.data.ConfigVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import io.valkyrja.throwable.handler.contract.ThrowableHandlerContract;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link App} application entry point. */
 final class AppTest {
 
     private String originalBasePath;
+
+    private TimeZone originalTimeZone;
 
     /** Build a debug-mode config, overriding only the debug flag. */
     private static Config debugConfig(boolean debugMode) {
@@ -57,11 +78,13 @@ final class AppTest {
     @BeforeEach
     void captureGlobals() {
         originalBasePath = Directory.basePath(null);
+        originalTimeZone = TimeZone.getDefault();
     }
 
     @AfterEach
     void restoreGlobals() {
         Directory.setBasePath(originalBasePath);
+        TimeZone.setDefault(originalTimeZone);
         Microtime.unfreeze();
     }
 
@@ -180,5 +203,163 @@ final class AppTest {
         var instance = new App() {};
 
         assertInstanceOf(App.class, instance);
+    }
+
+    /** Report whether a container resolves an id to the given object. */
+    private static boolean bindsVectorObject(
+            ContainerContract container, Class<?> id, @Nullable Object object) {
+        return object != null && container.has(id) && container.get(id) == object;
+    }
+
+    /** Get the config arguments of a vector input. An input with no arguments has none. */
+    private static Map<String, @Nullable Object> argumentsOf(Map<String, @Nullable Object> input) {
+        Object arguments = input.get("args");
+
+        if (arguments == null) {
+            return Map.of();
+        }
+
+        if (!(arguments instanceof Map<?, ?> map)) {
+            throw new VectorConsumerErrorFixture("The input `args` is not a map");
+        }
+
+        Map<String, @Nullable Object> result = new LinkedHashMap<>();
+
+        map.forEach((key, value) -> result.put(String.valueOf(key), value));
+
+        return result;
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideStartVectors() {
+        return VectorLoaderFixture.provide("application.entry.abstract.app.start");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideStartVectors")
+    void startVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> vectorInput = vectorCase.inputMap();
+                    Map<String, @Nullable Object> arguments = argumentsOf(vectorInput);
+                    AtomicInteger calls = new AtomicInteger();
+                    AtomicReference<@Nullable ContainerDataContract> published =
+                            new AtomicReference<>();
+                    List<Consumer<ApplicationContract>> callbacks = new ArrayList<>();
+
+                    if (vectorInput.containsKey("callbacks")) {
+                        if (!(vectorInput.get("callbacks") instanceof List<?> names)) {
+                            throw new VectorConsumerErrorFixture(
+                                    "The input `callbacks` is not a list");
+                        }
+
+                        for (Object name : names) {
+                            callbacks.add(
+                                    switch (String.valueOf(name)) {
+                                        case "record" -> app -> calls.incrementAndGet();
+                                        case "publish-container-data" ->
+                                                app -> {
+                                                    ContainerDataContract data =
+                                                            app.getContainer().getData();
+
+                                                    app.getContainer()
+                                                            .setSingleton(
+                                                                    ContainerDataContract.class,
+                                                                    data);
+                                                    published.set(data);
+                                                };
+                                        default ->
+                                                throw new VectorConsumerErrorFixture(
+                                                        "No callback has the id `" + name + "`");
+                                    });
+                        }
+                    }
+
+                    boolean withCallbacks = vectorInput.containsKey("callbacks");
+                    ConfigContract config =
+                            switch (String.valueOf(vectorInput.get("config"))) {
+                                case "config" ->
+                                        withCallbacks
+                                                ? ConfigVectorFixture.config(arguments, callbacks)
+                                                : ConfigVectorFixture.config(arguments);
+                                case "http-config" ->
+                                        withCallbacks
+                                                ? ConfigVectorFixture.httpConfig(
+                                                        arguments, callbacks)
+                                                : ConfigVectorFixture.httpConfig(arguments);
+                                case "cli-config" ->
+                                        withCallbacks
+                                                ? ConfigVectorFixture.cliConfig(
+                                                        arguments, callbacks)
+                                                : ConfigVectorFixture.cliConfig(arguments);
+                                case "grpc-config" ->
+                                        withCallbacks
+                                                ? ConfigVectorFixture.grpcConfig(
+                                                        arguments, callbacks)
+                                                : ConfigVectorFixture.grpcConfig(arguments);
+                                default ->
+                                        throw new VectorConsumerErrorFixture(
+                                                "No config class has the id `"
+                                                        + vectorInput.get("config")
+                                                        + "`");
+                            };
+
+                    ApplicationContract application = App.start(config);
+                    ContainerContract container = application.getContainer();
+                    Map<String, @Nullable Object> result = new LinkedHashMap<>();
+
+                    result.put(
+                            "configContract",
+                            bindsVectorObject(container, ConfigContract.class, config));
+                    result.put(
+                            "configClass", bindsVectorObject(container, config.getClass(), config));
+                    result.put(
+                            "containerContract",
+                            bindsVectorObject(container, ContainerContract.class, container));
+                    result.put(
+                            "applicationContract",
+                            bindsVectorObject(container, ApplicationContract.class, application));
+                    result.put(
+                            "httpConfigContract",
+                            bindsVectorObject(container, HttpConfigContract.class, config));
+                    result.put(
+                            "cliConfigContract",
+                            bindsVectorObject(container, CliConfigContract.class, config));
+                    result.put(
+                            "grpcConfigContract",
+                            bindsVectorObject(container, GrpcConfigContract.class, config));
+                    result.put("basePath", Directory.basePath(null));
+                    result.put("defaultTimezone", TimeZone.getDefault().getID());
+                    result.put("callbackCalls", calls.get());
+                    result.put(
+                            "containerDataFromCallback",
+                            bindsVectorObject(
+                                    container, ContainerDataContract.class, published.get()));
+
+                    return result;
+                });
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideBootstrapThrowableHandlerVectors() {
+        return VectorLoaderFixture.provide(
+                "application.entry.abstract.app.bootstrap-throwable-handler");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideBootstrapThrowableHandlerVectors")
+    void bootstrapThrowableHandlerVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    var container = new Container();
+                    var application =
+                            new Valkyrja(
+                                    container, ConfigVectorFixture.config(vectorCase.inputMap()));
+
+                    App.bootstrapThrowableHandler(application, container);
+
+                    return Map.of(
+                            "throwableHandlerBound", container.has(ThrowableHandlerContract.class));
+                });
     }
 }

@@ -17,7 +17,15 @@ import static org.mockito.Mockito.mock;
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.provider.GrpcApplicationComponentProvider;
+import io.valkyrja.tests.fixtures.application.data.ConfigVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link GrpcConfig} defaults. */
 final class GrpcConfigTest {
@@ -120,5 +128,19 @@ final class GrpcConfigTest {
 
         assertEquals(1, config.providers().size());
         assertTrue(config.debugMode());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("application.data.grpc-config.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        ConfigVectorFixture.project(
+                                ConfigVectorFixture.grpcConfig(vectorCase.inputMap())));
     }
 }
