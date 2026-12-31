@@ -17,11 +17,23 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.event.collection.ListenerCollection;
 import io.valkyrja.event.data.EventData;
 import io.valkyrja.event.data.Listener;
+import io.valkyrja.event.data.contract.ListenerContract;
 import io.valkyrja.tests.fixtures.event.EventFixture;
+import io.valkyrja.tests.fixtures.event.EventVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 final class ListenerCollectionTest {
 
@@ -159,5 +171,298 @@ final class ListenerCollectionTest {
 
         // Listener id referenced by the event but absent from the listeners map → skipped.
         assertTrue(collection.getListenersForEventById(EventFixture.class).isEmpty());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideAddListenerVectors() {
+        return VectorLoaderFixture.provide("event.collection.listener-collection.add-listener");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideAddListenerVectors")
+    void addListenerVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetEventsWithListenersVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.get-events-with-listeners");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetEventsWithListenersVectors")
+    void getEventsWithListenersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasListenerByIdVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.has-listener-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasListenerByIdVectors")
+    void hasListenerByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasListenerVectors() {
+        return VectorLoaderFixture.provide("event.collection.listener-collection.has-listener");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasListenerVectors")
+    void hasListenerVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasListenersForEventByIdVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.has-listeners-for-event-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasListenersForEventByIdVectors")
+    void hasListenersForEventByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHasListenersForEventVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.has-listeners-for-event");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHasListenersForEventVectors")
+    void hasListenersForEventVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRemoveListenerByIdVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.remove-listener-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRemoveListenerByIdVectors")
+    void removeListenerByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRemoveListenerVectors() {
+        return VectorLoaderFixture.provide("event.collection.listener-collection.remove-listener");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRemoveListenerVectors")
+    void removeListenerVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRemoveListenersForEventByIdVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.remove-listeners-for-event-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRemoveListenersForEventByIdVectors")
+    void removeListenersForEventByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRemoveListenersForEventVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.remove-listeners-for-event");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRemoveListenersForEventVectors")
+    void removeListenersForEventVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideSetFromDataVectors() {
+        return VectorLoaderFixture.provide("event.collection.listener-collection.set-from-data");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSetFromDataVectors")
+    void setFromDataVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideSetListenersForEventByIdVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.set-listeners-for-event-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSetListenersForEventByIdVectors")
+    void setListenersForEventByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideSetListenersForEventVectors() {
+        return VectorLoaderFixture.provide(
+                "event.collection.listener-collection.set-listeners-for-event");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSetListenersForEventVectors")
+    void setListenersForEventVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(vectorCase, input -> runCollectionSteps(vectorCase));
+    }
+
+    /** Run the steps of a case on one collection, and project the result of each step. */
+    private static List<@Nullable Object> runCollectionSteps(VectorCaseFixture vectorCase)
+            throws Exception {
+        var collection = new ListenerCollection();
+
+        return VectorAssertFixture.runVectorSteps(
+                vectorCase.steps(),
+                (call, args) ->
+                        switch (call) {
+                            case "addListener" -> {
+                                collection.addListener(
+                                        EventVectorFixture.makeListener(args.get(0)));
+                                yield null;
+                            }
+                            case "removeListener" -> {
+                                collection.removeListener(
+                                        EventVectorFixture.makeListener(args.get(0)));
+                                yield null;
+                            }
+                            case "removeListenerById" -> {
+                                collection.removeListenerById(String.valueOf(args.get(0)));
+                                yield null;
+                            }
+                            case "hasListener" ->
+                                    collection.hasListener(
+                                            EventVectorFixture.makeListener(args.get(0)));
+                            case "hasListenerById" ->
+                                    collection.hasListenerById(String.valueOf(args.get(0)));
+                            case "hasListenersForEvent" ->
+                                    collection.hasListenersForEvent(
+                                            EventVectorFixture.makeEventFromSpec(args.get(0)));
+                            case "hasListenersForEventById" ->
+                                    collection.hasListenersForEventById(
+                                            EventVectorFixture.eventClass(args.get(0)));
+                            case "getListenersForEvent" ->
+                                    EventVectorFixture.projectListeners(
+                                            collection
+                                                    .getListenersForEvent(
+                                                            EventVectorFixture.makeEventFromSpec(
+                                                                    args.get(0)))
+                                                    .values());
+                            case "getListenersForEventById" ->
+                                    EventVectorFixture.projectListeners(
+                                            collection
+                                                    .getListenersForEventById(
+                                                            EventVectorFixture.eventClass(
+                                                                    args.get(0)))
+                                                    .values());
+                            case "setListenersForEvent" -> {
+                                collection.setListenersForEvent(
+                                        EventVectorFixture.makeEventFromSpec(args.get(0)),
+                                        listenersOf(args));
+                                yield null;
+                            }
+                            case "setListenersForEventById" -> {
+                                collection.setListenersForEventById(
+                                        EventVectorFixture.eventClass(args.get(0)),
+                                        listenersOf(args));
+                                yield null;
+                            }
+                            case "removeListenersForEvent" -> {
+                                collection.removeListenersForEvent(
+                                        EventVectorFixture.makeEventFromSpec(args.get(0)));
+                                yield null;
+                            }
+                            case "removeListenersForEventById" -> {
+                                collection.removeListenersForEventById(
+                                        EventVectorFixture.eventClass(args.get(0)));
+                                yield null;
+                            }
+                            case "getListeners" ->
+                                    EventVectorFixture.projectListeners(
+                                            collection.getListeners().values());
+                            case "getEvents" -> projectEvents(collection.getEvents());
+                            case "getEventsWithListeners" ->
+                                    projectEventsWithListeners(collection.getEventsWithListeners());
+                            case "getData" -> projectData(collection.getData());
+                            case "setFromData" -> {
+                                collection.setFromData(eventData(args.get(0)));
+                                yield null;
+                            }
+                            default -> throw VectorAssertFixture.unknownStep(call);
+                        });
+    }
+
+    /** Create the listeners that follow the event in the arguments of a step. */
+    private static ListenerContract[] listenersOf(List<@Nullable Object> args) {
+        return args.subList(1, args.size()).stream()
+                .map(EventVectorFixture::makeListener)
+                .toArray(ListenerContract[]::new);
+    }
+
+    /** Project event classes, in order, to their neutral ids. */
+    private static List<String> projectEvents(List<Class<?>> events) {
+        return events.stream().map(EventVectorFixture::eventId).toList();
+    }
+
+    /** Project each event with its listeners, in order. */
+    private static List<Map<String, Object>> projectEventsWithListeners(
+            Map<Class<?>, Map<String, ListenerContract>> events) {
+        List<Map<String, Object>> projected = new ArrayList<>();
+
+        for (Map.Entry<Class<?>, Map<String, ListenerContract>> entry : events.entrySet()) {
+            Map<String, Object> event = new LinkedHashMap<>();
+            event.put("event", EventVectorFixture.eventId(entry.getKey()));
+            event.put("listeners", EventVectorFixture.projectListeners(entry.getValue().values()));
+            projected.add(event);
+        }
+
+        return projected;
+    }
+
+    /** Project the data of a collection to {events, listeners}. */
+    private static Map<String, Object> projectData(EventData data) {
+        Map<String, Object> events = new LinkedHashMap<>();
+
+        for (Map.Entry<Class<?>, Map<String, String>> entry : data.events().entrySet()) {
+            events.put(
+                    EventVectorFixture.eventId(entry.getKey()),
+                    new ArrayList<>(entry.getValue().values()));
+        }
+
+        Map<String, Object> projected = new LinkedHashMap<>();
+        projected.put("events", events);
+        projected.put("listeners", new ArrayList<>(data.listeners().keySet()));
+
+        return projected;
+    }
+
+    /** Create the event data that a step argument of the form {events, listeners} names. */
+    private static EventData eventData(@Nullable Object spec) {
+        Map<String, @Nullable Object> values = EventVectorFixture.map(spec);
+        Map<Class<?>, Map<String, String>> events = new LinkedHashMap<>();
+        Map<String, ListenerContract> listeners = new LinkedHashMap<>();
+
+        for (Map.Entry<String, @Nullable Object> entry :
+                EventVectorFixture.map(values.get("events")).entrySet()) {
+            Map<String, String> names = new LinkedHashMap<>();
+
+            for (Object name : EventVectorFixture.list(entry.getValue())) {
+                names.put(String.valueOf(name), String.valueOf(name));
+            }
+
+            events.put(EventVectorFixture.eventClass(entry.getKey()), names);
+        }
+
+        for (Map.Entry<String, @Nullable Object> entry :
+                EventVectorFixture.map(values.get("listeners")).entrySet()) {
+            listeners.put(entry.getKey(), EventVectorFixture.makeListener(entry.getValue()));
+        }
+
+        return new EventData(events, listeners);
     }
 }

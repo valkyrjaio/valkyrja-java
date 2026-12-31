@@ -21,18 +21,32 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.throwable.exception.ContainerInvalidReferenceException;
 import io.valkyrja.event.collection.ListenerCollection;
 import io.valkyrja.event.data.Listener;
+import io.valkyrja.event.data.contract.ListenerContract;
 import io.valkyrja.event.dispatcher.EventDispatcher;
 import io.valkyrja.event.throwable.exception.EventInvalidEventException;
 import io.valkyrja.tests.fixtures.event.ArgumentsCapableEventFixture;
 import io.valkyrja.tests.fixtures.event.DispatchCollectableEventFixture;
 import io.valkyrja.tests.fixtures.event.EventFixture;
+import io.valkyrja.tests.fixtures.event.EventVectorFixture;
 import io.valkyrja.tests.fixtures.event.NonStoppingStoppableEventFixture;
 import io.valkyrja.tests.fixtures.event.StoppableEventFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 final class EventDispatcherTest {
 
@@ -209,5 +223,254 @@ final class EventDispatcherTest {
 
         // Propagation is never stopped, so every listener still dispatches.
         assertEquals(List.of("test", "test"), event.getDispatches());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchVectors() {
+        return VectorLoaderFixture.provide("event.dispatcher.event-dispatcher.dispatch");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchVectors")
+    void dispatchVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchVector(
+                                vectorCase,
+                                (dispatcher, event, given) -> dispatcher.dispatch(event),
+                                false));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchIfHasListenersVectors() {
+        return VectorLoaderFixture.provide(
+                "event.dispatcher.event-dispatcher.dispatch-if-has-listeners");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchIfHasListenersVectors")
+    void dispatchIfHasListenersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchVector(
+                                vectorCase,
+                                (dispatcher, event, given) ->
+                                        dispatcher.dispatchIfHasListeners(event),
+                                false));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchListenersVectors() {
+        return VectorLoaderFixture.provide("event.dispatcher.event-dispatcher.dispatch-listeners");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchListenersVectors")
+    void dispatchListenersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchVector(
+                                vectorCase,
+                                (dispatcher, event, given) ->
+                                        dispatcher.dispatchListeners(
+                                                event,
+                                                given.get().toArray(new ListenerContract[0])),
+                                false));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchListenerVectors() {
+        return VectorLoaderFixture.provide("event.dispatcher.event-dispatcher.dispatch-listener");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchListenerVectors")
+    void dispatchListenerVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchVector(
+                                vectorCase,
+                                (dispatcher, event, given) ->
+                                        dispatcher.dispatchListener(event, given.get().get(0)),
+                                true));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchByIdVectors() {
+        return VectorLoaderFixture.provide("event.dispatcher.event-dispatcher.dispatch-by-id");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchByIdVectors")
+    void dispatchByIdVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchByIdVector(
+                                vectorCase,
+                                (dispatcher, eventId) ->
+                                        dispatcher.dispatchById(eventId, Map.of())));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchByIdIfHasListenersVectors() {
+        return VectorLoaderFixture.provide(
+                "event.dispatcher.event-dispatcher.dispatch-by-id-if-has-listeners");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchByIdIfHasListenersVectors")
+    void dispatchByIdIfHasListenersVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        runDispatchByIdVector(
+                                vectorCase,
+                                (dispatcher, eventId) ->
+                                        dispatcher.dispatchByIdIfHasListeners(eventId, Map.of())));
+    }
+
+    /** Makes one dispatch call with an event and the given listeners of a case. */
+    @FunctionalInterface
+    private interface DispatchCall {
+        Object call(
+                EventDispatcher dispatcher, Object event, Supplier<List<ListenerContract>> given);
+    }
+
+    /** Makes one dispatch call with an event id. */
+    @FunctionalInterface
+    private interface DispatchByIdCall {
+        Object call(EventDispatcher dispatcher, Class<?> eventId);
+    }
+
+    /** What one handler received: the event in its arguments, and the container. */
+    private record Received(@Nullable Object event, ContainerContract container) {}
+
+    /**
+     * Dispatch the event the input names with a dispatcher that holds the input's listeners, and
+     * project the result.
+     *
+     * @param withReceived Whether to project what each handler received
+     */
+    private static Map<String, @Nullable Object> runDispatchVector(
+            VectorCaseFixture vectorCase, DispatchCall call, boolean withReceived) {
+        Map<String, @Nullable Object> input = vectorCase.inputMap();
+        var container = new Container();
+        List<Received> received = new ArrayList<>();
+        List<ListenerContract> listeners = vectorListeners(input.get("listeners"), received);
+        Object event = EventVectorFixture.makeEvent(input.get("event"));
+
+        Object result =
+                call.call(
+                        new EventDispatcher(vectorCollection(listeners), container),
+                        event,
+                        () -> vectorListeners(input.get("given"), received));
+
+        Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+        projected.put("sameEvent", result == event);
+        projected.put("dispatches", vectorDispatches(result));
+
+        if (withReceived) {
+            projected.put(
+                    "receivedEvent",
+                    !received.isEmpty() && received.stream().allMatch(r -> r.event() == event));
+            projected.put(
+                    "receivedContainer",
+                    !received.isEmpty()
+                            && received.stream().allMatch(r -> r.container() == container));
+        }
+
+        return projected;
+    }
+
+    /**
+     * Dispatch the event id the input names, with a container that binds the input's bindings, and
+     * project the result. A case with no "bindings" binds the event id to a new event of that id,
+     * the way an application binds its own events.
+     */
+    @SuppressWarnings("unchecked")
+    private static Map<String, @Nullable Object> runDispatchByIdVector(
+            VectorCaseFixture vectorCase, DispatchByIdCall call) {
+        Map<String, @Nullable Object> input = vectorCase.inputMap();
+        var container = new Container();
+        List<ListenerContract> listeners =
+                vectorListeners(input.get("listeners"), new ArrayList<>());
+        Object eventId = input.get("eventId");
+        Map<String, @Nullable Object> bindings = new LinkedHashMap<>();
+        AtomicReference<@Nullable Object> resolved = new AtomicReference<>();
+
+        if (input.containsKey("bindings")) {
+            bindings.putAll(EventVectorFixture.map(input.get("bindings")));
+        } else {
+            bindings.put(String.valueOf(eventId), eventId);
+        }
+
+        for (Map.Entry<String, @Nullable Object> binding : bindings.entrySet()) {
+            Object target = binding.getValue();
+
+            container.bind(
+                    (Class<Object>) EventVectorFixture.eventClass(binding.getKey()),
+                    (c, arguments) -> {
+                        Object event = EventVectorFixture.makeEvent(target);
+                        resolved.set(event);
+
+                        return event;
+                    });
+        }
+
+        Object result =
+                call.call(
+                        new EventDispatcher(vectorCollection(listeners), container),
+                        EventVectorFixture.eventClass(eventId));
+
+        Map<String, @Nullable Object> projected = new LinkedHashMap<>();
+        projected.put("eventId", EventVectorFixture.eventId(result.getClass()));
+        projected.put("returnsTheResolvedEvent", result == resolved.get());
+        projected.put("dispatches", vectorDispatches(result));
+
+        return projected;
+    }
+
+    /**
+     * Create listeners from vector specs whose handler records what it received and returns the
+     * spec's "returns".
+     */
+    private static List<ListenerContract> vectorListeners(
+            @Nullable Object specs, List<Received> received) {
+        List<ListenerContract> listeners = new ArrayList<>();
+
+        for (Object spec : EventVectorFixture.list(specs)) {
+            Object returns = EventVectorFixture.map(spec).get("returns");
+
+            listeners.add(
+                    EventVectorFixture.makeListener(
+                            spec,
+                            (container, arguments) -> {
+                                received.add(new Received(arguments.get("event"), container));
+
+                                return returns;
+                            }));
+        }
+
+        return listeners;
+    }
+
+    /** Create a collection that holds the listeners, in order. */
+    private static ListenerCollection vectorCollection(List<ListenerContract> listeners) {
+        var collection = new ListenerCollection();
+
+        for (ListenerContract listener : listeners) {
+            collection.addListener(listener);
+        }
+
+        return collection;
+    }
+
+    /** Project what an event collected, or null for an event that collects nothing. */
+    private static @Nullable List<Object> vectorDispatches(Object event) {
+        return switch (event) {
+            case DispatchCollectableEventFixture collectable -> collectable.getDispatches();
+            case StoppableEventFixture stoppable -> stoppable.getDispatches();
+            case NonStoppingStoppableEventFixture unstopped -> unstopped.getDispatches();
+            default -> null;
+        };
     }
 }
