@@ -16,10 +16,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.cli.interaction.format.Format;
+import io.valkyrja.cli.interaction.format.contract.FormatContract;
 import io.valkyrja.cli.interaction.formatter.Formatter;
 import io.valkyrja.cli.interaction.message.Message;
 import io.valkyrja.cli.interaction.throwable.exception.CliInteractionNoFormatterException;
+import io.valkyrja.tests.fixtures.cli.interaction.InteractionVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the base {@link Message}. */
 final class MessageTest {
@@ -70,5 +82,46 @@ final class MessageTest {
         assertFalse(original.hasFormatter());
 
         assertFalse(withFormatter.withoutFormatter().hasFormatter());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetFormattedTextVectors() {
+        return VectorLoaderFixture.provide("cli.interaction.message.message.get-formatted-text");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetFormattedTextVectors")
+    void getFormattedTextVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        InteractionVectorFixture.message(vectorCase.inputMap()).getFormattedText());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetFormatterVectors() {
+        return VectorLoaderFixture.provide("cli.interaction.message.message.get-formatter");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetFormatterVectors")
+    void getFormatterVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    List<Object> formats = new ArrayList<>();
+
+                    for (FormatContract format :
+                            InteractionVectorFixture.message(vectorCase.inputMap())
+                                    .getFormatter()
+                                    .getFormats()) {
+                        formats.add(
+                                Map.of(
+                                        "setCode",
+                                        format.getSetCode(),
+                                        "unsetCode",
+                                        format.getUnsetCode()));
+                    }
+
+                    return formats;
+                });
     }
 }

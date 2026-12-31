@@ -14,7 +14,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.cli.interaction.format.Format;
 import io.valkyrja.cli.interaction.formatter.Formatter;
+import io.valkyrja.tests.fixtures.cli.interaction.InteractionVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the base {@link Formatter}. */
 final class FormatterTest {
@@ -54,5 +62,24 @@ final class FormatterTest {
         assertNotSame(original, copy);
         assertEquals(2, copy.getFormats().size());
         assertEquals(1, original.getFormats().size());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFormatTextVectors() {
+        return VectorLoaderFixture.provide("cli.interaction.formatter.formatter.format-text");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFormatTextVectors")
+    void formatTextVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        new Formatter(
+                                        InteractionVectorFixture.formats(
+                                                InteractionVectorFixture.list(
+                                                        vectorCase.inputMap(), "formats")))
+                                .formatText(
+                                        InteractionVectorFixture.string(
+                                                vectorCase.inputMap(), "text")));
     }
 }

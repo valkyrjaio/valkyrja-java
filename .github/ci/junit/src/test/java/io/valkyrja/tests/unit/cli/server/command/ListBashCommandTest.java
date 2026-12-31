@@ -19,7 +19,9 @@ import io.valkyrja.cli.interaction.argument.contract.ArgumentContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.Output;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
+import io.valkyrja.cli.interaction.output.factory.OutputFactory;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
+import io.valkyrja.cli.routing.collection.RouteCollection;
 import io.valkyrja.cli.routing.collection.contract.RouteCollectionContract;
 import io.valkyrja.cli.routing.data.ArgumentParameter;
 import io.valkyrja.cli.routing.data.Route;
@@ -28,12 +30,21 @@ import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.enum_.ArgumentMode;
 import io.valkyrja.cli.routing.enum_.ArgumentValueMode;
 import io.valkyrja.cli.server.command.ListBashCommand;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link ListBashCommand}. */
 final class ListBashCommandTest {
@@ -131,5 +142,52 @@ final class ListBashCommandTest {
         OutputContract output = command(route).run();
 
         assertEquals("build deploy", output.getMessages().get(0).getText());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRunVectors() {
+        return VectorLoaderFixture.provide("cli.server.command.list-bash-command.run");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRunVectors")
+    void runVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    RouteContract listBashRoute =
+                            new Route("list:bash", "", (container, route) -> new Output())
+                                    .withArguments(
+                                            new ArgumentParameter("applicationName", ""),
+                                            new ArgumentParameter("namespace", "")
+                                                    .withArguments(
+                                                            namespaceOf(map.get("namespace"))));
+                    OutputContract output =
+                            new ListBashCommand(
+                                            listBashRoute,
+                                            vectorCollection(map.get("routes")),
+                                            new OutputFactory())
+                                    .run();
+
+                    return RouteVectorFixture.textOf(output);
+                });
+    }
+
+    /** Build a route collection from the route specs of a vector, in order. */
+    private static RouteCollection vectorCollection(@Nullable Object routes) {
+        RouteCollection vectorCollection = new RouteCollection();
+
+        for (Object route : RouteVectorFixture.listOf(routes)) {
+            vectorCollection.add(RouteVectorFixture.route(route));
+        }
+
+        return vectorCollection;
+    }
+
+    /** Get the namespace argument that a vector gives, or no argument for null. */
+    private static ArgumentContract[] namespaceOf(@Nullable Object namespace) {
+        return namespace == null
+                ? new ArgumentContract[0]
+                : new ArgumentContract[] {new Argument(String.valueOf(namespace))};
     }
 }

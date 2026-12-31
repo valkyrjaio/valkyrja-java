@@ -20,10 +20,18 @@ import io.valkyrja.cli.routing.data.ArgumentParameter;
 import io.valkyrja.cli.routing.data.OptionParameter;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.throwable.exception.ContainerInvalidReferenceException;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
 import io.valkyrja.tests.fixtures.type.TypeFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import io.valkyrja.type.data.Cast;
 import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link Caster}. */
 final class CasterTest {
@@ -113,5 +121,21 @@ final class CasterTest {
 
         assertThrows(
                 ContainerInvalidReferenceException.class, () -> caster.getCastValues(parameter));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideGetCastValuesVectors() {
+        return VectorLoaderFixture.provide("cli.routing.caster.caster.get-cast-values");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetCastValuesVectors")
+    void getCastValuesVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    return new Caster(new Container())
+                            .getCastValues(
+                                    RouteVectorFixture.argumentParameter(vectorCase.inputMap()));
+                });
     }
 }

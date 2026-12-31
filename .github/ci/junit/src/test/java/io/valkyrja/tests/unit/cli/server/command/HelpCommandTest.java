@@ -21,6 +21,8 @@ import io.valkyrja.cli.interaction.option.Option;
 import io.valkyrja.cli.interaction.option.contract.OptionContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.Output;
+import io.valkyrja.cli.interaction.output.contract.OutputContract;
+import io.valkyrja.cli.interaction.output.factory.OutputFactory;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.routing.collection.RouteCollection;
 import io.valkyrja.cli.routing.data.ArgumentParameter;
@@ -32,10 +34,20 @@ import io.valkyrja.cli.routing.enum_.ArgumentValueMode;
 import io.valkyrja.cli.routing.enum_.OptionMode;
 import io.valkyrja.cli.routing.enum_.OptionValueMode;
 import io.valkyrja.cli.server.command.HelpCommand;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link HelpCommand}. */
 final class HelpCommandTest {
@@ -177,5 +189,54 @@ final class HelpCommandTest {
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("ping")));
         // Global options are always shown even when the command has none of its own.
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("--quiet")));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRunVectors() {
+        return VectorLoaderFixture.provide("cli.server.command.help-command.run");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRunVectors")
+    void runVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    RouteCollection routes = vectorCollection(map.get("routes"));
+                    // The test builds the command's own route, with the input value set, the way
+                    // the router would.
+                    RouteContract helpRoute =
+                            new Route("help", "", (container, route) -> new Output())
+                                    .withOptions(
+                                            new OptionParameter("command", "")
+                                                    .withMode(OptionMode.REQUIRED)
+                                                    .withOptions(
+                                                            new Option(
+                                                                    "command",
+                                                                    RouteVectorFixture.required(
+                                                                            map, "command", "run"),
+                                                                    OptionType.LONG)));
+                    OutputContract output =
+                            new HelpCommand(
+                                            "Valkyrja",
+                                            "1.0",
+                                            helpRoute,
+                                            routes,
+                                            new OutputFactory())
+                                    .run();
+
+                    return Map.of("exitCode", RouteVectorFixture.exitCodeOf(output));
+                });
+    }
+
+    /** Build a route collection from the route specs of a vector, in order. */
+    private static RouteCollection vectorCollection(@Nullable Object routes) {
+        RouteCollection vectorCollection = new RouteCollection();
+
+        for (Object route : RouteVectorFixture.listOf(routes)) {
+            vectorCollection.add(RouteVectorFixture.route(route));
+        }
+
+        return vectorCollection;
     }
 }

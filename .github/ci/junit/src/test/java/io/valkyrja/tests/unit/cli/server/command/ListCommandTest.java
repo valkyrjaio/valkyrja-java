@@ -22,7 +22,9 @@ import io.valkyrja.cli.interaction.option.contract.OptionContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.Output;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
+import io.valkyrja.cli.interaction.output.factory.OutputFactory;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
+import io.valkyrja.cli.routing.collection.RouteCollection;
 import io.valkyrja.cli.routing.collection.contract.RouteCollectionContract;
 import io.valkyrja.cli.routing.data.OptionParameter;
 import io.valkyrja.cli.routing.data.Route;
@@ -31,12 +33,21 @@ import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.enum_.OptionMode;
 import io.valkyrja.cli.routing.enum_.OptionValueMode;
 import io.valkyrja.cli.server.command.ListCommand;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link ListCommand}. */
 final class ListCommandTest {
@@ -154,5 +165,56 @@ final class ListCommandTest {
 
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("build")));
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("deploy")));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideRunVectors() {
+        return VectorLoaderFixture.provide("cli.server.command.list-command.run");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideRunVectors")
+    void runVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    RouteContract listRoute =
+                            new Route("list", "", (container, route) -> new Output())
+                                    .withOptions(
+                                            new OptionParameter("namespace", "")
+                                                    .withShortNames("n")
+                                                    .withOptions(
+                                                            namespaceOf(map.get("namespace"))));
+                    OutputContract output =
+                            new ListCommand(
+                                            "Valkyrja",
+                                            "1.0",
+                                            listRoute,
+                                            vectorCollection(map.get("routes")),
+                                            new OutputFactory())
+                                    .run();
+
+                    return Map.of("exitCode", RouteVectorFixture.exitCodeOf(output));
+                });
+    }
+
+    /** Build a route collection from the route specs of a vector, in order. */
+    private static RouteCollection vectorCollection(@Nullable Object routes) {
+        RouteCollection vectorCollection = new RouteCollection();
+
+        for (Object route : RouteVectorFixture.listOf(routes)) {
+            vectorCollection.add(RouteVectorFixture.route(route));
+        }
+
+        return vectorCollection;
+    }
+
+    /** Get the namespace option that a vector gives, or no option for null. */
+    private static OptionContract[] namespaceOf(@Nullable Object namespace) {
+        return namespace == null
+                ? new OptionContract[0]
+                : new OptionContract[] {
+                    new Option("namespace", String.valueOf(namespace), OptionType.LONG)
+                };
     }
 }

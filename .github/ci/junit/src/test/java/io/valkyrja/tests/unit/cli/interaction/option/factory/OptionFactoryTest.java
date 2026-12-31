@@ -18,7 +18,15 @@ import io.valkyrja.cli.interaction.option.factory.OptionFactory;
 import io.valkyrja.cli.interaction.throwable.exception.CliInteractionInvalidEmptyValueException;
 import io.valkyrja.cli.interaction.throwable.exception.CliInteractionInvalidNonEmptyValueException;
 import io.valkyrja.cli.interaction.throwable.exception.CliInteractionInvalidOptionNameException;
+import io.valkyrja.tests.fixtures.cli.interaction.InteractionVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link OptionFactory}. */
 final class OptionFactoryTest {
@@ -85,5 +93,20 @@ final class OptionFactoryTest {
     @Test
     void isInstantiableBySubclass() {
         assertNotNull(new OptionFactory() {});
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideFromArgVectors() {
+        return VectorLoaderFixture.provide(
+                "cli.interaction.option.factory.option-factory.from-arg");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFromArgVectors")
+    void fromArgVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input ->
+                        InteractionVectorFixture.optionsData(
+                                OptionFactory.fromArg(vectorCase.inputString())));
     }
 }

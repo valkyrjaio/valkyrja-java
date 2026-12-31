@@ -18,9 +18,22 @@ import io.valkyrja.cli.interaction.data.CliInteractionConfig;
 import io.valkyrja.cli.interaction.enum_.OptionType;
 import io.valkyrja.cli.interaction.input.Input;
 import io.valkyrja.cli.interaction.option.Option;
+import io.valkyrja.cli.middleware.handler.InputReceivedHandler;
 import io.valkyrja.cli.middleware.handler.contract.InputReceivedHandlerContract;
+import io.valkyrja.cli.routing.constant.OptionName;
+import io.valkyrja.cli.routing.constant.OptionShortName;
 import io.valkyrja.cli.server.middleware.inputreceived.CheckGlobalInteractionOptionsMiddleware;
+import io.valkyrja.container.manager.Container;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link CheckGlobalInteractionOptionsMiddleware}. */
 final class CheckGlobalInteractionOptionsMiddlewareTest {
@@ -75,5 +88,37 @@ final class CheckGlobalInteractionOptionsMiddlewareTest {
         assertFalse(config.isInteractive());
         assertTrue(config.isQuiet());
         assertTrue(config.isSilent());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideInputReceivedVectors() {
+        return VectorLoaderFixture.provide(
+                "cli.server.middleware.input-received.check-global-interaction-options-middleware.input-received");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideInputReceivedVectors")
+    void inputReceivedVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    CliInteractionConfig config = new CliInteractionConfig();
+
+                    new CheckGlobalInteractionOptionsMiddleware(
+                                    config,
+                                    OptionName.NO_INTERACTION,
+                                    OptionShortName.NO_INTERACTION,
+                                    OptionName.QUIET,
+                                    OptionShortName.QUIET,
+                                    OptionName.SILENT,
+                                    OptionShortName.SILENT)
+                            .inputReceived(
+                                    RouteVectorFixture.input(vectorCase.inputMap()),
+                                    new InputReceivedHandler(new Container()));
+
+                    return Map.of(
+                            "isInteractive", config.isInteractive(),
+                            "isQuiet", config.isQuiet(),
+                            "isSilent", config.isSilent());
+                });
     }
 }

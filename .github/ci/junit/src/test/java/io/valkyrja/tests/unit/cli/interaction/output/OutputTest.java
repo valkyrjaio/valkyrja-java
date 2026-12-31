@@ -16,12 +16,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.message.Message;
 import io.valkyrja.cli.interaction.output.Output;
+import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.interaction.writer.QuestionWriter;
+import io.valkyrja.tests.fixtures.cli.interaction.InteractionVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorConsumerErrorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the base {@link Output}. */
 final class OutputTest {
@@ -136,5 +149,63 @@ final class OutputTest {
         var output = new Output(true, true, false, ExitCode.ERROR);
 
         assertEquals("hi", captureStdout(() -> output.writeMessage(new Message("hi"))));
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideWriteMessagesVectors() {
+        return VectorLoaderFixture.provide("cli.interaction.output.output.write-messages");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideWriteMessagesVectors")
+    void writeMessagesVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    OutputContract output = InteractionVectorFixture.withInput(new Output(), map);
+
+                    return InteractionVectorFixture.writtenData(
+                            InteractionVectorFixture.writeMessages(output, times(map)));
+                });
+    }
+
+    private static int times(Map<String, @Nullable Object> input) {
+        if (input.containsKey("times")) {
+            return InteractionVectorFixture.integer(input, "times");
+        }
+
+        return 1;
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideConstructVectors() {
+        return VectorLoaderFixture.provide("cli.interaction.output.output.construct");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideConstructVectors")
+    void constructVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+
+                    if (!map.isEmpty()) {
+                        throw new VectorConsumerErrorFixture(
+                                "No Output constructor takes exactly the keys " + map.keySet());
+                    }
+
+                    OutputContract output = new Output();
+                    Map<String, Object> data = new LinkedHashMap<>();
+                    data.put("isInteractive", output.isInteractive());
+                    data.put("isQuiet", output.isQuiet());
+                    data.put("isSilent", output.isSilent());
+                    data.put(
+                            "exitCode",
+                            InteractionVectorFixture.exitCodeData(output.getExitCode()));
+                    data.put("written", output.getWrittenMessages().size());
+                    data.put("unwritten", output.getUnwrittenMessages().size());
+
+                    return data;
+                });
     }
 }

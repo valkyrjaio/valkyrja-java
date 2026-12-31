@@ -20,6 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.cli.interaction.data.CliInteractionConfig;
 import io.valkyrja.cli.interaction.data.contract.CliInteractionConfigContract;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.input.Input;
@@ -29,26 +30,43 @@ import io.valkyrja.cli.interaction.output.FileOutput;
 import io.valkyrja.cli.interaction.output.Output;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.interaction.throwable.exception.CliInteractionFileWriteException;
+import io.valkyrja.cli.middleware.handler.InputReceivedHandler;
+import io.valkyrja.cli.middleware.handler.ProcessExitingHandler;
+import io.valkyrja.cli.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.cli.middleware.handler.contract.InputReceivedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
+import io.valkyrja.cli.routing.collection.RouteCollection;
+import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.cli.server.handler.InputHandler;
 import io.valkyrja.cli.server.support.Exiter;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.tests.fixtures.cli.interaction.input.RaisingCommandNameInputFixture;
 import io.valkyrja.tests.fixtures.cli.interaction.output.RaisingExitCodeOutputFixture;
 import io.valkyrja.tests.fixtures.cli.interaction.output.UncastableExitCodeOutputFixture;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
 import io.valkyrja.tests.fixtures.cli.server.handler.RaisingMessageThrowableFixture;
 import io.valkyrja.tests.fixtures.cli.server.handler.UnwritableReportInputHandlerFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 /** Test the cli server {@link InputHandler}. */
@@ -483,5 +501,44 @@ final class InputHandlerTest {
         handler().exit(input, output);
 
         verify(processExitingHandler).processExiting(input, output);
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideHandleVectors() {
+        return VectorLoaderFixture.provide("cli.server.handler.input-handler.handle");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideHandleVectors")
+    void handleVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    Container handlerContainer = new Container();
+                    RouteCollection routes = new RouteCollection();
+
+                    for (Object spec : RouteVectorFixture.listOf(map.get("routes"))) {
+                        BiFunction<ContainerContract, RouteContract, OutputContract> handler =
+                                "throws".equals(RouteVectorFixture.mapOf(spec).get("handler"))
+                                        ? (routeContainer, route) -> {
+                                            throw new IllegalStateException("The handler failed");
+                                        }
+                                        : (routeContainer, route) -> new Output();
+
+                        routes.add(RouteVectorFixture.route(spec, handler));
+                    }
+
+                    OutputContract output =
+                            new InputHandler(
+                                            handlerContainer,
+                                            RouteVectorFixture.router(handlerContainer, routes),
+                                            new InputReceivedHandler(handlerContainer),
+                                            new ThrowableCaughtHandler(handlerContainer),
+                                            new ProcessExitingHandler(handlerContainer),
+                                            new CliInteractionConfig())
+                                    .handle(RouteVectorFixture.input(map.get("input")));
+
+                    return Map.of("exitCode", RouteVectorFixture.exitCodeOf(output));
+                });
     }
 }

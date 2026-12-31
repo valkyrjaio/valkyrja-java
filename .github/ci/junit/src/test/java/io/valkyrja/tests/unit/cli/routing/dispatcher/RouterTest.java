@@ -21,6 +21,8 @@ import io.valkyrja.cli.interaction.enum_.OptionType;
 import io.valkyrja.cli.interaction.input.Input;
 import io.valkyrja.cli.interaction.option.Option;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
+import io.valkyrja.cli.interaction.output.Output;
+import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
@@ -31,6 +33,8 @@ import io.valkyrja.cli.routing.collection.RouteCollection;
 import io.valkyrja.cli.routing.data.ArgumentParameter;
 import io.valkyrja.cli.routing.data.OptionParameter;
 import io.valkyrja.cli.routing.data.Route;
+import io.valkyrja.cli.routing.data.contract.ArgumentParameterContract;
+import io.valkyrja.cli.routing.data.contract.OptionParameterContract;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.dispatcher.Router;
 import io.valkyrja.cli.routing.enum_.ArgumentMode;
@@ -42,9 +46,21 @@ import io.valkyrja.cli.routing.throwable.exception.CliRoutingInvalidOptionWithVa
 import io.valkyrja.cli.routing.throwable.exception.CliRoutingOptionValuesValidationException;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.tests.fixtures.cli.middleware.PassThroughMiddlewareFixture;
+import io.valkyrja.tests.fixtures.cli.routing.data.RouteVectorFixture;
+import io.valkyrja.tests.fixtures.vector.VectorAssertFixture;
+import io.valkyrja.tests.fixtures.vector.VectorCaseFixture;
+import io.valkyrja.tests.fixtures.vector.VectorLoaderFixture;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the cli {@link Router}. */
 final class RouterTest {
@@ -363,5 +379,55 @@ final class RouterTest {
         router.dispatch(new Input().withCommandName("build").withOptions(option));
 
         assertEquals(List.of(option), boundRoute().getOption("mode").getOptions());
+    }
+
+    static Stream<Named<VectorCaseFixture>> provideDispatchVectors() {
+        return VectorLoaderFixture.provide("cli.routing.dispatcher.router.dispatch");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDispatchVectors")
+    void dispatchVectors(VectorCaseFixture vectorCase) throws Exception {
+        VectorAssertFixture.assertVector(
+                vectorCase,
+                input -> {
+                    Map<String, @Nullable Object> map = vectorCase.inputMap();
+                    List<RouteContract> matched = new ArrayList<>();
+                    RouteCollection routes = new RouteCollection();
+
+                    for (Object spec : RouteVectorFixture.listOf(map.get("routes"))) {
+                        routes.add(
+                                RouteVectorFixture.route(
+                                        spec,
+                                        (handlerContainer, route) -> {
+                                            matched.add(route);
+
+                                            return new Output();
+                                        }));
+                    }
+
+                    OutputContract output =
+                            RouteVectorFixture.router(new Container(), routes)
+                                    .dispatch(RouteVectorFixture.input(map.get("input")));
+                    Map<String, List<String>> arguments = new LinkedHashMap<>();
+                    Map<String, List<String>> options = new LinkedHashMap<>();
+
+                    for (RouteContract route : matched) {
+                        for (ArgumentParameterContract argument : route.getArguments()) {
+                            arguments.put(argument.getName(), argument.getValues());
+                        }
+
+                        for (OptionParameterContract option : route.getOptions()) {
+                            options.put(option.getName(), option.getValues());
+                        }
+                    }
+
+                    return Map.of(
+                            "exitCode", RouteVectorFixture.exitCodeOf(output),
+                            "matched", !matched.isEmpty(),
+                            "arguments", arguments,
+                            "options", options,
+                            "text", RouteVectorFixture.textOf(output));
+                });
     }
 }
