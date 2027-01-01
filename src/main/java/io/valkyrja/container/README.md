@@ -218,15 +218,15 @@ call defeats the singleton, and nothing reports it.
 
 ## Inspecting the container
 
-| Method                    | Returns `true` when                                           |
-| :------------------------ | :------------------------------------------------------------ |
-| `has(id)`                 | `isDeferred`, `isSingleton`, `isService`, or `isAlias` does   |
-| `isAlias(id)`             | The key maps to another key                                   |
-| `isService(id)`           | A factory holds the key                                       |
-| `isSingleton(id)`         | A singleton binding or a cached instance holds the key        |
-| `isSingletonInstance(id)` | A cached instance holds the key                               |
-| `isSingletonBinding(id)`  | A singleton binding holds the key                             |
-| `isDeferred(id)`          | A callback holds the key, and the key is not published        |
+| Method                    | Returns `true` when                                         |
+| :------------------------ | :---------------------------------------------------------- |
+| `has(id)`                 | `isDeferred`, `isSingleton`, `isService`, or `isAlias` does |
+| `isAlias(id)`             | The key maps to another key                                 |
+| `isService(id)`           | A factory holds the key                                     |
+| `isSingleton(id)`         | A singleton binding or a cached instance holds the key      |
+| `isSingletonInstance(id)` | A cached instance holds the key                             |
+| `isSingletonBinding(id)`  | A singleton binding holds the key                           |
+| `isDeferred(id)`          | A callback holds the key, and the key is not published      |
 
 `isSingletonInstance` reports a built instance, and `isSingletonBinding` reports
 a registration. Read `isSingletonInstance` to find what the container built
