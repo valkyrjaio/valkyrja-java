@@ -74,6 +74,7 @@ final class StatusCodeTest {
     @Test
     void isRedirectCoversBoundaries() {
         assertFalse(StatusCode.OK.isRedirect());
+        assertTrue(StatusCode.MULTIPLE_CHOICES.isRedirect());
         assertTrue(StatusCode.FOUND.isRedirect());
         assertFalse(StatusCode.BAD_REQUEST.isRedirect());
     }
