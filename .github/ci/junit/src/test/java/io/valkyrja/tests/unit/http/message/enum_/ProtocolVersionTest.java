@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.http.message.enum_.ProtocolVersion;
+import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link ProtocolVersion} enum. */
@@ -26,7 +27,8 @@ final class ProtocolVersionTest {
     @Test
     void fromResolvesAndRejects() {
         assertSame(ProtocolVersion.V2, ProtocolVersion.from("2"));
-        assertThrows(IllegalArgumentException.class, () -> ProtocolVersion.from("9"));
+        assertThrows(
+                HttpMessageInvalidProtocolVersionException.class, () -> ProtocolVersion.from("9"));
     }
 
     @Test

@@ -8,6 +8,8 @@
 
 package io.valkyrja.http.message.enum_;
 
+import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
+
 public enum ProtocolVersion {
     V1("1.0"),
     V1_1("1.1"),
@@ -30,6 +32,6 @@ public enum ProtocolVersion {
                 return version;
             }
         }
-        throw new IllegalArgumentException("Unknown protocol version: " + value);
+        throw new HttpMessageInvalidProtocolVersionException("Unknown protocol version: " + value);
     }
 }

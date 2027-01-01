@@ -300,6 +300,39 @@ or that implements this contract.
 
 3. Return the route name as the key from `getAll()` of your own implementation.
 
+#### The request factory rejects a request that is not valid
+
+`RequestFactory` throws for a request method, a protocol version and a `Host`
+header that is not valid. Each exception is a `HttpInvalidArgumentException`,
+which extends `IllegalArgumentException`.
+
+This change affects an application that calls `RequestMethod.from()`,
+`ProtocolVersion.from()` or `RequestFactory`, or that has its own server entry.
+
+| Input                                | Version 26                          | Version 27                                   |
+| :----------------------------------- | :---------------------------------- | :------------------------------------------- |
+| `RequestMethod.from("post")`         | Gives `POST`                        | `HttpRequestInvalidMethodException`          |
+| `RequestMethod.from("PROPFIND")`     | `IllegalArgumentException`          | `HttpRequestInvalidMethodException`          |
+| `ProtocolVersion.from("9")`          | `IllegalArgumentException`          | `HttpMessageInvalidProtocolVersionException` |
+| A request with the method `ANY`      | Finds a route of each method        | `HttpRequestInvalidMethodException`          |
+| The `Host` header `user@example.com` | Gives the host `user%40example.com` | `HttpUriInvalidFromStringException`          |
+
+1. Give a request method in upper case, because a request method is case-sensitive:
+
+   ```java
+   RequestMethod method = RequestMethod.from(value.toUpperCase(Locale.ROOT));
+   ```
+
+2. Answer 400 in your own server entry when the factory throws:
+
+   ```java
+   try {
+       request = RequestFactory.fromGlobals(server, body);
+   } catch (HttpInvalidArgumentException e) {
+       // Answer 400 here
+   }
+   ```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
