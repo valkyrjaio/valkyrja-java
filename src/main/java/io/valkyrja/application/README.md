@@ -288,7 +288,8 @@ describes the child.
 request, and it hands the request to `dispatch()`. A request with an invalid
 method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
 the supplier. `handle()` then hands the response of `getInvalidRequestResponse()`
-to the emitter, which is a 400. No middleware runs for that request. Each HTTP entry calls `handle()` for each request.
+to the emitter, which is a 400. No middleware runs for that request. Each HTTP
+entry calls `handle()` for each request.
 
 ```java
 ApplicationContract app = ExchangeHttp.bootstrap(config);
