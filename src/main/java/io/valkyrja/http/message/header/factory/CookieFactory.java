@@ -8,8 +8,7 @@
 
 package io.valkyrja.http.message.header.factory;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
+import io.valkyrja.http.message.support.UrlEncoding;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -29,7 +28,7 @@ public abstract class CookieFactory {
         while (matcher.find()) {
             String name = matcher.group("name");
             String value = matcher.group("value");
-            cookies.put(name, URLDecoder.decode(value, StandardCharsets.UTF_8));
+            cookies.put(name, UrlEncoding.decode(value));
         }
 
         return cookies;

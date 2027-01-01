@@ -13,7 +13,7 @@ import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.file.factory.UploadedFileFactory;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.stream.Stream;
-import java.net.URLDecoder;
+import io.valkyrja.http.message.support.UrlEncoding;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -109,9 +109,7 @@ public abstract class RequestBodyFactory {
             String key = equals >= 0 ? pair.substring(0, equals) : pair;
             String pairValue = equals >= 0 ? pair.substring(equals + 1) : "";
 
-            params.put(
-                    URLDecoder.decode(key, StandardCharsets.UTF_8),
-                    URLDecoder.decode(pairValue, StandardCharsets.UTF_8));
+            params.put(UrlEncoding.decode(key), UrlEncoding.decode(pairValue));
         }
 
         return params;
