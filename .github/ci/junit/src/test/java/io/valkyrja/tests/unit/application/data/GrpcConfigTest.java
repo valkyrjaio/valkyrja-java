@@ -27,6 +27,7 @@ final class GrpcConfigTest {
         GrpcConfig config = new GrpcConfig();
 
         assertEquals("App", config.namespace());
+        assertEquals("", config.key());
         assertEquals(50051, config.port());
         assertFalse(config.debugMode());
         assertEquals(1, config.providers().size());

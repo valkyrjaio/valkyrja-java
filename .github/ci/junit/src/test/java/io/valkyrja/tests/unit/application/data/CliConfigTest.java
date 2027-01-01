@@ -29,7 +29,7 @@ final class CliConfigTest {
         assertEquals("production", config.environment());
         assertFalse(config.debugMode());
         assertEquals("UTC", config.timezone());
-        assertEquals("secret_app_key", config.key());
+        assertEquals("", config.key());
         assertEquals("app/cli/provider/data", config.dataPath());
         assertEquals("app.cli.provider.data", config.dataNamespace());
         assertEquals("valkyrja", config.applicationName());

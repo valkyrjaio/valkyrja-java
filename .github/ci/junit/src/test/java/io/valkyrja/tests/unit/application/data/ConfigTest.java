@@ -32,7 +32,7 @@ final class ConfigTest {
         assertEquals("production", config.environment());
         assertFalse(config.debugMode());
         assertEquals("UTC", config.timezone());
-        assertEquals("secret_app_key", config.key());
+        assertEquals("", config.key());
         assertEquals("app/provider/data", config.dataPath());
         assertEquals("app.provider.data", config.dataNamespace());
         assertEquals(System.getProperty("user.dir"), config.dir());

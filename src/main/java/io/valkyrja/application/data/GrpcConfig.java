@@ -69,7 +69,7 @@ public record GrpcConfig(
                 "production",
                 false,
                 "UTC",
-                "secret_app_key",
+                "",
                 "app/grpc/provider/data",
                 "app.grpc.provider.data",
                 50051,

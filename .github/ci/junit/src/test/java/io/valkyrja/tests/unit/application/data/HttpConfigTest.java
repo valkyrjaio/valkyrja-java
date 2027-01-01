@@ -30,7 +30,7 @@ final class HttpConfigTest {
         assertEquals("production", config.environment());
         assertFalse(config.debugMode());
         assertEquals("UTC", config.timezone());
-        assertEquals("secret_app_key", config.key());
+        assertEquals("", config.key());
         assertEquals("app/http/provider/data", config.dataPath());
         assertEquals("app.http.provider.data", config.dataNamespace());
         assertEquals(8080, config.port());
