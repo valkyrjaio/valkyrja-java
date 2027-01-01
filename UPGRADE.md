@@ -880,8 +880,7 @@ value, and it dropped the others.
 
 #### The uploaded files hold a list for each name
 
-This change affects an application that builds an `UploadedFileCollection`, or that reads more than
-`get()` and `has()` from one.
+This change affects an application that builds or reads an `UploadedFileCollection`.
 
 1. Give the constructor, `with()` and `withAdded()` a list for each name. `withAdded()` appends to
    the list of a name, and version 26 replaced the file:

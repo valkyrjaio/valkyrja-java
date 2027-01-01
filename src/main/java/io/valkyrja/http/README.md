@@ -536,7 +536,8 @@ files.getValues("docs[]"); // every file, in order
 ```
 
 `get()` throws `UploadedFileInvalidKeyException` for a name with no file, so call
-`has()` first when a file is optional.
+`has()` first when a file is optional. A browser also sends a part for an empty
+file input, so check `hasClientFilename()` of the file too.
 
 `JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the
