@@ -157,6 +157,34 @@ final class WorkerHttpTest {
     }
 
     @Test
+    void dispatchTerminatesTheHandlerWithTheRequestThatWasDispatched() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var handler = mock(RequestHandlerContract.class);
+        var request = mock(ServerRequestContract.class);
+        var replaced = mock(ServerRequestContract.class);
+        app.getContainer()
+                .bindSingleton(
+                        RequestHandlerContract.class,
+                        (child, arguments) -> {
+                            when(handler.handle(request))
+                                    .thenAnswer(
+                                            invocation -> {
+                                                child.setSingleton(
+                                                        ServerRequestContract.class, replaced);
+
+                                                return mock(ResponseContract.class);
+                                            });
+
+                            return handler;
+                        });
+        var data = (ContainerData) app.getContainer().getData();
+
+        WorkerHttp.dispatch(app, data, request, emitted -> {});
+
+        verify(handler).terminate(same(replaced), any());
+    }
+
+    @Test
     void dispatchRunsResponseSentEvenWhenTheEmitterThrows() {
         var app = WorkerHttp.bootstrap(new HttpConfig());
         var handler = mock(RequestHandlerContract.class);

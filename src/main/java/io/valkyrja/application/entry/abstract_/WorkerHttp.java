@@ -119,12 +119,11 @@ public abstract class WorkerHttp extends App {
 
         RequestHandlerContract handler = childContainer.getSingleton(RequestHandlerContract.class);
         ResponseContract response = handler.handle(request);
+        ServerRequestContract dispatched = getDispatchedRequest(childContainer, request);
 
         SendingResponseHandlerContract sendingResponseHandler =
                 childContainer.getSingleton(SendingResponseHandlerContract.class);
-        response =
-                sendingResponseHandler.sendingResponse(
-                        getDispatchedRequest(childContainer, request), response);
+        response = sendingResponseHandler.sendingResponse(dispatched, response);
 
         childContainer.setSingleton(ResponseContract.class, response);
 
@@ -133,7 +132,7 @@ public abstract class WorkerHttp extends App {
         } finally {
             // ResponseSent must run even when the native emit blows up, so per-request resources
             // are released and observers still see the request complete.
-            handler.terminate(request, response);
+            handler.terminate(dispatched, response);
         }
     }
 
