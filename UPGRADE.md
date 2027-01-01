@@ -140,6 +140,64 @@ stages. It also affects an application that calls one of their publishers.
 4. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
+#### The response cache replays a response, and it stores less
+
+This change affects an application that lists
+`io.valkyrja.http.server.middleware.CacheResponseMiddleware`, and an application that extends
+it. It also affects an application that uses
+`io.valkyrja.http.server.generator.ResponseFileGenerator` or its contract
+`io.valkyrja.http.server.generator.contract.ResponseFileGeneratorContract`, which no longer exist.
+
+Version 26 stored responses and never served one. Version 27 answers a later request from the
+cache, so no middleware after `CacheResponseMiddleware` and no middleware of the route runs for
+it. One entry answers every visitor.
+
+1. Delete every file in the directory of the response cache, because the key and the format of
+   an entry have changed.
+2. List `CacheResponseMiddleware` after each `RequestReceived` middleware that refuses a request,
+   or that changes the host, the scheme, the path or the query.
+3. Keep a route out of the cache where a middleware of the route checks the visitor by another
+   sign than a cookie or an `Authorization` header. Override `isCacheableRequest()` for it.
+4. Move each override of these methods, which no longer exist:
+
+   | Version 26                                       | Version 27                                                                                    |
+   | :----------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+   | `shouldNotCache()`                               | `isCacheableRequest()` or `isCacheableResponse()`, which return `true` for what may be stored |
+   | `getHashedPath()` and `getCachePathForRequest()` | `getCacheKey()`, which returns the text that the middleware hashes                            |
+
+   ```java
+   // Before
+   @Override
+   protected boolean shouldNotCache(ServerRequestContract request, ResponseContract response) {
+       return request.getUri().getPath().equals("/account")
+               || super.shouldNotCache(request, response);
+   }
+
+   // After
+   @Override
+   protected boolean isCacheableRequest(ServerRequestContract request) {
+       return !request.getUri().getPath().equals("/account")
+               && super.isCacheableRequest(request);
+   }
+   ```
+
+   Warning: an override of a removed method never runs, so a page that it kept out of the cache
+   goes to every visitor. The compiler reports it only when the method has the `@Override`
+   annotation.
+
+5. Override `isCacheableRequest()` where every visitor has a cookie. The cache does not use a
+   request with a cookie or with an `Authorization` header, and it uses only `GET` and `HEAD`.
+6. Override `getCacheKey()` where a response depends on an attribute, on a header or on the body
+   of the request. Override `isCacheableResponse()` too where the response has a `Vary` header,
+   because the cache stores no such response.
+7. Expect a 4xx, a 206, a 304, and a response with `Set-Cookie`, or with `no-store`, `no-cache`
+   or `private` in `Cache-Control`, from the handler each time. Expect an `Age` header in a
+   replayed response.
+8. Extend `io.valkyrja.support.generator.abstract_.FileGenerator` in an application that used
+   `ResponseFileGenerator` to write a response to a file, and return the text of the file from
+   `generateFileContents()`. Replace `ResponseFileGeneratorContract` with
+   `io.valkyrja.support.generator.contract.FileGeneratorContract`.
+
 #### The 413, 418, 422 and 510 status codes have their current names
 
 This change affects an application that uses one of these constants of

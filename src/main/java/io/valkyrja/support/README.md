@@ -66,8 +66,5 @@ the contents as UTF-8.
 Warning: `generateFile()` throws a `java.lang.RuntimeException` when the write
 fails. The message of the exception names the file path.
 
-A subclass implements `generateFileContents()`, and it inherits the write.
-`io.valkyrja.http.server.generator.ResponseFileGenerator` is the one subclass
-the framework ships. It writes the status code, the reason phrase, the protocol
-version, each header, and the body of a response. The
-[http component](../http/README.md) describes the middleware that calls it.
+A subclass implements `generateFileContents()`, and it inherits the write. The
+framework ships no subclass.
