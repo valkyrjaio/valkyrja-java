@@ -58,13 +58,13 @@ final class ChildApplicationTest {
 
     @BeforeEach
     void setUp() {
-        // Every value differs from the empty default, so a getter that skips the parent fails.
+        // These values differ from the defaults, so a getter that skips the parent fails.
         var config =
                 new Config(
                         "App",
                         System.getProperty("user.dir"),
-                        "1.0.0",
-                        "production",
+                        "2.3.4",
+                        "staging",
                         true,
                         "UTC",
                         "secret_app_key",
@@ -156,12 +156,12 @@ final class ChildApplicationTest {
 
     @Test
     void getEnvironmentDelegatesToParent() {
-        assertEquals(parent.getEnvironment(), child.getEnvironment());
+        assertEquals("staging", child.getEnvironment());
     }
 
     @Test
     void getVersionDelegatesToParent() {
-        assertEquals(parent.getVersion(), child.getVersion());
+        assertEquals("2.3.4", child.getVersion());
     }
 
     // Container isolation — child writes must not reach the parent container
