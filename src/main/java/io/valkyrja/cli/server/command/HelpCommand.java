@@ -284,11 +284,12 @@ public class HelpCommand {
         String[] words = text.split(" ");
         StringBuilder result = new StringBuilder();
         int lineLength = 0;
-        for (String word : words) {
-            if (lineLength + word.length() + (lineLength > 0 ? 1 : 0) > width) {
+        for (int i = 0; i < words.length; i++) {
+            String word = words[i];
+            if (i > 0 && lineLength + 1 + word.length() > width) {
                 result.append(breakStr);
                 lineLength = 0;
-            } else if (lineLength > 0) {
+            } else if (i > 0) {
                 result.append(" ");
                 lineLength++;
             }
