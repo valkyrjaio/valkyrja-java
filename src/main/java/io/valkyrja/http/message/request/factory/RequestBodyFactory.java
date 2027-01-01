@@ -41,10 +41,6 @@ import org.jspecify.annotations.Nullable;
  * <p>Any other content type (JSON, plain text, etc.) yields no parsed fields or files; that body is
  * available as the request's raw body stream (JSON is additionally parsed by {@link
  * io.valkyrja.http.message.request.JsonServerRequest}).
- *
- * <p>Bodies flow through the framework's UTF-8 {@link Stream}, so file parts carrying non-UTF-8
- * binary content are subject to that stream's text encoding — full binary fidelity would require a
- * byte-oriented body stream.
  */
 public abstract class RequestBodyFactory {
 
@@ -59,14 +55,14 @@ public abstract class RequestBodyFactory {
      * @param body the raw request body, or {@code null}
      * @return the parsed fields and files (both empty when nothing is parseable)
      */
-    public static ParsedRequestBody parse(@Nullable String contentType, @Nullable String body) {
+    public static ParsedRequestBody parse(@Nullable String contentType, byte @Nullable [] body) {
         String type = contentType != null ? contentType : "";
-        String content = body != null ? body : "";
+        byte[] content = body != null ? body : new byte[0];
 
         if (type.contains(ContentTypeValue.MULTIPART_FORM_DATA)) {
             String boundary = extractBoundary(type);
 
-            if (boundary == null || content.isEmpty()) {
+            if (boundary == null || content.length == 0) {
                 return new ParsedRequestBody(Map.of(), Map.of());
             }
 
@@ -74,7 +70,8 @@ public abstract class RequestBodyFactory {
         }
 
         if (type.contains(ContentTypeValue.APPLICATION_X_WWW_FORM)) {
-            return new ParsedRequestBody(parseUrlEncoded(content), Map.of());
+            return new ParsedRequestBody(
+                    parseUrlEncoded(new String(content, StandardCharsets.UTF_8)), Map.of());
         }
 
         return new ParsedRequestBody(Map.of(), Map.of());
@@ -134,13 +131,15 @@ public abstract class RequestBodyFactory {
      * @param boundary the boundary token
      * @return the parsed fields and files
      */
-    protected static ParsedRequestBody parseMultipart(String body, String boundary) {
+    protected static ParsedRequestBody parseMultipart(byte[] body, String boundary) {
         Map<String, Object> fields = new LinkedHashMap<>();
         Map<String, UploadedFileContract> files = new LinkedHashMap<>();
 
         String delimiter = "--" + boundary;
+        // ISO-8859-1 gives one character for each byte, so the split loses no byte
+        String text = new String(body, StandardCharsets.ISO_8859_1);
 
-        for (String segment : body.split(Pattern.quote(delimiter))) {
+        for (String segment : text.split(Pattern.quote(delimiter))) {
             // Skip the preamble (empty leading segment) and the closing delimiter's "--" tail.
             if (segment.isEmpty() || segment.startsWith("--")) {
                 continue;
@@ -160,8 +159,13 @@ public abstract class RequestBodyFactory {
                 continue;
             }
 
-            String headerBlock = part.substring(0, separator);
-            String content = part.substring(separator + separatorLength);
+            String headerBlock =
+                    new String(
+                            part.substring(0, separator).getBytes(StandardCharsets.ISO_8859_1),
+                            StandardCharsets.UTF_8);
+            byte[] content =
+                    part.substring(separator + separatorLength)
+                            .getBytes(StandardCharsets.ISO_8859_1);
 
             addPart(fields, files, headerBlock, content);
         }
@@ -181,7 +185,7 @@ public abstract class RequestBodyFactory {
             Map<String, Object> fields,
             Map<String, UploadedFileContract> files,
             String headerBlock,
-            String content) {
+            byte[] content) {
         String disposition = "";
         String partContentType = "";
 
@@ -204,22 +208,19 @@ public abstract class RequestBodyFactory {
         String filename = firstGroup(FILENAME, disposition);
 
         if (filename == null) {
-            fields.put(name, content);
+            fields.put(name, new String(content, StandardCharsets.UTF_8));
 
             return;
         }
 
         Stream stream = new Stream();
-        stream.write(content);
+        stream.writeBytes(content);
         stream.rewind();
 
         files.put(
                 name,
                 UploadedFileFactory.createFromStream(
-                        stream,
-                        content.getBytes(StandardCharsets.UTF_8).length,
-                        filename,
-                        partContentType));
+                        stream, content.length, filename, partContentType));
     }
 
     /**

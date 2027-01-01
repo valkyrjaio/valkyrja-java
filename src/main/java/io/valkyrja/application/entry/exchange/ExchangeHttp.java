@@ -21,7 +21,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,9 +147,9 @@ public class ExchangeHttp extends WorkerHttp {
      * @param exchange the incoming Sun HTTP exchange
      * @return the raw request body
      */
-    protected static String readBody(HttpExchange exchange) {
+    protected static byte[] readBody(HttpExchange exchange) {
         try {
-            return new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            return exchange.getRequestBody().readAllBytes();
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }

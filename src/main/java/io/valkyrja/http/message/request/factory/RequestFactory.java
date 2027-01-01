@@ -59,12 +59,12 @@ public abstract class RequestFactory {
      * @param body the raw request body, or {@code null}
      * @return the server request
      */
-    public static ServerRequest fromGlobals(Map<String, String> server, @Nullable String body) {
+    public static ServerRequest fromGlobals(Map<String, String> server, byte @Nullable [] body) {
         return build(server, body, false);
     }
 
     /**
-     * Build a JSON server request; identical to {@link #fromGlobals(Map, String)} except the
+     * Build a JSON server request; identical to {@link #fromGlobals(Map, byte[])} except the
      * returned request also parses a JSON body.
      *
      * @param server the {@code $_SERVER}-style params
@@ -73,12 +73,13 @@ public abstract class RequestFactory {
      * @throws HttpRequestInvalidJsonBodyException if the JSON body is not valid, or is not an
      *     object or an array
      */
-    public static ServerRequest jsonFromGlobals(Map<String, String> server, @Nullable String body) {
+    public static ServerRequest jsonFromGlobals(
+            Map<String, String> server, byte @Nullable [] body) {
         return build(server, body, true);
     }
 
     private static ServerRequest build(
-            Map<String, String> server, @Nullable String body, boolean json) {
+            Map<String, String> server, byte @Nullable [] body, boolean json) {
         server = ServerFactory.normalizeServer(server);
 
         Map<String, HeaderContract> headers = HeaderFactory.marshalHeaders(server);
@@ -94,11 +95,11 @@ public abstract class RequestFactory {
                 headers.containsKey("content-type")
                         ? headers.get("content-type").getHeaderLine()
                         : "";
-        String rawBody = body != null ? body : "";
+        byte[] rawBody = body != null ? body : new byte[0];
         ParsedRequestBody parsedBody = RequestBodyFactory.parse(contentType, rawBody);
 
         Stream stream = new Stream();
-        stream.write(rawBody);
+        stream.writeBytes(rawBody);
         stream.rewind();
 
         UriContract uri = MarshalUriFactory.marshalUriFromServer(server, headers);

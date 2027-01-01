@@ -27,6 +27,7 @@ import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.enum_.Scheme;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -316,7 +317,8 @@ final class RequestMappingTest {
     void testParsedBodyMapsFromGlobals() {
         ServerRequest request =
                 RequestFactory.fromGlobals(
-                        server("CONTENT_TYPE", FORM_CONTENT_TYPE), "title=hello&count=3&note=a+b");
+                        server("CONTENT_TYPE", FORM_CONTENT_TYPE),
+                        "title=hello&count=3&note=a+b".getBytes(StandardCharsets.UTF_8));
 
         ParamCollectionContract parsedBody = request.getParsedBody();
 
@@ -341,7 +343,8 @@ final class RequestMappingTest {
     void testNonFormBodyYieldsNoParsedParams() {
         ServerRequest request =
                 RequestFactory.fromGlobals(
-                        server("CONTENT_TYPE", "application/json"), "{\"title\":\"hello\"}");
+                        server("CONTENT_TYPE", "application/json"),
+                        "{\"title\":\"hello\"}".getBytes(StandardCharsets.UTF_8));
 
         assertEquals(Map.of(), request.getParsedBody().getAll());
         assertEquals(Map.of(), request.getUploadedFiles().getAll());
@@ -485,7 +488,8 @@ final class RequestMappingTest {
 
         ServerRequest request =
                 RequestFactory.fromGlobals(
-                        server("CONTENT_TYPE", "multipart/form-data; boundary=" + boundary), body);
+                        server("CONTENT_TYPE", "multipart/form-data; boundary=" + boundary),
+                        body.getBytes(StandardCharsets.UTF_8));
 
         UploadedFileContract file = request.getUploadedFiles().get("avatar");
 
@@ -534,7 +538,8 @@ final class RequestMappingTest {
 
         ServerRequest request =
                 RequestFactory.fromGlobals(
-                        server("CONTENT_TYPE", "multipart/form-data; boundary=" + boundary), body);
+                        server("CONTENT_TYPE", "multipart/form-data; boundary=" + boundary),
+                        body.getBytes(StandardCharsets.UTF_8));
 
         var files = request.getUploadedFiles();
 

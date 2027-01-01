@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.functional.application.entry.netty;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -90,6 +91,32 @@ final class NettyHttpSmokeTest {
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");
             assertEquals("a", request.getHeaders().getHeaderLine("123"));
+        } finally {
+            channel.close().sync();
+        }
+    }
+
+    @Test
+    void serverReadsEveryByteOfTheRequestBody() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = ((InetSocketAddress) channel.localAddress()).getPort();
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            port,
+                            "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 4\r\nConnection: close\r\n\r\n\u0089P\u00ff\0");
+
+            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertArrayEquals(
+                    new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00},
+                    request.getBody().getBytes());
         } finally {
             channel.close().sync();
         }

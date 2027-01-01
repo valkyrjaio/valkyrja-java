@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.functional.application.entry.exchange;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -86,6 +87,31 @@ final class ExchangeHttpSmokeTest {
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");
             assertEquals("a", request.getHeaders().getHeaderLine("123"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void serverReadsEveryByteOfTheRequestBody() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        HttpServer server = ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            server.getAddress().getPort(),
+                            "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 4\r\nConnection: close\r\n\r\n\u0089P\u00ff\0");
+
+            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertArrayEquals(
+                    new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00},
+                    request.getBody().getBytes());
         } finally {
             server.stop(0);
         }
