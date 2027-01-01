@@ -90,6 +90,10 @@ matches in two steps. It looks the path up in the static index first. It then
 reads each regex of the request method, and it returns the first route whose
 regex matches the whole path.
 
+A dynamic route with a placeholder in its path matches through its regex only. A
+request for the declared path itself, such as `/users/{id}`, returns a 404
+response when the regex does not accept the text `{id}`.
+
 A dynamic route reads its parameters from the named groups of the regex. A group
 that the path does not fill takes the default of the parameter, and a parameter
 with no default and no match keeps no value.

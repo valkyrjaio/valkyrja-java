@@ -48,6 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the http routing {@link Matcher}. */
 final class MatcherTest {
@@ -71,6 +72,36 @@ final class MatcherTest {
                         new Container());
 
         assertEquals("users.index", matcher.match("/users", RequestMethod.GET).getName());
+    }
+
+    @Test
+    void theDeclaredPathOfADynamicRouteDoesNotMatch() {
+        var route = processed("/users/{id}", "show", List.of(new Parameter("id", Regex.NUM)));
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        assertNull(matcher.matchStatic("/users/{id}", RequestMethod.GET));
+        assertNull(matcher.match("/users/{id}", RequestMethod.GET));
+        assertNull(matcher.match("/users/{id}", RequestMethod.ANY));
+        assertNotNull(matcher.match("/users/5", RequestMethod.GET));
+    }
+
+    @Test
+    void theDeclaredPathMatchesWhenTheRegexAcceptsIt() {
+        var route = processed("/files/{name}", "show", List.of(new Parameter("name", Regex.ANY)));
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        var matched = (DynamicRouteContract) matcher.match("/files/{name}", RequestMethod.GET);
+
+        assertEquals("{name}", matched.getParameter("name").getValue());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "/other"})
+    void aDynamicRouteWithoutAPlaceholderMatchesItsPath(String regex) {
+        var route = new DynamicRoute("/about", "about", regex, List.of(), HANDLER);
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        assertEquals("about", matcher.match("/about", RequestMethod.GET).getName());
     }
 
     @Test

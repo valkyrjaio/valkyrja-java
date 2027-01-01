@@ -45,10 +45,19 @@ public class Matcher implements MatcherContract {
 
     @Override
     public @Nullable RouteContract matchStatic(String path, RequestMethod requestMethod) {
-        if (collection.hasPath(path, requestMethod)) {
-            return collection.getByPath(path, requestMethod);
+        if (!collection.hasPath(path, requestMethod)) {
+            return null;
         }
-        return null;
+
+        RouteContract route = collection.getByPath(path, requestMethod);
+
+        // The collection also holds the path that a dynamic route declares, and only the regex
+        // validates a parameter
+        if (route instanceof DynamicRouteContract && route.getPath().contains("{")) {
+            return null;
+        }
+
+        return route;
     }
 
     @Override
