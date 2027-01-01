@@ -321,8 +321,8 @@ final class CacheResponseMiddlewareTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @MethodSource("uncacheableResponses")
-    void aResponseThatIsNotCacheableIsNotStored(String name, ResponseContract response)
+    @MethodSource({"uncacheableResponses", "responsesThatAnEntryCannotHold"})
+    void aResponseThatIsRefusedOrCannotBeHeldIsNotStored(String name, ResponseContract response)
             throws IOException {
         store(cache(), request(), response);
 
@@ -350,15 +350,6 @@ final class CacheResponseMiddlewareTest {
                 Arguments.of(
                         "a body that throws",
                         new Response(unreadable, StatusCode.OK, new HeaderCollection())));
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("responsesThatAnEntryCannotHold")
-    void aResponseThatAnEntryCannotHoldIsNotStored(String name, ResponseContract response)
-            throws IOException {
-        store(cache(), request(), response);
-
-        assertTrue(entries().isEmpty(), name);
     }
 
     private static List<Arguments> invalidEntries() {
@@ -560,6 +551,15 @@ final class CacheResponseMiddlewareTest {
         }
 
         verify(router).dispatch(any());
+    }
+
+    @Test
+    void extraSlashesAroundTheDirectoryAreRemoved() throws IOException {
+        var cache = new CacheResponseMiddleware("//" + dir + "//");
+        store(cache, request(), response("text", StatusCode.OK));
+
+        assertTrue(Files.exists(entry()));
+        assertNotNull(replay(cache, request()));
     }
 
     @Test

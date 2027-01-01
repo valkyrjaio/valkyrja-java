@@ -360,7 +360,7 @@ public class CacheResponseMiddleware
      * @return the path
      */
     protected String getCachePath(String key) {
-        return "/" + filePath.replaceAll("^/+|/+$", "") + "/" + getHash(key);
+        return Path.of("/", filePath, getHash(key)).toString();
     }
 
     private static String getHash(String key) {
