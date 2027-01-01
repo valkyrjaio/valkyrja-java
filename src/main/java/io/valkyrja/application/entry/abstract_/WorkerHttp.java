@@ -52,8 +52,8 @@ import org.jspecify.annotations.Nullable;
  * <p>Unlike the CGI {@link io.valkyrja.application.entry.Http} entry — whose {@code run()} pipeline
  * ends in {@link ResponseContract#send()}, writing the response through the ambient {@code
  * System.out} SAPI sink — a persistent worker must write the response back through the runtime's
- * own response object. {@link #dispatch} therefore splits the pipeline: it runs {@code handle} then
- * the {@code SendingResponse} middleware, hands the resulting response to the adapter's {@code
+ * own response object. {@link #dispatch} therefore splits the pipeline: it runs the request handler
+ * then the {@code SendingResponse} middleware, hands the resulting response to the adapter's {@code
  * emitter} (which writes it to the native runtime response), and only then runs {@code terminate}
  * ({@code ResponseSent}) — mirroring {@link WorkerGrpc#dispatch} and the PHP OpenSwoole /
  * RoadRunner worker entries.
@@ -95,7 +95,7 @@ public abstract class WorkerHttp extends App {
      * runtime's own response object.
      *
      * <p>Creates a {@link ChildContainer} scoped to this request, bootstraps its request-scoped
-     * singletons, runs {@code handle} then the {@code SendingResponse} middleware, hands the
+     * singletons, runs the request handler then the {@code SendingResponse} middleware, hands the
      * resulting response to {@code emitter} to write to the native runtime response, then runs
      * {@code terminate} ({@code ResponseSent}). The parent application and its container are never
      * mutated.
