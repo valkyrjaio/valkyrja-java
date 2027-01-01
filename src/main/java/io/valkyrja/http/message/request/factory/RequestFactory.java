@@ -23,6 +23,7 @@ import io.valkyrja.http.message.param.ServerParamCollection;
 import io.valkyrja.http.message.request.JsonServerRequest;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
 import io.valkyrja.http.message.uri.contract.UriContract;
@@ -101,6 +102,12 @@ public abstract class RequestFactory {
         RequestMethod method =
                 RequestMethod.from(
                         server.getOrDefault("REQUEST_METHOD", RequestMethod.GET.getValue()));
+
+        if (method == RequestMethod.ANY) {
+            // A lookup for ANY finds a route of each method, so no request can name it
+            throw new HttpRequestInvalidMethodException("Unknown request method: ANY");
+        }
+
         ProtocolVersion protocol = getProtocolVersionFromServer(server);
         HeaderCollectionContract headerCollection = HeaderCollection.fromArray(headers);
         ServerParamCollection serverParams = new ServerParamCollection(toStringObjectMap(server));

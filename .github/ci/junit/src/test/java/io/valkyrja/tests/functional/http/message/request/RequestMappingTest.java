@@ -157,9 +157,9 @@ final class RequestMappingTest {
         return stream;
     }
 
-    /** Every request method spelled in the server params maps onto the enum case. */
+    /** Every request method that a request can name maps onto the enum case. */
     @ParameterizedTest
-    @EnumSource(RequestMethod.class)
+    @EnumSource(value = RequestMethod.class, mode = EnumSource.Mode.EXCLUDE, names = "ANY")
     void testRequestMethodMapsFromServer(RequestMethod method) {
         ServerRequest request =
                 RequestFactory.fromGlobals(server("REQUEST_METHOD", method.getValue()), null);

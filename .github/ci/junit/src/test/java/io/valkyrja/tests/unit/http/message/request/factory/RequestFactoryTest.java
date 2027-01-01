@@ -109,7 +109,7 @@ final class RequestFactoryTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PROPFIND", "get"})
+    @ValueSource(strings = {"PROPFIND", "get", "ANY"})
     void fromGlobalsRejectsAnUnknownMethod(String method) {
         assertThrows(
                 HttpRequestInvalidMethodException.class,
