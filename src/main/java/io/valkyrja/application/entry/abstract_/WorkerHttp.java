@@ -24,7 +24,6 @@ import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -392,7 +391,7 @@ public abstract class WorkerHttp extends App {
             body.rewind();
         }
 
-        return body.getContents().getBytes(StandardCharsets.UTF_8);
+        return body.getBytes();
     }
 
     /**

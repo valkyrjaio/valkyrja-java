@@ -308,15 +308,23 @@ final class WorkerHttpTest {
     }
 
     @Test
+    void getBodyBytesGivesBytesThatAreNotText() {
+        var bytes = new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00};
+        var response = new Response();
+        response.getBody().writeBytes(bytes);
+
+        assertArrayEquals(bytes, WorkerHttp.getBodyBytes(response));
+    }
+
+    @Test
     void getBodyBytesDoesNotRewindABodyThatCannotSeek() {
         var body = mock(StreamContract.class);
         when(body.isSeekable()).thenReturn(false);
-        when(body.getContents()).thenReturn("rest");
+        when(body.getBytes()).thenReturn(new byte[] {(byte) 0xff});
         var response = mock(ResponseContract.class);
         when(response.getBody()).thenReturn(body);
 
-        assertArrayEquals(
-                "rest".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
+        assertArrayEquals(new byte[] {(byte) 0xff}, WorkerHttp.getBodyBytes(response));
         verify(body, never()).rewind();
     }
 
