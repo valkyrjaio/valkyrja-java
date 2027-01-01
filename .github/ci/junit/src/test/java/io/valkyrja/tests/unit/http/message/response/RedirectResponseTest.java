@@ -109,7 +109,7 @@ final class RedirectResponseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"https:/example.com", "https:example.com", "http://a b"})
+    @ValueSource(strings = {"https:/example.com", "https:example.com", "httpx://example.com/", "http://a b"})
     void backGoesToTheRootForAnInvalidReferer(String referer) {
         var response = response("/old").back(requestWithReferer(referer));
 

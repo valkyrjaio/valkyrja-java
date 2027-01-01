@@ -23,49 +23,56 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 
 public abstract class UriFactory {
 
+    /**
+     * The user info, the host and the port of an authority. {@link URI} gives none of them for a
+     * host with an underscore or a non-ASCII character.
+     */
+    private static final Pattern AUTHORITY_PATTERN =
+            Pattern.compile(
+                    "(?:(?:([^:@]*)(?::([^@]*))?@)?(\\[[^\\[\\]]+\\]|[^:@\\[\\]]+)(?::([0-9]{0,5}))?)?");
+
     public static UriContract fromString(String uri) {
-        // A value starting with "https" already starts with "http", so the http check covers both.
-        if (!uri.isEmpty() && !uri.startsWith("/") && !uri.startsWith(Scheme.HTTP.getValue())) {
+        if (!uri.isEmpty()
+                && !uri.startsWith("/")
+                && !uri.toLowerCase(Locale.ROOT).startsWith(Scheme.HTTP.getValue())) {
+            // A value starting with "https" already starts with "http", so the check covers both.
             uri = "//" + uri;
         }
 
+        URI parsed;
+
         try {
-            URI parsed = new URI(uri);
-
-            // A browser reads `https:/host` as a uri with a host, so a scheme needs a host here
-            if (parsed.getScheme() != null && parsed.getHost() == null) {
-                throw new HttpUriInvalidFromStringException("Invalid uri `" + uri + "` provided");
-            }
-
-            String scheme = parsed.getScheme() != null ? parsed.getScheme() : "";
-            String userInfo = parsed.getRawUserInfo() != null ? parsed.getRawUserInfo() : "";
-            String host = parsed.getHost() != null ? parsed.getHost() : "";
-            int port = parsed.getPort() != -1 ? parsed.getPort() : 0;
-            String path = parsed.getRawPath();
-            String query = parsed.getRawQuery() != null ? parsed.getRawQuery() : "";
-            String fragment = parsed.getRawFragment() != null ? parsed.getRawFragment() : "";
-
-            String username = "";
-            String password = "";
-
-            if (!userInfo.isEmpty()) {
-                int colon = userInfo.indexOf(':');
-                if (colon != -1) {
-                    username = userInfo.substring(0, colon);
-                    password = userInfo.substring(colon + 1);
-                } else {
-                    username = userInfo;
-                }
-            }
-
-            return new Uri(
-                    filterScheme(scheme), username, password, host, port, path, query, fragment);
+            parsed = new URI(uri);
         } catch (URISyntaxException e) {
             throw new HttpUriInvalidFromStringException("Invalid uri `" + uri + "` provided", e);
         }
+
+        String scheme = emptyIfNull(parsed.getScheme());
+        String authority = emptyIfNull(parsed.getRawAuthority());
+        Scheme filteredScheme = filterScheme(scheme);
+        Matcher matcher = AUTHORITY_PATTERN.matcher(authority);
+
+        // A browser reads `https:/host` as a uri with a host, so a scheme needs a host here
+        if (!matcher.matches()
+                || (!scheme.isEmpty() && (filteredScheme == Scheme.EMPTY || authority.isEmpty()))) {
+            throw new HttpUriInvalidFromStringException("Invalid uri `" + uri + "` provided");
+        }
+
+        String port = emptyIfNull(matcher.group(4));
+
+        return new Uri(
+                filteredScheme,
+                emptyIfNull(matcher.group(1)),
+                emptyIfNull(matcher.group(2)),
+                emptyIfNull(matcher.group(3)),
+                port.isEmpty() ? 0 : Integer.parseInt(port),
+                parsed.getRawPath(),
+                emptyIfNull(parsed.getRawQuery()),
+                emptyIfNull(parsed.getRawFragment()));
     }
 
     public static String toString(UriContract uri) {
@@ -293,6 +300,10 @@ public abstract class UriFactory {
         matcher.appendTail(result);
 
         return result.toString();
+    }
+
+    private static String emptyIfNull(@Nullable String value) {
+        return value != null ? value : "";
     }
 
     /** Percent-encode every UTF-8 byte of a value that a uri component does not allow. */
