@@ -168,7 +168,8 @@ public class Uri implements UriContract {
 
         newUri.scheme = scheme;
 
-        if (this.port == 0) {
+        // The default port of the old scheme does not carry over to the new one.
+        if (this.port == getPortFromScheme(this.scheme)) {
             newUri.port = getPortFromScheme(scheme);
         }
 
