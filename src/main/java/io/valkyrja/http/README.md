@@ -381,6 +381,16 @@ The write side stores nothing when a later middleware changed a part of the key,
 - A replay returns before route matching, so only the `SendingResponse` and `ResponseSent`
   stages still run.
 
+Warning: the defaults know a visitor only by a cookie and by the `Authorization` header.
+Override `isCacheableRequest()` in an application that uses another sign, such as an
+`X-Api-Key` header or the address of the client. Otherwise the response to one visitor
+goes to every other one.
+
+Warning: the directory can grow without a limit. The middleware deletes an expired entry
+only when a request with the same key arrives, and any visitor can send a new query each
+time. Delete the files that are older than the lifetime on a schedule. Where a route
+reads no query, also refuse a request that has one in `isCacheableRequest()`.
+
 `NoCacheResponseMiddleware` keeps a response out of the browser's cache and out of this
 cache, because its `Cache-Control` holds `no-store`.
 
