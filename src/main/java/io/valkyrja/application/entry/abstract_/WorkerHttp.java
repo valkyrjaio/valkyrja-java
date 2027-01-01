@@ -339,20 +339,37 @@ public abstract class WorkerHttp extends App {
      * @param response the framework response
      * @param consumer receives the name and the value of each line
      */
-    public static void forEachHeaderLine(
-            ResponseContract response, BiConsumer<String, String> consumer) {
+    public static void sendHeaders(ResponseContract response, BiConsumer<String, String> consumer) {
         for (HeaderContract header : response.getHeaders().getAll().values()) {
-            // A browser does not split a Set-Cookie line, so each cookie needs its own
             if (header.getNormalizedName().equals("set-cookie")) {
-                for (Object value : header.getValues()) {
-                    consumer.accept(header.getName(), header.withValues(value).getHeaderLine());
-                }
-
-                continue;
+                sendCookies(header, consumer);
+            } else {
+                sendHeader(header, consumer);
             }
-
-            consumer.accept(header.getName(), header.getHeaderLine());
         }
+    }
+
+    /**
+     * Give a consumer one line for each value of a Set-Cookie header.
+     *
+     * @param header the Set-Cookie header
+     * @param consumer receives the name and the value of each line
+     */
+    public static void sendCookies(HeaderContract header, BiConsumer<String, String> consumer) {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        for (Object value : header.getValues()) {
+            sendHeader(header.withValues(value), consumer);
+        }
+    }
+
+    /**
+     * Give a consumer the line of one header.
+     *
+     * @param header the header
+     * @param consumer receives the name and the value of the line
+     */
+    public static void sendHeader(HeaderContract header, BiConsumer<String, String> consumer) {
+        consumer.accept(header.getName(), header.getHeaderLine());
     }
 
     /**

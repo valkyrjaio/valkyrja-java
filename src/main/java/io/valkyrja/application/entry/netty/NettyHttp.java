@@ -193,7 +193,7 @@ public class NettyHttp extends WorkerHttp {
                                 response.getStatusCode().getValue(), response.getReasonPhrase()),
                         Unpooled.wrappedBuffer(body));
 
-        forEachHeaderLine(response, nettyResponse.headers()::add);
+        sendHeaders(response, nettyResponse.headers()::add);
         nettyResponse.headers().set(HttpHeaderNames.CONTENT_LENGTH, body.length);
 
         ctx.writeAndFlush(nettyResponse).addListener(ChannelFutureListener.CLOSE);

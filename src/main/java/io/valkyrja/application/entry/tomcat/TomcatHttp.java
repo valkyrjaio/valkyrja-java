@@ -124,7 +124,7 @@ public class TomcatHttp extends WorkerHttp {
     public static void emit(ResponseContract response, HttpServletResponse servletResponse) {
         servletResponse.setStatus(response.getStatusCode().getValue());
 
-        forEachHeaderLine(response, servletResponse::addHeader);
+        sendHeaders(response, servletResponse::addHeader);
 
         byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
 
