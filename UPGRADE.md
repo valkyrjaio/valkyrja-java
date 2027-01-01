@@ -340,6 +340,22 @@ bin/app import users.csv
 [[ $? -eq 66 ]] && echo 'The file does not exist.'
 ```
 
+#### A quiet output writes nothing when the exit code is the integer `0`
+
+This change affects an application that gives `withExitCode()` the integer `0` on a quiet
+output. The output now treats `0` as success, the same as `ExitCode.SUCCESS`, and writes no
+message. In version 26 it writes the messages.
+
+To write the messages of a successful run, turn off the quiet flag:
+
+```java
+// Before
+output.withExitCode(0).withMessages(message).writeMessages();
+
+// After
+output.withIsQuiet(false).withExitCode(0).withMessages(message).writeMessages();
+```
+
 ### Grpc
 
 #### `ServiceHandlerContract` renames `sending()` to `send()`
