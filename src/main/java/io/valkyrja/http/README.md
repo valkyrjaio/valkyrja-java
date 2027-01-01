@@ -53,6 +53,11 @@ the `ThrowableCaught` stage with that response.
   code of the exception.
 - Every other throwable returns a 500 response.
 
+A middleware of this stage can itself throw. The `RequestHandler` then sends the
+error response that it built before the stage ran. It does not report the second
+throwable, so catch and report a failure inside the middleware when you need a
+record of it.
+
 ## The router
 
 `io.valkyrja.http.routing.dispatcher.Router` matches the request, and it

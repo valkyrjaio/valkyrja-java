@@ -26,12 +26,14 @@ import io.valkyrja.http.message.response.EmptyResponse;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.throwable.exception.HttpResponseException;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
+import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.RequestHandler;
+import io.valkyrja.tests.fixtures.http.middleware.ThrowingThrowableCaughtMiddlewareFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -128,6 +130,26 @@ final class RequestHandlerTest {
         var response = handler(false).handle(request);
 
         assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void handleKeepsTheErrorResponseWhenTheThrowableCaughtMiddlewareThrows() {
+        var carried = new EmptyResponse();
+        when(router.dispatch(any()))
+                .thenThrow(
+                        new HttpResponseException(
+                                StatusCode.NOT_FOUND, "nf", new HeaderCollection(), carried));
+        var middleware = new ThrowingThrowableCaughtMiddlewareFixture();
+        container.setSingleton(ThrowingThrowableCaughtMiddlewareFixture.class, middleware);
+        throwableCaughtHandler =
+                new ThrowableCaughtHandler(
+                        container, ThrowingThrowableCaughtMiddlewareFixture.class);
+
+        var response = handler(false).handle(request);
+
+        assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
+        assertSame(response, container.getSingleton(ResponseContract.class));
+        assertEquals(1, middleware.getCount());
     }
 
     @Test
