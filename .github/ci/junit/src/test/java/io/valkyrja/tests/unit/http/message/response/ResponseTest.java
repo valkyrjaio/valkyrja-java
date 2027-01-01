@@ -118,6 +118,22 @@ final class ResponseTest {
     }
 
     @Test
+    void sendHeadersPrintsNoEmptyLine() {
+        var response =
+                Response.create(
+                        "",
+                        StatusCode.OK,
+                        new HeaderCollection(
+                                new Header("X-Empty", ""),
+                                new Header("Set-Cookie", "", "a=1"),
+                                new Header("X-Test", "v")));
+
+        var lines = captureStdout(response::sendHeaders).lines().toList();
+
+        assertEquals(List.of("Set-Cookie: a=1", "X-Test: v"), lines);
+    }
+
+    @Test
     void sendHeadersPrintsEachCookieOnALineOfItsOwn() {
         var response =
                 Response.create(

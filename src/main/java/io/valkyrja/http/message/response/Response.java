@@ -13,6 +13,7 @@ import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.SetCookie;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.collection.contract.HeaderCollectionContract;
+import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.header.value.contract.CookieContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.Stream;
@@ -104,15 +105,24 @@ public class Response extends Message implements ResponseContract {
             // A browser does not split a Set-Cookie line, so each cookie needs its own
             if (header.getNormalizedName().equals("set-cookie")) {
                 for (Object value : header.getValues()) {
-                    System.out.println(header.withValues(value).toString());
+                    printHeader(header.withValues(value));
                 }
 
                 continue;
             }
 
-            System.out.println(header.toString());
+            printHeader(header);
         }
         return this;
+    }
+
+    private static void printHeader(HeaderContract header) {
+        String line = header.toString();
+
+        // An empty line ends the headers
+        if (!line.isEmpty()) {
+            System.out.println(line);
+        }
     }
 
     @Override
