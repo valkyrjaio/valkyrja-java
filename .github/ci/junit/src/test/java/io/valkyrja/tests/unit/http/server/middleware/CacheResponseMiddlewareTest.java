@@ -424,26 +424,41 @@ final class CacheResponseMiddlewareTest {
     }
 
     @Test
-    void anExpiredEntryIsDeleted() throws IOException {
+    void anExpiredEntryIsDeletedAndTheRequestGetsTheKey() throws IOException {
         var cache = cache();
         store(cache, request(), response("text", StatusCode.OK));
-        assertTrue(entry().toFile().setLastModified(System.currentTimeMillis() - 3_600_000L));
+        assertTrue(entry().toFile().setLastModified(System.currentTimeMillis() - 1_860_000L));
 
-        assertNull(replay(cache, request()));
+        var result = cache.requestReceived(request(), new RequestReceivedHandler(new Container()));
+
+        assertNull(result.response());
+        assertTrue(result.request().getAttributes().has(KEY_ATTRIBUTE));
         assertTrue(entries().isEmpty());
     }
 
     @Test
-    void aReplayHasTheSecondsSinceItWasStored() throws IOException {
+    void anEntryWithinItsLifetimeIsServedAndStays() throws IOException {
+        var cache = cache();
+        store(cache, request(), response("text", StatusCode.OK));
+        assertTrue(entry().toFile().setLastModified(System.currentTimeMillis() - 1_700_000L));
+
+        assertNotNull(replay(cache, request()));
+        assertEquals(1, entries().size());
+    }
+
+    @Test
+    void aReplayHasTheSecondsSinceItWasStoredAndKeepsThatTime() throws IOException {
         var cache = cache();
         store(cache, request(), response("text", StatusCode.OK));
         assertTrue(entry().toFile().setLastModified(System.currentTimeMillis() - 60_000L));
+        long storedAt = entry().toFile().lastModified();
 
         var replayed = replay(cache, request());
 
         assertNotNull(replayed);
         long age = Long.parseLong(replayed.getHeaders().getHeaderLine("Age"));
         assertTrue(age >= 60 && age < 120);
+        assertEquals(storedAt, entry().toFile().lastModified());
     }
 
     @ParameterizedTest
