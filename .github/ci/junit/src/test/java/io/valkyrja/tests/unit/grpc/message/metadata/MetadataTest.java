@@ -104,7 +104,11 @@ final class MetadataTest {
 
     @Test
     void asciiKeyRejectsANonStringValue() {
-        assertThrows(MetadataInvalidValueException.class, () -> new Metadata().with("count", 42));
+        MetadataInvalidValueException thrown =
+                assertThrows(
+                        MetadataInvalidValueException.class,
+                        () -> new Metadata().with("count", 42));
+        assertTrue(thrown.getMessage().contains("java.lang.Integer"));
     }
 
     @Test
