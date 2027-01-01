@@ -15,13 +15,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.cli.routing.caster.Caster;
 import io.valkyrja.cli.routing.caster.contract.CasterContract;
@@ -31,6 +29,12 @@ import io.valkyrja.cli.routing.collector.contract.RouteCollectorContract;
 import io.valkyrja.cli.routing.data.Route;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.dispatcher.contract.RouterContract;
+import io.valkyrja.cli.routing.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.routing.provider.CliRoutingCliRouteProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingServiceProvider;
 import io.valkyrja.container.manager.Container;
@@ -45,8 +49,8 @@ final class CliRoutingServiceProviderTest {
     }
 
     @Test
-    void publishersExposesRouterRouteCollectionAndCaster() {
-        assertEquals(3, new CliRoutingServiceProvider().publishers().size());
+    void publishersExposesEveryService() {
+        assertEquals(6, new CliRoutingServiceProvider().publishers().size());
     }
 
     @Test
@@ -112,5 +116,25 @@ final class CliRoutingServiceProviderTest {
 
         var collection = container.getSingleton(RouteCollectionContract.class);
         assertTrue(collection.has("generated"));
+    }
+
+    @Test
+    void publishMethodsBindEachRouteStageHandler() {
+        var container = new Container();
+        container.setSingleton(CliConfigContract.class, mock(CliConfigContract.class));
+
+        CliRoutingServiceProvider.publishRouteMatchedHandler(container);
+        CliRoutingServiceProvider.publishRouteNotMatchedHandler(container);
+        CliRoutingServiceProvider.publishRouteDispatchedHandler(container);
+
+        assertInstanceOf(
+                RouteMatchedHandler.class,
+                container.getSingleton(RouteMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteNotMatchedHandler.class,
+                container.getSingleton(RouteNotMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteDispatchedHandler.class,
+                container.getSingleton(RouteDispatchedHandlerContract.class));
     }
 }

@@ -6,15 +6,15 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.unit.cli.middleware.handler;
+package io.valkyrja.tests.unit.cli.routing.middleware.handler;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 
 import io.valkyrja.cli.interaction.input.contract.InputContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
-import io.valkyrja.cli.middleware.handler.RouteDispatchedHandler;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
+import io.valkyrja.cli.routing.middleware.handler.RouteDispatchedHandler;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.tests.fixtures.cli.middleware.PassThroughMiddlewareFixture;
 import org.junit.jupiter.api.Test;

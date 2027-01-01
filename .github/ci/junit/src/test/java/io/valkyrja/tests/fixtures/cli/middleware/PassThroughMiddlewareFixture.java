@@ -12,17 +12,17 @@ import io.valkyrja.cli.interaction.input.contract.InputContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.middleware.contract.InputReceivedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ProcessExitingMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ThrowableCaughtMiddlewareContract;
 import io.valkyrja.cli.middleware.handler.contract.InputReceivedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 
 /** A middleware implementing every cli contract that simply delegates back to the next handler. */
 public final class PassThroughMiddlewareFixture

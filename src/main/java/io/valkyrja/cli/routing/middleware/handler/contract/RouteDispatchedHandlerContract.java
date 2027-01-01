@@ -6,12 +6,13 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.cli.middleware.handler.contract;
+package io.valkyrja.cli.routing.middleware.handler.contract;
 
 import io.valkyrja.cli.interaction.input.contract.InputContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
-import io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.cli.middleware.handler.contract.HandlerContract;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract;
 
 public interface RouteDispatchedHandlerContract
         extends HandlerContract<RouteDispatchedMiddlewareContract> {

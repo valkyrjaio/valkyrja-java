@@ -57,6 +57,50 @@ stages. It also affects an application that calls one of their publishers.
 4. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
+### Cli
+
+#### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that calls one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                   | Version 27                                                                           |
+   | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+   | `io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract`         | `io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract`         |
+   | `io.valkyrja.cli.middleware.handler.contract.RouteMatchedHandlerContract`    | `io.valkyrja.cli.routing.middleware.handler.contract.RouteMatchedHandlerContract`    |
+   | `io.valkyrja.cli.middleware.handler.RouteMatchedHandler`                     | `io.valkyrja.cli.routing.middleware.handler.RouteMatchedHandler`                     |
+   | `io.valkyrja.cli.middleware.contract.RouteNotMatchedMiddlewareContract`      | `io.valkyrja.cli.routing.middleware.contract.RouteNotMatchedMiddlewareContract`      |
+   | `io.valkyrja.cli.middleware.handler.contract.RouteNotMatchedHandlerContract` | `io.valkyrja.cli.routing.middleware.handler.contract.RouteNotMatchedHandlerContract` |
+   | `io.valkyrja.cli.middleware.handler.RouteNotMatchedHandler`                  | `io.valkyrja.cli.routing.middleware.handler.RouteNotMatchedHandler`                  |
+   | `io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract`      | `io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract`      |
+   | `io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract` | `io.valkyrja.cli.routing.middleware.handler.contract.RouteDispatchedHandlerContract` |
+   | `io.valkyrja.cli.middleware.handler.RouteDispatchedHandler`                  | `io.valkyrja.cli.routing.middleware.handler.RouteDispatchedHandler`                  |
+
+   ```java
+   // Before
+   import io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract;
+
+   // After
+   import io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract;
+   ```
+
+2. Replace a call to `publishRouteMatchedHandler`, `publishRouteNotMatchedHandler` or
+   `publishRouteDispatchedHandler` of `CliMiddlewareServiceProvider` with the method of
+   the same name of `CliRoutingServiceProvider`. `CliMiddlewareServiceProvider` no
+   longer has these methods.
+3. Move an entry of `publishers()` that binds your own handler for one of these stages from
+   a subclass of `CliMiddlewareServiceProvider` to a subclass of
+   `CliRoutingServiceProvider`.
+
+   Warning: an entry that stays in the old subclass gives no error. The application then
+   uses the framework's own handler, because `CliRoutingServiceProvider` binds it later.
+
+4. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Grpc
 
 #### `ServiceHandlerContract` renames `sending()` to `send()`

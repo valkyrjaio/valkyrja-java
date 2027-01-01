@@ -10,8 +10,6 @@ package io.valkyrja.cli.routing.collector;
 
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.middleware.contract.ProcessExitingMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ThrowableCaughtMiddlewareContract;
 import io.valkyrja.cli.routing.attribute.ArgumentParameter;
 import io.valkyrja.cli.routing.attribute.OptionParameter;
@@ -23,6 +21,8 @@ import io.valkyrja.cli.routing.collector.contract.RouteCollectorContract;
 import io.valkyrja.cli.routing.data.contract.ArgumentParameterContract;
 import io.valkyrja.cli.routing.data.contract.OptionParameterContract;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
