@@ -180,6 +180,10 @@ it. One entry answers every visitor.
    }
    ```
 
+   Warning: an override of a removed method never runs, so a page that it kept out of the cache
+   goes to every visitor. The compiler reports it only when the method has the `@Override`
+   annotation.
+
 5. Override `isCacheableRequest()` where every visitor has a cookie. The cache does not use a
    request with a cookie or with an `Authorization` header, and it uses only `GET` and `HEAD`.
 6. Override `getCacheKey()` where a response depends on an attribute, on a header or on the body

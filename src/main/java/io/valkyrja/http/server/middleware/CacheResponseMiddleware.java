@@ -179,8 +179,17 @@ public class CacheResponseMiddleware
      * @param response the response
      */
     protected void cacheResponse(Path path, ResponseContract response) {
+        String json;
+
         try {
-            writeEntry(path, serializeResponse(response));
+            json = serializeResponse(response);
+        } catch (IOException | RuntimeException ignored) {
+            // JSON cannot hold the response, or its body cannot be read again
+            return;
+        }
+
+        try {
+            writeEntry(path, json);
         } catch (FileAlreadyExistsException ignored) {
             // The middleware never rewrites an entry
         } catch (IOException ignored) {

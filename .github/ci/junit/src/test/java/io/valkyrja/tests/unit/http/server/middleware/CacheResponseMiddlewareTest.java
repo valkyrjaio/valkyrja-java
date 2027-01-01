@@ -337,14 +337,28 @@ final class CacheResponseMiddlewareTest {
         assertNotNull(replay(cache, request()));
     }
 
-    @Test
-    void aBodyThatUtf8CannotHoldIsNotStored() throws IOException {
-        var body = mock(StreamContract.class);
-        when(body.getContents()).thenReturn("half a pair \uD83D");
+    private static List<Arguments> responsesThatAnEntryCannotHold() {
+        var invalid = mock(StreamContract.class);
+        when(invalid.getContents()).thenReturn("half a pair \uD83D");
+        var unreadable = mock(StreamContract.class);
+        when(unreadable.getContents()).thenThrow(new IllegalStateException("The stream is closed"));
 
-        store(cache(), request(), new Response(body, StatusCode.OK, new HeaderCollection()));
+        return List.of(
+                Arguments.of(
+                        "the text of a body",
+                        new Response(invalid, StatusCode.OK, new HeaderCollection())),
+                Arguments.of(
+                        "a body that throws",
+                        new Response(unreadable, StatusCode.OK, new HeaderCollection())));
+    }
 
-        assertTrue(entries().isEmpty());
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("responsesThatAnEntryCannotHold")
+    void aResponseThatAnEntryCannotHoldIsNotStored(String name, ResponseContract response)
+            throws IOException {
+        store(cache(), request(), response);
+
+        assertTrue(entries().isEmpty(), name);
     }
 
     private static List<Arguments> invalidEntries() {
