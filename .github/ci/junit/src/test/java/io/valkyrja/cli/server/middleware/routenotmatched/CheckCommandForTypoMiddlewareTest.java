@@ -8,6 +8,7 @@
 
 package io.valkyrja.cli.server.middleware.routenotmatched;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -27,6 +28,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Test the {@link CheckCommandForTypoMiddleware}. Placed in the source package to exercise the
@@ -106,6 +109,29 @@ final class CheckCommandForTypoMiddlewareTest {
         var output = new Output();
 
         assertSame(output, middleware().routeNotMatched(input, output, handler));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // The same letters in another order
+        "list, silt, false",
+        "stop, post, false",
+        "cache:clear, clear:cache, false",
+        // A typo that keeps the order of most letters
+        "list, lsit, true",
+        "cache:clear, cahce:claer, true",
+        "version, xersiox, true",
+        // Three of five letters are the limit
+        "abcde, abcxy, true",
+        "abcde, abxyz, false",
+    })
+    void theOrderOfTheLettersDecidesWhetherACommandIsSimilar(
+            String command, String commandName, boolean offered) {
+        collection.add(route(command));
+        var input = new io.valkyrja.cli.interaction.input.Input().withCommandName(commandName);
+        var output = new Output();
+
+        assertEquals(!offered, output == middleware().routeNotMatched(input, output, handler));
     }
 
     @Test
