@@ -21,6 +21,7 @@ import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
+import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.stream.Stream;
@@ -29,6 +30,7 @@ import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnreadableS
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -152,6 +154,26 @@ final class ResponseTest {
                         "SET-COOKIE: " + new Cookie("b", "2"),
                         response.getHeaders().get("X-Test").toString()),
                 captureStdout(response::sendHeaders).lines().toList());
+    }
+
+    @Test
+    void aSubclassReplacesTheStepThatSendsOneHeader() {
+        var sent = new ArrayList<String>();
+        var response =
+                new Response(
+                        new Stream(),
+                        StatusCode.OK,
+                        new HeaderCollection(
+                                new Header("X-Test", "v"),
+                                new Header("Set-Cookie", "a=1", "b=2"))) {
+                    @Override
+                    protected void sendHeader(HeaderContract header) {
+                        sent.add(header.toString());
+                    }
+                };
+
+        assertEquals("", captureStdout(response::sendHeaders));
+        assertEquals(List.of("X-Test: v", "Set-Cookie: a=1", "Set-Cookie: b=2"), sent);
     }
 
     @Test
