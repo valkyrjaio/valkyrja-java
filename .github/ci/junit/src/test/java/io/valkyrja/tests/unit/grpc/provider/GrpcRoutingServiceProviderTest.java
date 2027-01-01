@@ -9,10 +9,12 @@
 package io.valkyrja.tests.unit.grpc.provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
@@ -22,6 +24,12 @@ import io.valkyrja.grpc.routing.collector.AttributeRouteCollector;
 import io.valkyrja.grpc.routing.collector.contract.RouteCollectorContract;
 import io.valkyrja.grpc.routing.data.Route;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.grpc.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.grpc.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.grpc.routing.provider.GrpcRoutingServiceProvider;
 import io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract;
 import io.valkyrja.tests.fixtures.grpc.GreeterControllerFixture;
@@ -97,5 +105,27 @@ final class GrpcRoutingServiceProviderTest {
         assertTrue(
                 container.getSingleton(RouteCollectorContract.class)
                         instanceof AttributeRouteCollector);
+    }
+
+    @Test
+    void publishMethodsBindEachRouteStageHandler() {
+        var container = new Container();
+        container.setSingleton(GrpcConfigContract.class, mock(GrpcConfigContract.class));
+
+        var publishers = new GrpcRoutingServiceProvider().publishers();
+
+        publishers.get(RouteMatchedHandlerContract.class).accept(container);
+        publishers.get(RouteNotMatchedHandlerContract.class).accept(container);
+        publishers.get(RouteDispatchedHandlerContract.class).accept(container);
+
+        assertInstanceOf(
+                RouteMatchedHandler.class,
+                container.getSingleton(RouteMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteNotMatchedHandler.class,
+                container.getSingleton(RouteNotMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteDispatchedHandler.class,
+                container.getSingleton(RouteDispatchedHandlerContract.class));
     }
 }

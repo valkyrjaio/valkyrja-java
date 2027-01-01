@@ -6,16 +6,16 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.grpc.middleware.handler;
+package io.valkyrja.grpc.routing.middleware.handler;
 
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
-import io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.grpc.middleware.data.RouteMatchedResult;
 import io.valkyrja.grpc.middleware.handler.abstract_.Handler;
-import io.valkyrja.grpc.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 
 /**
  * Walks the {@code RouteMatched} chain with the two-question cancellation check bracketing each

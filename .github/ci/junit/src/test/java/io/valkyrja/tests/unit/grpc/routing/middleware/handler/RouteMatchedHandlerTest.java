@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.unit.grpc.middleware.handler;
+package io.valkyrja.tests.unit.grpc.routing.middleware.handler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,12 +26,12 @@ import io.valkyrja.grpc.message.metadata.Metadata;
 import io.valkyrja.grpc.message.peer.Peer;
 import io.valkyrja.grpc.message.response.ServiceResponse;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
-import io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.grpc.middleware.data.RouteMatchedResult;
-import io.valkyrja.grpc.middleware.handler.RouteMatchedHandler;
-import io.valkyrja.grpc.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.grpc.routing.data.Route;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult;
+import io.valkyrja.grpc.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
