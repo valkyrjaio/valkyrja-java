@@ -301,6 +301,14 @@ ContainerData data = (ContainerData) app.getContainer().getData();
 ExchangeHttp.handle(app, data, () -> ExchangeHttp.getRequest(exchange), emitter);
 ```
 
+An emitter of your own writes each header line with `sendHeaders()`. It
+gives each cookie a line of its own, because a browser does not split a
+`Set-Cookie` line:
+
+```java
+WorkerHttp.sendHeaders(response, nativeResponse::addHeader);
+```
+
 Capture the snapshot once, after the bootstrap. Each request reads that one
 snapshot, and each child copies from it.
 

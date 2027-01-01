@@ -123,13 +123,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @param exchange the Sun HTTP exchange to write through
      */
     public static void emit(ResponseContract response, HttpExchange exchange) {
-        response.getHeaders()
-                .getAll()
-                .values()
-                .forEach(
-                        header ->
-                                exchange.getResponseHeaders()
-                                        .add(header.getName(), header.getHeaderLine()));
+        sendHeaders(response, exchange.getResponseHeaders()::add);
 
         byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
 

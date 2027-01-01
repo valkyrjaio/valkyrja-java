@@ -127,14 +127,7 @@ public class JettyHttp extends WorkerHttp {
     public static void emit(ResponseContract response, Response jettyResponse, Callback callback) {
         jettyResponse.setStatus(response.getStatusCode().getValue());
 
-        response.getHeaders()
-                .getAll()
-                .values()
-                .forEach(
-                        header ->
-                                jettyResponse
-                                        .getHeaders()
-                                        .add(header.getName(), header.getHeaderLine()));
+        sendHeaders(response, jettyResponse.getHeaders()::add);
 
         byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
 

@@ -12,6 +12,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
 
 /** A raw-socket HTTP client that returns the full response for the worker-entry smoke tests. */
 public final class HttpSmokeClientFixture {
@@ -45,5 +47,20 @@ public final class HttpSmokeClientFixture {
 
             return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
+
+    /**
+     * Get the value of each {@code Set-Cookie} line of a raw HTTP response.
+     *
+     * @param response the raw HTTP response text
+     * @return the value of each line, in order
+     */
+    public static List<String> cookies(String response) {
+        String name = "set-cookie: ";
+
+        return response.lines()
+                .filter(line -> line.toLowerCase(Locale.ROOT).startsWith(name))
+                .map(line -> line.substring(name.length()))
+                .toList();
     }
 }

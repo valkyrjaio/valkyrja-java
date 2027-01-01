@@ -32,6 +32,7 @@ import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -42,6 +43,7 @@ import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContra
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -276,6 +278,16 @@ final class WorkerHttpTest {
                 app, data, () -> RequestFactory.jsonFromGlobals(server, "{\"a\":"), emitted::set);
 
         assertEquals(StatusCode.BAD_REQUEST, emitted.get().getStatusCode());
+    }
+
+    @Test
+    void getHeaderLinesGivesALineForEachCookieOnly() {
+        assertEquals(
+                List.of("a=1", "b=2"),
+                WorkerHttp.getHeaderLines(new Header("SET-COOKIE", "a=1", "", "b=2")));
+        assertEquals(
+                List.of("no-cache, no-store"),
+                WorkerHttp.getHeaderLines(new Header("Cache-Control", "no-cache", "no-store")));
     }
 
     @Test
