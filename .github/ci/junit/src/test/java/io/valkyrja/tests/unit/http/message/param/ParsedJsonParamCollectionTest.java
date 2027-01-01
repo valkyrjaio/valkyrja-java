@@ -54,10 +54,11 @@ final class ParsedJsonParamCollectionTest {
         var values = List.of(Map.of("b", 1), List.of(1), new QueryParamCollection(Map.of()));
 
         for (Object value : values) {
+            var params = Map.of("a", value);
             var exception =
                     assertThrows(
                             IllegalArgumentException.class,
-                            () -> new ParsedJsonParamCollection(Map.of("a", value)));
+                            () -> new ParsedJsonParamCollection(params));
 
             assertEquals(
                     "Param must be scalar, null, or a parsed JSON collection",
