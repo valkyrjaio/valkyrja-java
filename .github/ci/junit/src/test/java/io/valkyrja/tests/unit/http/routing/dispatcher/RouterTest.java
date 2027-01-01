@@ -52,6 +52,8 @@ import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixtu
 import java.util.List;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Test the http routing {@link Router}. */
 final class RouterTest {
@@ -90,6 +92,27 @@ final class RouterTest {
         var router = routerFor(new Matcher(new RouteCollection(), new Container()));
 
         var response = router.dispatch(request("/missing", RequestMethod.GET));
+
+        assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
+        assertFalse(response.getHeaders().has(HeaderName.ALLOW));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/users/{id}, GET", "/users/%7Bid%7D, GET", "/users/{id}, POST"})
+    void theDeclaredPathOfADynamicRouteIsNotFound(String path, RequestMethod method) {
+        var collection = new RouteCollection();
+        collection.add(
+                new Processor()
+                        .route(
+                                new DynamicRoute(
+                                        "/users/{id}",
+                                        "dynamic",
+                                        "",
+                                        List.of(new Parameter("id", Regex.NUM)),
+                                        HANDLER)));
+        var router = routerFor(new Matcher(collection, new Container()));
+
+        var response = router.dispatch(request(path, method));
 
         assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
         assertFalse(response.getHeaders().has(HeaderName.ALLOW));
