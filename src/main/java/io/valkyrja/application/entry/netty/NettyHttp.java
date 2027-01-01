@@ -262,6 +262,11 @@ public class NettyHttp extends WorkerHttp {
                 if (message instanceof HttpRequest request) {
                     size = 0;
 
+                    // The content length of a request that is not valid can be no number.
+                    if (request.decoderResult().isFailure()) {
+                        return false;
+                    }
+
                     return HttpUtil.getContentLength(request, 0L) > requestBodyLimit;
                 }
 
