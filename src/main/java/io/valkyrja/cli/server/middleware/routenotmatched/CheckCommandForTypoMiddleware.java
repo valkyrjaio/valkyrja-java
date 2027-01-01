@@ -114,19 +114,45 @@ public class CheckCommandForTypoMiddleware implements RouteNotMatchedMiddlewareC
         if (a.isEmpty() || b.isEmpty()) {
             return 0.0;
         }
-        int common = 0;
-        // Each character in `a` matches at most one not-yet-used character in `b`; the inner break
-        // moves on to the next `a` character as soon as a match is found.
-        boolean[] usedB = new boolean[b.length()];
+        return (2.0 * countCommon(a, b) / (a.length() + b.length())) * 100.0;
+    }
+
+    /**
+     * Count the characters that two strings share in the same order.
+     *
+     * @param a the first string
+     * @param b the second string
+     * @return the length of the longest common part, plus the count on each side of it
+     */
+    private static int countCommon(String a, String b) {
+        int longest = 0;
+        int startA = 0;
+        int startB = 0;
+
         for (int i = 0; i < a.length(); i++) {
             for (int j = 0; j < b.length(); j++) {
-                if (!usedB[j] && a.charAt(i) == b.charAt(j)) {
-                    usedB[j] = true;
-                    common++;
-                    break;
+                int length = 0;
+
+                while (i + length < a.length()
+                        && j + length < b.length()
+                        && a.charAt(i + length) == b.charAt(j + length)) {
+                    length++;
+                }
+
+                if (length > longest) {
+                    longest = length;
+                    startA = i;
+                    startB = j;
                 }
             }
         }
-        return (2.0 * common / (a.length() + b.length())) * 100.0;
+
+        if (longest == 0) {
+            return 0;
+        }
+
+        return longest
+                + countCommon(a.substring(0, startA), b.substring(0, startB))
+                + countCommon(a.substring(startA + longest), b.substring(startB + longest));
     }
 }
