@@ -23,7 +23,7 @@ final class XmlResponseTest {
     void setsXmlContentTypeAndBody() {
         var response = new XmlResponse("<x/>", StatusCode.OK, new HeaderCollection());
 
-        assertEquals("<x/>", response.getBody().toString());
+        assertEquals("<x/>", response.getBody().getContents());
         assertTrue(response.getHeaders().getHeaderLine("content-type").contains("xml"));
     }
 

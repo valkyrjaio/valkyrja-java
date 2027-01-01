@@ -81,7 +81,8 @@ final class ResponseTest {
         assertEquals(
                 ProtocolVersion.V2,
                 response.withProtocolVersion(ProtocolVersion.V2).getProtocolVersion());
-        assertEquals("body", response.withBody(body).getBody().toString());
+        // Read from the position that the caller receives, because toString rewinds first.
+        assertEquals("body", response.withBody(body).getBody().getContents());
     }
 
     @Test
@@ -130,5 +131,30 @@ final class ResponseTest {
         } finally {
             System.setOut(original);
         }
+    }
+
+    @Test
+    void sendPrintsTheWholeBodyFromAnyPositionAndRewindsIt() {
+        var body = new Stream();
+        body.write("payload");
+        var response = new Response(body, StatusCode.OK, new HeaderCollection());
+
+        assertEquals("payload", captureStdout(response::sendBody));
+        assertEquals("payload", body.getContents());
+    }
+
+    @Test
+    void eachSendMethodReturnsTheResponse() {
+        var response = Response.create("payload", StatusCode.OK, null);
+
+        var ignored =
+                captureStdout(
+                        () -> {
+                            assertSame(response, response.sendHttpLine());
+                            assertSame(response, response.sendHeaders());
+                            assertSame(response, response.sendBody());
+                            assertSame(response, response.send());
+                            return response;
+                        });
     }
 }

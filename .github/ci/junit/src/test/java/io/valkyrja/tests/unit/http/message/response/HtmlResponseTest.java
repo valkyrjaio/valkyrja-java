@@ -23,7 +23,7 @@ final class HtmlResponseTest {
     void setsHtmlContentTypeAndBody() {
         var response = new HtmlResponse("<p>hi</p>", StatusCode.OK, new HeaderCollection());
 
-        assertEquals("<p>hi</p>", response.getBody().toString());
+        assertEquals("<p>hi</p>", response.getBody().getContents());
         assertTrue(response.getHeaders().getHeaderLine("content-type").contains("text/html"));
     }
 

@@ -117,4 +117,28 @@ final class JsonResponseTest {
 
         assertEquals(StatusCode.ACCEPTED, response.getStatusCode());
     }
+
+    @Test
+    void createFromDataKeepsTheGivenData() {
+        var response = JsonResponse.createFromData(Map.of("k", "v"), null, null);
+
+        assertEquals("{\"k\":\"v\"}", response.getBody().getContents());
+    }
+
+    @Test
+    void getBodyAsJsonLeavesTheBodyReadable() {
+        var response = response();
+
+        assertEquals(Map.of("key", "value"), response.getBodyAsJson());
+        assertEquals("{\"key\":\"value\"}", response.getBody().getContents());
+    }
+
+    @Test
+    void withCallbackLeavesBothBodiesReadable() {
+        var response = response();
+        var jsonp = response.withCallback("cb");
+
+        assertEquals("/**/cb({\"key\":\"value\"});", jsonp.getBody().getContents());
+        assertEquals("{\"key\":\"value\"}", response.getBody().getContents());
+    }
 }

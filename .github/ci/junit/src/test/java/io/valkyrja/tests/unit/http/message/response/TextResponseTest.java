@@ -23,7 +23,7 @@ final class TextResponseTest {
     void setsPlainContentTypeAndBody() {
         var response = new TextResponse("hi", StatusCode.OK, new HeaderCollection());
 
-        assertEquals("hi", response.getBody().toString());
+        assertEquals("hi", response.getBody().getContents());
         assertTrue(response.getHeaders().getHeaderLine("content-type").contains("text/plain"));
     }
 
