@@ -748,4 +748,23 @@ final class NativeChildContainerTest {
         // The parent's marker is the child's too, so the child's own binding answers
         assertInstanceOf(SingletonFixture.class, child.getAliased(CharSequence.class, Map.of()));
     }
+
+    @Test
+    void anIdThatTheParentPublishedIsNotDeferredInTheChild() {
+        parent.register(new BindingProviderFixture());
+
+        parent.publish(ProvidedFixture.class);
+
+        assertFalse(child.isDeferred(ProvidedFixture.class));
+    }
+
+    @Test
+    void anIdThatTheChildPublishedStaysDeferredInTheParent() {
+        parent.register(new BindingProviderFixture());
+
+        child.publish(ProvidedFixture.class);
+
+        assertFalse(child.isDeferred(ProvidedFixture.class));
+        assertTrue(parent.isDeferred(ProvidedFixture.class));
+    }
 }

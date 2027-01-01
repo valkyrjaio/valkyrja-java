@@ -341,7 +341,7 @@ public class Container extends ProvidersAware {
 
     /** Publish a deferred service if it has not been published yet. */
     protected void publishUnpublishedDeferred(Class<?> id) {
-        if (isDeferred(id) && !isPublished(id)) {
+        if (isDeferred(id)) {
             publish(id);
         }
     }

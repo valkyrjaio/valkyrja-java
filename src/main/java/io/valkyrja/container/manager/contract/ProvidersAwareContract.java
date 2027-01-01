@@ -20,10 +20,10 @@ public interface ProvidersAwareContract {
     void register(ServiceProviderContract provider);
 
     /**
-     * Determine whether a publish callback is registered for a type.
+     * Determine whether a type has a publish callback and is not yet published.
      *
      * @param id the provided type
-     * @return true when a callback is registered, whether or not it has run
+     * @return true when the type waits for its callback
      */
     boolean isDeferred(Class<?> id);
 

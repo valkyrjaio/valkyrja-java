@@ -830,4 +830,15 @@ final class ChildContainerTest {
         assertInstanceOf(
                 SingletonFixture.class, localChild.getAliased(CharSequence.class, Map.of()));
     }
+
+    @Test
+    void anIdThatTheParentPublishedIsNotDeferredInTheChild() {
+        parent.register(new BindingProviderFixture());
+        var snapshot = new ChildContainer(parent, (ContainerData) parent.getData());
+        assertTrue(snapshot.isDeferred(ProvidedFixture.class));
+
+        parent.publish(ProvidedFixture.class);
+
+        assertFalse(snapshot.isDeferred(ProvidedFixture.class));
+    }
 }
