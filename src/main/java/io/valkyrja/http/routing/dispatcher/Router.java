@@ -19,6 +19,7 @@ import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.response.factory.ResponseFactory;
 import io.valkyrja.http.message.response.factory.contract.ResponseFactoryContract;
+import io.valkyrja.http.message.support.UrlEncoding;
 import io.valkyrja.http.middleware.handler.ResponseSentHandler;
 import io.valkyrja.http.middleware.handler.SendingResponseHandler;
 import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
@@ -37,8 +38,6 @@ import io.valkyrja.http.routing.middleware.handler.RouteNotMatchedHandler;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -126,9 +125,7 @@ public class Router implements RouterContract {
 
     protected Object attemptToMatchRoute(ServerRequestContract request) {
         // A plus sign in a path is a plus sign, but the decoder reads one as a space
-        String requestPath =
-                URLDecoder.decode(
-                        request.getUri().getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
+        String requestPath = UrlEncoding.decode(request.getUri().getPath().replace("+", "%2B"));
 
         RouteContract route = matcher.match(requestPath, request.getMethod());
 
