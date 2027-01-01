@@ -110,8 +110,8 @@ final class ListCommandTest {
 
         OutputContract output = command(route("")).run();
 
-        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("build")));
-        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("deploy")));
+        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("build")));
+        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("deploy")));
     }
 
     @Test
@@ -120,8 +120,8 @@ final class ListCommandTest {
 
         OutputContract output = command(route("db:")).run();
 
-        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("db:migrate")));
-        assertFalse(output.getMessages().stream().anyMatch(m -> m.getText().contains("build")));
+        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("db:migrate")));
+        assertFalse(output.getMessages().stream().anyMatch(m -> m.getText().equals("build")));
     }
 
     @Test
@@ -152,7 +152,7 @@ final class ListCommandTest {
 
         OutputContract output = command(route).run();
 
-        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("build")));
-        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("deploy")));
+        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("build")));
+        assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("deploy")));
     }
 }
