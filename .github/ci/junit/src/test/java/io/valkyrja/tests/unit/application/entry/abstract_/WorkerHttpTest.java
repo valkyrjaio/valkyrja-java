@@ -238,7 +238,13 @@ final class WorkerHttpTest {
 
         var request =
                 WorkerHttp.request(
-                        "GET", "/path?a=1", "a=1", "HTTP/1.1", "1.2.3.4", headers, "hello");
+                        "GET",
+                        "/path?a=1",
+                        "a=1",
+                        "HTTP/1.1",
+                        "1.2.3.4",
+                        headers,
+                        "hello".getBytes(StandardCharsets.UTF_8));
 
         assertEquals(RequestMethod.GET, request.getMethod());
         assertEquals("/path", request.getUri().getPath());
@@ -281,7 +287,12 @@ final class WorkerHttpTest {
         var emitted = new AtomicReference<ResponseContract>();
 
         WorkerHttp.handle(
-                app, data, () -> RequestFactory.jsonFromGlobals(server, "{\"a\":"), emitted::set);
+                app,
+                data,
+                () ->
+                        RequestFactory.jsonFromGlobals(
+                                server, "{\"a\":".getBytes(StandardCharsets.UTF_8)),
+                emitted::set);
 
         assertEquals(StatusCode.BAD_REQUEST, emitted.get().getStatusCode());
     }

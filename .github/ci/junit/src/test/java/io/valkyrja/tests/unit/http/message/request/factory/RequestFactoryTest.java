@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.request.factory;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -22,6 +23,7 @@ import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -81,11 +83,19 @@ final class RequestFactoryTest {
         Map<String, String> server = new LinkedHashMap<>();
         server.put("CONTENT_TYPE", "application/x-www-form-urlencoded");
 
-        var request = RequestFactory.fromGlobals(server, "a=1&b=2");
+        var request =
+                RequestFactory.fromGlobals(server, "a=1&b=2".getBytes(StandardCharsets.UTF_8));
 
         assertEquals("a=1&b=2", request.getBody().getContents());
         assertEquals("1", request.getParsedBody().getAll().get("a"));
         assertEquals("2", request.getParsedBody().getAll().get("b"));
+    }
+
+    @Test
+    void fromGlobalsKeepsEveryByteOfTheBody() {
+        var bytes = new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00};
+
+        assertArrayEquals(bytes, RequestFactory.fromGlobals(Map.of(), bytes).getBody().getBytes());
     }
 
     @Test
@@ -104,7 +114,7 @@ final class RequestFactoryTest {
                         + "data\r\n"
                         + "--B--\r\n";
 
-        var request = RequestFactory.fromGlobals(server, body);
+        var request = RequestFactory.fromGlobals(server, body.getBytes(StandardCharsets.UTF_8));
 
         assertEquals("v", request.getParsedBody().getAll().get("field"));
         assertTrue(request.getUploadedFiles().getAll().containsKey("file"));
@@ -154,7 +164,9 @@ final class RequestFactoryTest {
         server.put("HTTP_COOKIE", "session=abc");
         server.put("CONTENT_TYPE", "application/json");
 
-        var request = RequestFactory.jsonFromGlobals(server, "{\"b\":\"1\"}");
+        var request =
+                RequestFactory.jsonFromGlobals(
+                        server, "{\"b\":\"1\"}".getBytes(StandardCharsets.UTF_8));
 
         assertInstanceOf(JsonServerRequest.class, request);
         assertEquals("1", request.getQueryParams().getAll().get("q"));
@@ -181,7 +193,9 @@ final class RequestFactoryTest {
 
         assertThrows(
                 HttpInvalidArgumentException.class,
-                () -> RequestFactory.jsonFromGlobals(server, body));
+                () ->
+                        RequestFactory.jsonFromGlobals(
+                                server, body.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

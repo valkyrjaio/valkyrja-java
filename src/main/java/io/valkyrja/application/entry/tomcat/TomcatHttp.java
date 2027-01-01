@@ -19,7 +19,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -141,9 +140,9 @@ public class TomcatHttp extends WorkerHttp {
      * @param request the incoming servlet request
      * @return the raw request body
      */
-    protected static String readBody(HttpServletRequest request) {
+    protected static byte[] readBody(HttpServletRequest request) {
         try {
-            return new String(request.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            return request.getInputStream().readAllBytes();
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }

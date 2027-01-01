@@ -9,6 +9,7 @@
 package io.valkyrja.application.entry.netty;
 
 import io.netty.bootstrap.ServerBootstrap;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
@@ -35,7 +36,6 @@ import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -174,7 +174,7 @@ public class NettyHttp extends WorkerHttp {
                 nettyRequest.protocolVersion().text(),
                 remoteAddr,
                 headers,
-                nettyRequest.content().toString(StandardCharsets.UTF_8));
+                ByteBufUtil.getBytes(nettyRequest.content()));
     }
 
     /**

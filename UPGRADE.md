@@ -469,6 +469,43 @@ so the methods of version 26 damage content that is not text, such as an image.
    output.write(WorkerHttp.getBodyBytes(response));
    ```
 
+#### A request body is bytes
+
+This change affects an application that reads an uploaded file or a request body that is not text.
+It also affects an application that calls or overrides one of these methods:
+
+- `fromGlobals()` and `jsonFromGlobals()` of
+  `io.valkyrja.http.message.request.factory.RequestFactory`, with a body
+- `parse()`, `parseMultipart()` and `addPart()` of
+  `io.valkyrja.http.message.request.factory.RequestBodyFactory`
+- `request()` of `io.valkyrja.application.entry.abstract_.WorkerHttp`
+- `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+
+Each method takes or returns the body as a `byte[]`. Version 26 used a `String`, which damaged an
+uploaded image.
+
+1. Give the methods the bytes that the server received, and do not decode them first:
+
+   ```java
+   // Before
+   String body = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+
+   // After
+   byte[] body = input.readAllBytes();
+
+   ServerRequestContract request = RequestFactory.fromGlobals(server, body);
+   ```
+
+2. Read a file or a body that is not text with `getBytes()`. `getContents()` still damages it:
+
+   ```java
+   // Before
+   String image = file.getStream().getContents();
+
+   // After
+   byte[] image = file.getStream().getBytes();
+   ```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

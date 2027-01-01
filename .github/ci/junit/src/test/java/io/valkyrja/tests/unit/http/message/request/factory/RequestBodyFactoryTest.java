@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.request.factory;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.request.factory.RequestBodyFactory;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +54,10 @@ final class RequestBodyFactoryTest {
 
     @Test
     void parseUrlEncodedBodyPopulatesParsedBody() {
-        var parsed = RequestBodyFactory.parse("application/x-www-form-urlencoded", "a=1&b=2");
+        var parsed =
+                RequestBodyFactory.parse(
+                        "application/x-www-form-urlencoded",
+                        "a=1&b=2".getBytes(StandardCharsets.UTF_8));
 
         assertEquals("1", parsed.parsedBody().get("a"));
         assertEquals("2", parsed.parsedBody().get("b"));
@@ -60,7 +66,9 @@ final class RequestBodyFactoryTest {
 
     @Test
     void parseIgnoresUnhandledContentType() {
-        var parsed = RequestBodyFactory.parse("application/json", "{\"a\":1}");
+        var parsed =
+                RequestBodyFactory.parse(
+                        "application/json", "{\"a\":1}".getBytes(StandardCharsets.UTF_8));
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());
@@ -77,7 +85,9 @@ final class RequestBodyFactoryTest {
     @Test
     void parseMultipartWithoutBoundaryIsEmpty() {
         // Multipart content type but no boundary token.
-        var parsed = RequestBodyFactory.parse("multipart/form-data", "ignored");
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data", "ignored".getBytes(StandardCharsets.UTF_8));
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());
@@ -85,7 +95,9 @@ final class RequestBodyFactoryTest {
 
     @Test
     void parseMultipartWithEmptyBodyIsEmpty() {
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=B", "");
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=B", "".getBytes(StandardCharsets.UTF_8));
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());
@@ -106,7 +118,9 @@ final class RequestBodyFactoryTest {
                         + "file contents\r\n"
                         + "--B--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=B", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=B", body.getBytes(StandardCharsets.UTF_8));
 
         assertEquals("value1", parsed.parsedBody().get("field"));
 
@@ -118,13 +132,41 @@ final class RequestBodyFactoryTest {
     }
 
     @Test
+    void parseMultipartKeepsEveryByteOfAFile() {
+        var content = new byte[] {(byte) 0x89, (byte) 0xff, 0x0d, 0x0a, 0x0d, 0x0a, 0x00, 0x0a};
+        var body = new ByteArrayOutputStream();
+        body.writeBytes(
+                ("--B\r\n"
+                                + "Content-Disposition: form-data; name=\"title\"\r\n\r\n"
+                                + "café\r\n"
+                                + "--B\r\n"
+                                + "Content-Disposition: form-data; name=\"file\";"
+                                + " filename=\"é.png\"\r\n\r\n")
+                        .getBytes(StandardCharsets.UTF_8));
+        body.writeBytes(content);
+        body.writeBytes("\r\n--B--\r\n".getBytes(StandardCharsets.UTF_8));
+
+        var parsed =
+                RequestBodyFactory.parse("multipart/form-data; boundary=B", body.toByteArray());
+        UploadedFileContract file = parsed.files().get("file");
+
+        assertEquals("café", parsed.parsedBody().get("title"));
+        assertNotNull(file);
+        assertEquals("é.png", file.getClientFilename());
+        assertEquals(content.length, file.getSize());
+        assertArrayEquals(content, file.getStream().getBytes());
+    }
+
+    @Test
     void parseMultipartHandlesLineFeedOnlyNewlines() {
         // LF-only separators exercise the \n leading strip, the \n\n header separator, and the \n
         // trailing strip.
         String body =
                 "--C\n" + "Content-Disposition: form-data; name=\"f\"\n" + "\n" + "v\n" + "--C--\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=C", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=C", body.getBytes(StandardCharsets.UTF_8));
 
         assertEquals("v", parsed.parsedBody().get("f"));
     }
@@ -133,7 +175,9 @@ final class RequestBodyFactoryTest {
     void parseMultipartSkipsPartWithoutHeaderSeparator() {
         String body = "--D\r\n" + "garbage-no-separator\r\n" + "--D--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=D", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=D", body.getBytes(StandardCharsets.UTF_8));
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());
@@ -144,7 +188,9 @@ final class RequestBodyFactoryTest {
         String body =
                 "--E\r\n" + "Content-Disposition: form-data\r\n" + "\r\n" + "val\r\n" + "--E--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=E", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=E", body.getBytes(StandardCharsets.UTF_8));
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());
@@ -159,7 +205,9 @@ final class RequestBodyFactoryTest {
                         + "data\r\n"
                         + "--F--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=F", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=F", body.getBytes(StandardCharsets.UTF_8));
 
         UploadedFileContract file = parsed.files().get("file");
         assertNotNull(file);
@@ -177,7 +225,9 @@ final class RequestBodyFactoryTest {
                         + "xv\r\n"
                         + "--G--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=G", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=G", body.getBytes(StandardCharsets.UTF_8));
 
         assertEquals("xv", parsed.parsedBody().get("x"));
     }
@@ -192,7 +242,9 @@ final class RequestBodyFactoryTest {
                         + "yv"
                         + "--H--\r\n";
 
-        var parsed = RequestBodyFactory.parse("multipart/form-data; boundary=H", body);
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=H", body.getBytes(StandardCharsets.UTF_8));
 
         assertEquals("yv", parsed.parsedBody().get("y"));
     }

@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.eclipse.jetty.http.HttpField;
@@ -140,10 +139,9 @@ public class JettyHttp extends WorkerHttp {
      * @param jettyRequest the incoming Jetty request
      * @return the raw request body
      */
-    protected static String readBody(Request jettyRequest) {
+    protected static byte[] readBody(Request jettyRequest) {
         try {
-            return new String(
-                    Request.asInputStream(jettyRequest).readAllBytes(), StandardCharsets.UTF_8);
+            return Request.asInputStream(jettyRequest).readAllBytes();
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }

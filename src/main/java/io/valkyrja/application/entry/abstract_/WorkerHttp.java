@@ -272,7 +272,7 @@ public abstract class WorkerHttp extends App {
             String protocol,
             @Nullable String remoteAddr,
             Map<String, String> headers,
-            String body) {
+            byte[] body) {
         Map<String, String> server =
                 serverParams(method, requestUri, queryString, protocol, remoteAddr, headers);
 
