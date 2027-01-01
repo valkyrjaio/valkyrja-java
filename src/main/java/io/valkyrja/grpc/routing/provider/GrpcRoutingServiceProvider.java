@@ -34,7 +34,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Publishes the gRPC {@code Router}, service map, and attribute collector into the container. */
+/**
+ * Publishes the gRPC {@code Router}, the service map, the attribute collector, and the route stage
+ * handlers into the container.
+ */
 @SuppressWarnings({"unchecked", "rawtypes"})
 public class GrpcRoutingServiceProvider implements ServiceProviderContract {
 

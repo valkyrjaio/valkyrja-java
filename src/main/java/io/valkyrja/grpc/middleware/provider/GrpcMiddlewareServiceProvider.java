@@ -23,9 +23,10 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Publishes the seven gRPC stage handlers as container singletons, each seeded with the middleware
- * from {@link GrpcConfigContract}. Because they are singletons, the {@code Router} and {@code
- * ServiceHandler} resolve the same instances, so per-route middleware registered onto them fires.
+ * Publishes the stage handlers of the middleware component as container singletons, each seeded
+ * with the middleware from {@link GrpcConfigContract}. Because they are singletons, the {@code
+ * Router} and {@code ServiceHandler} resolve the same instances, so per-route middleware registered
+ * onto them fires.
  */
 @SuppressWarnings({"unchecked", "rawtypes"})
 public class GrpcMiddlewareServiceProvider implements ServiceProviderContract {
