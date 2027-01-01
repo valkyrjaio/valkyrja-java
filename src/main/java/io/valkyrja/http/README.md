@@ -473,19 +473,21 @@ ResponseContract response =
                 .withStatusCode(StatusCode.CREATED);
 ```
 
-The stream reads and writes text with `getContents`, `read` and `write`. Use
-`getBytes` and `writeBytes` for content that is not text, such as an image:
+Where `getContents` returns text that holds characters and not bytes, the contract also
+has `getBytes` and `writeBytes`, which use the byte type of the language. Call them for a
+body that is not text, such as an image:
 
 ```java
-var stream = new Stream();
-stream.writeBytes(image);
-stream.rewind();
+var body = new Stream();
+body.writeBytes(image);
+body.rewind();
 
-byte[] bytes = stream.getBytes();
+byte[] bytes = body.getBytes();
 ```
 
-Warning: a `String` holds characters and not bytes, so `getContents`, `read` and
-`toString` damage content that is not text.
+Warning: in such a port, `getContents`, `read` and the string form of the stream
+damage a body that is not text. `read` can also split a character, because it counts
+bytes.
 
 `io.valkyrja.http.message.response.factory.contract.ResponseFactoryContract`
 declares five methods: `createResponse`, `createTextResponse`,
