@@ -10,6 +10,46 @@ newest version comes first.
 Upgrade the application to the latest version 26 release first. This guide starts
 from that release.
 
+### Http
+
+#### The route stages of the middleware move to `io.valkyrja.http.routing.middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that calls one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                    | Version 27                                                                            |
+   | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+   | `io.valkyrja.http.middleware.contract.RouteMatchedMiddlewareContract`         | `io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContract`         |
+   | `io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract`    | `io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract`    |
+   | `io.valkyrja.http.middleware.handler.RouteMatchedHandler`                     | `io.valkyrja.http.routing.middleware.handler.RouteMatchedHandler`                     |
+   | `io.valkyrja.http.middleware.contract.RouteNotMatchedMiddlewareContract`      | `io.valkyrja.http.routing.middleware.contract.RouteNotMatchedMiddlewareContract`      |
+   | `io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract` | `io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract` |
+   | `io.valkyrja.http.middleware.handler.RouteNotMatchedHandler`                  | `io.valkyrja.http.routing.middleware.handler.RouteNotMatchedHandler`                  |
+   | `io.valkyrja.http.middleware.contract.RouteDispatchedMiddlewareContract`      | `io.valkyrja.http.routing.middleware.contract.RouteDispatchedMiddlewareContract`      |
+   | `io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract` | `io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract` |
+   | `io.valkyrja.http.middleware.handler.RouteDispatchedHandler`                  | `io.valkyrja.http.routing.middleware.handler.RouteDispatchedHandler`                  |
+   | `io.valkyrja.http.middleware.data.RouteMatchedResult`                         | `io.valkyrja.http.routing.middleware.data.RouteMatchedResult`                         |
+
+   ```java
+   // Before
+   import io.valkyrja.http.middleware.contract.RouteMatchedMiddlewareContract;
+   import io.valkyrja.http.middleware.data.RouteMatchedResult;
+
+   // After
+   import io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContract;
+   import io.valkyrja.http.routing.middleware.data.RouteMatchedResult;
+   ```
+
+2. Replace a call to `publishRouteMatchedHandler`, `publishRouteNotMatchedHandler` or
+   `publishRouteDispatchedHandler` of `HttpMiddlewareServiceProvider` with the method of
+   the same name of `HttpRoutingServiceProvider`. `HttpMiddlewareServiceProvider` no
+   longer has these methods.
+3. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Grpc
 
 #### `ServiceHandlerContract` renames `sending()` to `send()`

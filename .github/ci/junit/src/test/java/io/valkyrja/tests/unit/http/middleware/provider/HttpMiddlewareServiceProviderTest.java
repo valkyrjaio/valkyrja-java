@@ -16,9 +16,6 @@ import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.http.middleware.provider.HttpMiddlewareServiceProvider;
@@ -35,8 +32,8 @@ final class HttpMiddlewareServiceProviderTest {
     }
 
     @Test
-    void publishersExposesAllSevenHandlers() {
-        assertEquals(7, new HttpMiddlewareServiceProvider().publishers().size());
+    void publishersExposesAllFourHandlers() {
+        assertEquals(4, new HttpMiddlewareServiceProvider().publishers().size());
     }
 
     @Test
@@ -45,17 +42,11 @@ final class HttpMiddlewareServiceProviderTest {
 
         HttpMiddlewareServiceProvider.publishRequestReceivedHandler(container);
         HttpMiddlewareServiceProvider.publishThrowableCaughtHandler(container);
-        HttpMiddlewareServiceProvider.publishRouteMatchedHandler(container);
-        HttpMiddlewareServiceProvider.publishRouteNotMatchedHandler(container);
-        HttpMiddlewareServiceProvider.publishRouteDispatchedHandler(container);
         HttpMiddlewareServiceProvider.publishSendingResponseHandler(container);
         HttpMiddlewareServiceProvider.publishResponseSentHandler(container);
 
         assertNotNull(container.getSingleton(RequestReceivedHandlerContract.class));
         assertNotNull(container.getSingleton(ThrowableCaughtHandlerContract.class));
-        assertNotNull(container.getSingleton(RouteMatchedHandlerContract.class));
-        assertNotNull(container.getSingleton(RouteNotMatchedHandlerContract.class));
-        assertNotNull(container.getSingleton(RouteDispatchedHandlerContract.class));
         assertNotNull(container.getSingleton(SendingResponseHandlerContract.class));
         assertNotNull(container.getSingleton(ResponseSentHandlerContract.class));
     }

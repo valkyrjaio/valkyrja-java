@@ -20,13 +20,8 @@ import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.middleware.contract.RequestReceivedMiddlewareContract;
 import io.valkyrja.http.middleware.handler.RequestReceivedHandler;
 import io.valkyrja.http.middleware.handler.ResponseSentHandler;
-import io.valkyrja.http.middleware.handler.RouteDispatchedHandler;
-import io.valkyrja.http.middleware.handler.RouteMatchedHandler;
-import io.valkyrja.http.middleware.handler.RouteNotMatchedHandler;
 import io.valkyrja.http.middleware.handler.SendingResponseHandler;
 import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
-import io.valkyrja.http.routing.data.Route;
-import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,8 +32,6 @@ final class MiddlewareHandlerTest {
     private Container container;
     private final ServerRequestContract request = mock(ServerRequestContract.class);
     private final ResponseContract response = new EmptyResponse();
-    private final RouteContract route =
-            new Route("/x", "x", (container, route) -> new EmptyResponse());
 
     @BeforeEach
     void setUp() {
@@ -53,35 +46,6 @@ final class MiddlewareHandlerTest {
         var handler = new RequestReceivedHandler(container, PassThroughHttpMiddlewareFixture.class);
         handler.add(PassThroughHttpMiddlewareFixture.class);
         assertNotNull(handler.requestReceived(request));
-    }
-
-    @Test
-    void routeMatchedChain() {
-        assertNotNull(new RouteMatchedHandler(container).routeMatched(request, route));
-        assertNotNull(
-                new RouteMatchedHandler(container, PassThroughHttpMiddlewareFixture.class)
-                        .routeMatched(request, route));
-    }
-
-    @Test
-    void routeNotMatchedChain() {
-        assertSame(
-                response, new RouteNotMatchedHandler(container).routeNotMatched(request, response));
-        assertSame(
-                response,
-                new RouteNotMatchedHandler(container, PassThroughHttpMiddlewareFixture.class)
-                        .routeNotMatched(request, response));
-    }
-
-    @Test
-    void routeDispatchedChain() {
-        assertSame(
-                response,
-                new RouteDispatchedHandler(container).routeDispatched(request, response, route));
-        assertSame(
-                response,
-                new RouteDispatchedHandler(container, PassThroughHttpMiddlewareFixture.class)
-                        .routeDispatched(request, response, route));
     }
 
     @Test

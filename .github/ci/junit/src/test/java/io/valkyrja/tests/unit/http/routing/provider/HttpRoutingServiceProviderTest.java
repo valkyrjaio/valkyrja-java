@@ -15,6 +15,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.message.enum_.RequestMethod;
@@ -22,9 +23,6 @@ import io.valkyrja.http.message.response.EmptyResponse;
 import io.valkyrja.http.message.response.factory.ResponseFactory;
 import io.valkyrja.http.message.response.factory.contract.ResponseFactoryContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.http.routing.collection.RouteCollection;
@@ -37,6 +35,12 @@ import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.routing.factory.contract.RoutingResponseFactoryContract;
 import io.valkyrja.http.routing.matcher.contract.MatcherContract;
+import io.valkyrja.http.routing.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.routing.processor.Processor;
 import io.valkyrja.http.routing.processor.contract.ProcessorContract;
 import io.valkyrja.http.routing.provider.HttpRoutingServiceProvider;
@@ -51,7 +55,7 @@ final class HttpRoutingServiceProviderTest {
 
     @Test
     void publishersExposeAllRoutingServices() {
-        assertEquals(8, new HttpRoutingServiceProvider().publishers().size());
+        assertEquals(11, new HttpRoutingServiceProvider().publishers().size());
     }
 
     @Test
@@ -165,5 +169,25 @@ final class HttpRoutingServiceProviderTest {
         var collection = container.getSingleton(RouteCollectionContract.class);
         assertTrue(collection.hasName("welcome"));
         assertTrue(collection.hasPath("/", RequestMethod.GET));
+    }
+
+    @Test
+    void publishMethodsBindEachRouteStageHandler() {
+        var container = new Container();
+        container.setSingleton(HttpConfigContract.class, mock(HttpConfigContract.class));
+
+        HttpRoutingServiceProvider.publishRouteMatchedHandler(container);
+        HttpRoutingServiceProvider.publishRouteNotMatchedHandler(container);
+        HttpRoutingServiceProvider.publishRouteDispatchedHandler(container);
+
+        assertInstanceOf(
+                RouteMatchedHandler.class,
+                container.getSingleton(RouteMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteNotMatchedHandler.class,
+                container.getSingleton(RouteNotMatchedHandlerContract.class));
+        assertInstanceOf(
+                RouteDispatchedHandler.class,
+                container.getSingleton(RouteDispatchedHandlerContract.class));
     }
 }

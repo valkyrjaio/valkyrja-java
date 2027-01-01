@@ -11,8 +11,8 @@ package io.valkyrja.http.server.middleware.routenotmatched;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.Stream;
-import io.valkyrja.http.middleware.contract.RouteNotMatchedMiddlewareContract;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import java.util.Map;
 import java.util.function.BiFunction;
 

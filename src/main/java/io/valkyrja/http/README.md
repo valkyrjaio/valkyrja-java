@@ -4,15 +4,15 @@
 
 The HTTP component turns a request into a response. It holds seven sub-components.
 
-| Sub-component | Holds                                                                                |
-| :------------ | :----------------------------------------------------------------------------------- |
-| `message`     | The request, the response, the URI, the headers, the stream, and the uploaded files  |
-| `routing`     | The route, the collection, the collector, the processor, the matcher, and the router |
-| `middleware`  | The seven middleware stages and their handlers                                       |
-| `server`      | The request handler and the middleware the framework ships                           |
-| `struct`      | The request struct and the response struct                                           |
-| `client`      | The contract of an HTTP client                                                       |
-| `application` | The HTTP application contract and the HTTP component provider contract               |
+| Sub-component | Holds                                                                                                        |
+| :------------ | :----------------------------------------------------------------------------------------------------------- |
+| `message`     | The request, the response, the URI, the headers, the stream, and the uploaded files                          |
+| `routing`     | The route, the collection, the collector, the processor, the matcher, the router, and the three route stages |
+| `middleware`  | The other four middleware stages and their handlers                                                          |
+| `server`      | The request handler and the middleware the framework ships                                                   |
+| `struct`      | The request struct and the response struct                                                                   |
+| `client`      | The contract of an HTTP client                                                                               |
+| `application` | The HTTP application contract and the HTTP component provider contract                                       |
 
 `io.valkyrja.application.entry.Http` and the worker entry classes start the
 component. The [application component](../application/README.md) describes them.
@@ -220,7 +220,9 @@ generated data.
 
 ## Middleware
 
-The component holds seven stages.
+The component holds seven stages. `io.valkyrja.http.routing.middleware` holds
+`RouteMatched`, `RouteNotMatched` and `RouteDispatched`, and
+`io.valkyrja.http.middleware` holds the others.
 
 | Stage             | Contract                            | Runs                                          |
 | :---------------- | :---------------------------------- | :-------------------------------------------- |
@@ -389,9 +391,6 @@ the implementation.
 | :------------------------------- | :------------------------------ | :------------------------------------------------- |
 | `ResponseFactoryContract`        | `HttpMessageServiceProvider`    | `ResponseFactory`                                  |
 | `RequestReceivedHandlerContract` | `HttpMiddlewareServiceProvider` | `RequestReceivedHandler`                           |
-| `RouteMatchedHandlerContract`    | `HttpMiddlewareServiceProvider` | `RouteMatchedHandler`                              |
-| `RouteNotMatchedHandlerContract` | `HttpMiddlewareServiceProvider` | `RouteNotMatchedHandler`                           |
-| `RouteDispatchedHandlerContract` | `HttpMiddlewareServiceProvider` | `RouteDispatchedHandler`                           |
 | `ThrowableCaughtHandlerContract` | `HttpMiddlewareServiceProvider` | `ThrowableCaughtHandler`                           |
 | `SendingResponseHandlerContract` | `HttpMiddlewareServiceProvider` | `SendingResponseHandler`                           |
 | `ResponseSentHandlerContract`    | `HttpMiddlewareServiceProvider` | `ResponseSentHandler`                              |
@@ -403,6 +402,9 @@ the implementation.
 | `ProcessorContract`              | `HttpRoutingServiceProvider`    | `Processor`                                        |
 | `RoutingResponseFactoryContract` | `HttpRoutingServiceProvider`    | `RoutingResponseFactory`                           |
 | `HttpRoutingDataContract`        | `HttpRoutingServiceProvider`    | The collected routing data                         |
+| `RouteMatchedHandlerContract`    | `HttpRoutingServiceProvider`    | `RouteMatchedHandler`                              |
+| `RouteNotMatchedHandlerContract` | `HttpRoutingServiceProvider`    | `RouteNotMatchedHandler`                           |
+| `RouteDispatchedHandlerContract` | `HttpRoutingServiceProvider`    | `RouteDispatchedHandler`                           |
 | `RequestHandlerContract`         | `HttpServerServiceProvider`     | `RequestHandler`                                   |
 | `LogThrowableCaughtMiddleware`   | `HttpServerServiceProvider`     | The middleware instance                            |
 | `RequestStructMiddleware`        | `HttpServerServiceProvider`     | The middleware instance                            |

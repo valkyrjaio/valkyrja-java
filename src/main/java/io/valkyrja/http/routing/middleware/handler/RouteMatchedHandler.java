@@ -6,15 +6,15 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.http.middleware.handler;
+package io.valkyrja.http.routing.middleware.handler;
 
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
-import io.valkyrja.http.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.http.middleware.data.RouteMatchedResult;
 import io.valkyrja.http.middleware.handler.abstract_.Handler;
-import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
+import io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.data.RouteMatchedResult;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 
 public class RouteMatchedHandler extends Handler<RouteMatchedMiddlewareContract>
         implements RouteMatchedHandlerContract {

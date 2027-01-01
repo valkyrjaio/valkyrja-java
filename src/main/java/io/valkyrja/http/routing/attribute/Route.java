@@ -10,10 +10,10 @@ package io.valkyrja.http.routing.attribute;
 
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.middleware.contract.ResponseSentMiddlewareContract;
-import io.valkyrja.http.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.http.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.http.middleware.contract.SendingResponseMiddlewareContract;
 import io.valkyrja.http.middleware.contract.ThrowableCaughtMiddlewareContract;
+import io.valkyrja.http.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.http.struct.request.contract.RequestStructContract;
 import io.valkyrja.http.struct.response.contract.ResponseStructContract;
 import java.lang.annotation.ElementType;

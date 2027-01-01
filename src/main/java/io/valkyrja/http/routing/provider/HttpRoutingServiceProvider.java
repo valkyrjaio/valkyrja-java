@@ -8,14 +8,12 @@
 
 package io.valkyrja.http.routing.provider;
 
+import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.http.message.response.factory.contract.ResponseFactoryContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.http.routing.collection.RouteCollection;
@@ -31,6 +29,12 @@ import io.valkyrja.http.routing.factory.RoutingResponseFactory;
 import io.valkyrja.http.routing.factory.contract.RoutingResponseFactoryContract;
 import io.valkyrja.http.routing.matcher.Matcher;
 import io.valkyrja.http.routing.matcher.contract.MatcherContract;
+import io.valkyrja.http.routing.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.routing.processor.Processor;
 import io.valkyrja.http.routing.processor.contract.ProcessorContract;
 import io.valkyrja.http.routing.provider.contract.HttpRouteProviderContract;
@@ -41,21 +45,35 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class HttpRoutingServiceProvider implements ServiceProviderContract {
 
     @Override
     public Map<Class<?>, Consumer<ContainerContract>> publishers() {
-        return Map.of(
-                RouterContract.class, HttpRoutingServiceProvider::publishRouter,
-                RouteCollectionContract.class, HttpRoutingServiceProvider::publishRouteCollection,
-                MatcherContract.class, HttpRoutingServiceProvider::publishMatcher,
-                UrlContract.class, HttpRoutingServiceProvider::publishUrl,
-                RouteCollectorContract.class,
-                        HttpRoutingServiceProvider::publishAttributesRouteCollector,
-                ProcessorContract.class, HttpRoutingServiceProvider::publishProcessor,
-                RoutingResponseFactoryContract.class,
-                        HttpRoutingServiceProvider::publishResponseFactory,
-                HttpRoutingDataContract.class, HttpRoutingServiceProvider::publishData);
+        return Map.ofEntries(
+                Map.entry(RouterContract.class, HttpRoutingServiceProvider::publishRouter),
+                Map.entry(
+                        RouteCollectionContract.class,
+                        HttpRoutingServiceProvider::publishRouteCollection),
+                Map.entry(MatcherContract.class, HttpRoutingServiceProvider::publishMatcher),
+                Map.entry(UrlContract.class, HttpRoutingServiceProvider::publishUrl),
+                Map.entry(
+                        RouteCollectorContract.class,
+                        HttpRoutingServiceProvider::publishAttributesRouteCollector),
+                Map.entry(ProcessorContract.class, HttpRoutingServiceProvider::publishProcessor),
+                Map.entry(
+                        RoutingResponseFactoryContract.class,
+                        HttpRoutingServiceProvider::publishResponseFactory),
+                Map.entry(HttpRoutingDataContract.class, HttpRoutingServiceProvider::publishData),
+                Map.entry(
+                        RouteMatchedHandlerContract.class,
+                        HttpRoutingServiceProvider::publishRouteMatchedHandler),
+                Map.entry(
+                        RouteNotMatchedHandlerContract.class,
+                        HttpRoutingServiceProvider::publishRouteNotMatchedHandler),
+                Map.entry(
+                        RouteDispatchedHandlerContract.class,
+                        HttpRoutingServiceProvider::publishRouteDispatchedHandler));
     }
 
     public static void publishRouter(ContainerContract container) {
@@ -159,5 +177,29 @@ public class HttpRoutingServiceProvider implements ServiceProviderContract {
                 new RoutingResponseFactory(
                         container.getSingleton(ResponseFactoryContract.class),
                         container.getSingleton(UrlContract.class)));
+    }
+
+    public static void publishRouteMatchedHandler(ContainerContract container) {
+        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
+        container.setSingleton(
+                RouteMatchedHandlerContract.class,
+                new RouteMatchedHandler(
+                        container, config.routeMatchedMiddleware().toArray(new Class[0])));
+    }
+
+    public static void publishRouteNotMatchedHandler(ContainerContract container) {
+        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
+        container.setSingleton(
+                RouteNotMatchedHandlerContract.class,
+                new RouteNotMatchedHandler(
+                        container, config.routeNotMatchedMiddleware().toArray(new Class[0])));
+    }
+
+    public static void publishRouteDispatchedHandler(ContainerContract container) {
+        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
+        container.setSingleton(
+                RouteDispatchedHandlerContract.class,
+                new RouteDispatchedHandler(
+                        container, config.routeDispatchedMiddleware().toArray(new Class[0])));
     }
 }

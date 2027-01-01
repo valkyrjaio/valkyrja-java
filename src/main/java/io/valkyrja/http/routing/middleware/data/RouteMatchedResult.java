@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.http.middleware.data;
+package io.valkyrja.http.routing.middleware.data;
 
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
