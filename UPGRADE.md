@@ -384,8 +384,13 @@ body with `withBody()`, also call `withParsedJson()`.
 
 #### A stream throws for an operation that its state or its mode does not allow
 
-This change affects an application that uses a `Stream` after `close()` or `detach()`,
-that gives a `Stream` a `Mode`, or that calls `detach()` of a `StreamContract`.
+This change affects an application that does one of these:
+
+- It uses a `Stream` after `close()` or `detach()`.
+- It gives a `Stream` a `Mode`.
+- It calls `detach()` of a `StreamContract`.
+- It gives `read()` or `seek()` a negative value.
+- It writes after a seek past the end.
 
 | Call                                                     | Version 26             | Version 27                            |
 | :------------------------------------------------------- | :--------------------- | :------------------------------------ |
