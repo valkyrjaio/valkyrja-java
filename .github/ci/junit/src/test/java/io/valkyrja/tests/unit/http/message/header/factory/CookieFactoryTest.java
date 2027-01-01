@@ -37,6 +37,15 @@ final class CookieFactoryTest {
     }
 
     @Test
+    void parseCookieHeaderTakesNoCookieOutOfAnotherValue() {
+        var real = Map.of("sid", List.of("real"));
+
+        assertEquals(real, CookieFactory.parseCookieHeader("prefs=a,sid=x; sid=real"));
+        assertEquals(real, CookieFactory.parseCookieHeader("a=\"1 sid=x; sid=real"));
+        assertEquals(Map.of(), CookieFactory.parseCookieHeader("a=b;c=d"));
+    }
+
+    @Test
     void parseCookieHeaderKeepsAMalformedEscape() {
         var cookies = CookieFactory.parseCookieHeader("a=100%; b=%zz%2F; c=%2");
 
