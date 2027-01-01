@@ -592,6 +592,9 @@ return handler.routeNotMatched(
 return handler.routeNotMatched(input, output);
 ```
 
+Middleware that handles the command itself sets `ExitCode.SUCCESS` with `withExitCode()`, and
+replaces the message with `withMessages()`.
+
 #### A quiet output writes nothing when the exit code is the integer `0`
 
 This change affects an application that gives `withExitCode()` the integer `0` on a quiet

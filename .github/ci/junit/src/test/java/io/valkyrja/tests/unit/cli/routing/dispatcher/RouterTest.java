@@ -11,6 +11,7 @@ package io.valkyrja.tests.unit.cli.routing.dispatcher;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
@@ -18,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.cli.interaction.argument.Argument;
+import io.valkyrja.cli.interaction.data.CliInteractionConfig;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.enum_.OptionType;
 import io.valkyrja.cli.interaction.input.Input;
@@ -99,10 +101,14 @@ final class RouterTest {
     }
 
     private Router routerWithARealOutput() {
+        return routerWith(new OutputFactory());
+    }
+
+    private Router routerWith(OutputFactoryContract outputFactory) {
         return new Router(
                 container,
                 collection,
-                new OutputFactory(),
+                outputFactory,
                 throwableCaughtHandler,
                 routeMatchedHandler,
                 routeNotMatchedHandler,
@@ -127,6 +133,18 @@ final class RouterTest {
         assertEquals(
                 new Banner(new ErrorMessage(text.strip())).getFormattedText(),
                 output.getUnwrittenMessages().get(0).getFormattedText());
+    }
+
+    @Test
+    void theOutputOfAnUnknownCommandFollowsTheConfigOfTheFactory() {
+        when(routeNotMatchedHandler.routeNotMatched(any(), any()))
+                .thenAnswer(call -> call.getArgument(1));
+        var factory = new OutputFactory(new CliInteractionConfig(true, false, true));
+
+        var output = routerWith(factory).dispatch(new Input().withCommandName("missing"));
+
+        assertTrue(output.isSilent());
+        assertTrue(output.isQuiet());
     }
 
     @Test
