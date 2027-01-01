@@ -9,10 +9,16 @@
 package io.valkyrja.tests.unit.http.routing.constant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.routing.constant.Regex;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link Regex} constants holder. */
 final class RegexTest {
@@ -26,5 +32,93 @@ final class RegexTest {
     @Test
     void isInstantiableBySubclass() {
         assertNotNull(new Regex() {});
+    }
+
+    private static String uuidRegex(int version) {
+        return switch (version) {
+            case 1 -> Regex.UUID_V1;
+            case 3 -> Regex.UUID_V3;
+            case 4 -> Regex.UUID_V4;
+            case 5 -> Regex.UUID_V5;
+            case 6 -> Regex.UUID_V6;
+            case 7 -> Regex.UUID_V7;
+            case 8 -> Regex.UUID_V8;
+            default -> throw new IllegalArgumentException("No regex for version " + version);
+        };
+    }
+
+    private static String vlidRegex(int version) {
+        return switch (version) {
+            case 1 -> Regex.VLID_V1;
+            case 2 -> Regex.VLID_V2;
+            case 3 -> Regex.VLID_V3;
+            case 4 -> Regex.VLID_V4;
+            default -> throw new IllegalArgumentException("No regex for version " + version);
+        };
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 4, 5, 6, 7, 8})
+    void uuidMatchesEitherCase(int version) {
+        for (char variant : "89ab".toCharArray()) {
+            var uuid = "66a39476-b630-" + version + "b95-" + variant + "bfb-355f3d4843c5";
+
+            assertTrue(uuid.matches(Regex.UUID));
+            assertTrue(uuid.matches(uuidRegex(version)));
+            assertTrue(uuid.toUpperCase(Locale.ROOT).matches(Regex.UUID));
+            assertTrue(uuid.toUpperCase(Locale.ROOT).matches(uuidRegex(version)));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 3, 4, 5, 6, 7, 8})
+    void versionedUuidRejectsAnotherVersionOrVariant(int version) {
+        assertFalse("66a39476-b630-2b95-8bfb-355f3d4843c5".matches(uuidRegex(version)));
+        assertFalse(
+                ("66a39476-b630-" + version + "b95-0bfb-355f3d4843c5").matches(uuidRegex(version)));
+        assertFalse(
+                ("66a39476-b630-" + version + "b95-cbfb-355f3d4843c5").matches(uuidRegex(version)));
+    }
+
+    @Test
+    void ulidMatchesEitherCase() {
+        assertTrue("01KYGBV64MKWPK63CC1QH0VGF7".matches(Regex.ULID));
+        assertTrue("01kygbv64mkwpk63cc1qh0vgf7".matches(Regex.ULID));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "81KYGBV64MKWPK63CC1QH0VGF7",
+                "01KYGBV64MKWPK63CC1QH0VGFI",
+                "01KYGBV64MKWPK63CC1QH0VGFu",
+                "01KYGBV64MKWPK63CC1QH0VGF"
+            })
+    void ulidRejectsAnInvalidValue(String value) {
+        assertFalse(value.matches(Regex.ULID));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "1, 04YHJMN6F5XHM1497ZW97ZW97Z",
+        "2, 04YHJMN6F5XHM2497ZW97ZW97ZW97Z",
+        "3, 04YHJMN6F5XHM3497ZW97Z",
+        "4, 04YHJMN6F5XHM497ZW"
+    })
+    void vlidMatchesTheLengthOfItsVersion(int version, String value) {
+        for (var vlid : new String[] {value, value.toLowerCase(Locale.ROOT)}) {
+            assertTrue(vlid.matches(Regex.VLID));
+            assertTrue(vlid.matches(vlidRegex(version)));
+            assertFalse((vlid + "0").matches(Regex.VLID));
+            assertFalse((vlid + "0").matches(vlidRegex(version)));
+            assertFalse(vlid.matches(vlidRegex(version % 4 + 1)));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"84YHJMN6F5XHM497ZW", "04YHJMN6F5XHM597ZW", "04YHJMN6F5XHM497ZI"})
+    void vlidRejectsAnInvalidValue(String value) {
+        assertFalse(value.matches(Regex.VLID));
+        assertFalse(value.matches(Regex.VLID_V4));
     }
 }
