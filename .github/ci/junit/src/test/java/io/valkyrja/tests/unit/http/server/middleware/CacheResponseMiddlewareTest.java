@@ -136,7 +136,7 @@ final class CacheResponseMiddlewareTest {
             UriContract uri,
             RequestMethod method,
             HeaderCollection headers,
-            Map<String, Object> cookies) {
+            Map<String, List<String>> cookies) {
         return new ServerRequest(
                 uri,
                 method,
@@ -298,7 +298,7 @@ final class CacheResponseMiddlewareTest {
                                 uri(),
                                 RequestMethod.GET,
                                 new HeaderCollection(),
-                                Map.of("session", "visitor-one"))));
+                                Map.of("session", List.of("visitor-one")))));
     }
 
     @ParameterizedTest(name = "{0}")

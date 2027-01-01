@@ -9,10 +9,10 @@
 package io.valkyrja.tests.unit.http.message.param;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import io.valkyrja.http.message.param.ParsedBodyParamCollection;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -20,20 +20,14 @@ import org.junit.jupiter.api.Test;
 final class ParsedBodyParamCollectionTest {
 
     @Test
-    void getReturnsValueOrEmptyStringDefault() {
-        var collection = new ParsedBodyParamCollection(Map.of("page", "1"));
+    void keepsEveryValueAndItsTypeInACopy() {
+        var collection = new ParsedBodyParamCollection(Map.of("a", List.of("1", "2")));
+        var copy =
+                assertInstanceOf(
+                        ParsedBodyParamCollection.class,
+                        collection.withAdded(Map.of("b", List.of("3"))));
 
-        assertEquals("1", collection.get("page"));
-        assertEquals("", collection.get("missing"));
-    }
-
-    @Test
-    void withCopiesAndFromArrayBuilds() {
-        var collection = new ParsedBodyParamCollection(Map.of("page", "1"));
-
-        assertTrue(collection.with(Map.of("a", "b")).has("a"));
-        assertFalse(collection.with(Map.of("a", "b")).has("page"));
-        assertTrue(collection.withAdded(Map.of("c", "d")).has("page"));
-        assertTrue(ParsedBodyParamCollection.fromArray(Map.of("q", "x")).has("q"));
+        assertEquals(List.of("1", "2"), copy.getValues("a"));
+        assertEquals("3", copy.get("b"));
     }
 }

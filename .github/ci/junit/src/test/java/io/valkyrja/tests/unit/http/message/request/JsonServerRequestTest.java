@@ -152,7 +152,9 @@ final class JsonServerRequestTest {
     }
 
     private static JsonServerRequest build(
-            String contentType, String body, java.util.Map<String, Object> parsedBody) {
+            String contentType,
+            String body,
+            java.util.Map<String, java.util.List<String>> parsedBody) {
         var stream = new Stream();
         if (!body.isEmpty()) {
             stream.write(body);
@@ -208,7 +210,10 @@ final class JsonServerRequestTest {
     @Test
     void parsesJsonWhenParsedBodyAlreadyPresent() {
         var request =
-                build(ContentTypeValue.APPLICATION_JSON, "{\"name\":\"bob\"}", Map.of("x", "y"));
+                build(
+                        ContentTypeValue.APPLICATION_JSON,
+                        "{\"name\":\"bob\"}",
+                        Map.of("x", java.util.List.of("y")));
 
         assertEquals("bob", request.getParsedJson().getAll().get("name"));
     }

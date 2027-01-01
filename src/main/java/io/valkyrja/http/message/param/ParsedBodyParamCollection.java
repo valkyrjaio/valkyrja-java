@@ -8,24 +8,16 @@
 
 package io.valkyrja.http.message.param;
 
-import io.valkyrja.http.message.param.abstract_.ParamCollection;
+import io.valkyrja.http.message.param.abstract_.ListParamCollection;
 import io.valkyrja.http.message.param.contract.ParsedBodyParamCollectionContract;
+import java.util.List;
 import java.util.Map;
 
-public class ParsedBodyParamCollection extends ParamCollection
+public class ParsedBodyParamCollection extends ListParamCollection
         implements ParsedBodyParamCollectionContract {
 
-    public ParsedBodyParamCollection(Map<String, Object> params) {
+    public ParsedBodyParamCollection(Map<String, List<String>> params) {
         super(params);
-    }
-
-    public static ParsedBodyParamCollection fromArray(Map<String, Object> data) {
-        return (ParsedBodyParamCollection) fromArrayInternal(data, ParsedBodyParamCollection::new);
-    }
-
-    @Override
-    public Object get(String key) {
-        return params.getOrDefault(key, "");
     }
 
     @Override

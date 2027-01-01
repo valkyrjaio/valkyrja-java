@@ -9,6 +9,7 @@
 package io.valkyrja.http.struct.request.abstract_;
 
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public abstract class QueryRequestStruct extends RequestStruct {
@@ -16,12 +17,17 @@ public abstract class QueryRequestStruct extends RequestStruct {
     @Override
     protected Map<String, Object> getOnlyParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return request.getQueryParams().getOnly(values);
+        Map<String, Object> params = new LinkedHashMap<>();
+        request.getQueryParams()
+                .getOnly(values)
+                .forEach((name, list) -> params.put(name, list.get(0)));
+
+        return params;
     }
 
     @Override
     protected Map<String, Object> getExceptParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return request.getQueryParams().getAllExcept(values);
+        return new LinkedHashMap<>(request.getQueryParams().getAllExcept(values));
     }
 }

@@ -8,8 +8,4 @@
 
 package io.valkyrja.http.message.param.contract;
 
-public interface CookieParamCollectionContract extends ParamCollectionContract {
-
-    @Override
-    String get(String key);
-}
+public interface CookieParamCollectionContract extends ListParamCollectionContract {}

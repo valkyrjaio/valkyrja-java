@@ -30,6 +30,7 @@ import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVe
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.factory.MarshalUriFactory;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -115,10 +116,10 @@ public abstract class RequestFactory {
         ProtocolVersion protocol = getProtocolVersionFromServer(server);
         HeaderCollectionContract headerCollection = HeaderCollection.fromArray(headers);
         ServerParamCollection serverParams = new ServerParamCollection(toStringObjectMap(server));
-        CookieParamCollection cookieParams = new CookieParamCollection(toStringObjectMap(cookies));
-        QueryParamCollection queryParams = new QueryParamCollection(query);
+        CookieParamCollection cookieParams = new CookieParamCollection(toLists(cookies));
+        QueryParamCollection queryParams = new QueryParamCollection(toLists(query));
         ParsedBodyParamCollection parsedBodyParams =
-                new ParsedBodyParamCollection(parsedBody.parsedBody());
+                new ParsedBodyParamCollection(toLists(parsedBody.parsedBody()));
         UploadedFileCollection files = new UploadedFileCollection(parsedBody.files());
 
         if (json) {
@@ -179,6 +180,13 @@ public abstract class RequestFactory {
         for (Map.Entry<String, String> entry : source.entrySet()) {
             result.put(entry.getKey(), entry.getValue());
         }
+        return result;
+    }
+
+    private static Map<String, List<String>> toLists(Map<String, ?> source) {
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        source.forEach((name, value) -> result.put(name, List.of(String.valueOf(value))));
+
         return result;
     }
 }

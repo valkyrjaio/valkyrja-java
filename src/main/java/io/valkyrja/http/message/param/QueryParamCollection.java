@@ -8,23 +8,16 @@
 
 package io.valkyrja.http.message.param;
 
-import io.valkyrja.http.message.param.abstract_.ParamCollection;
+import io.valkyrja.http.message.param.abstract_.ListParamCollection;
 import io.valkyrja.http.message.param.contract.QueryParamCollectionContract;
+import java.util.List;
 import java.util.Map;
 
-public class QueryParamCollection extends ParamCollection implements QueryParamCollectionContract {
+public class QueryParamCollection extends ListParamCollection
+        implements QueryParamCollectionContract {
 
-    public QueryParamCollection(Map<String, Object> params) {
+    public QueryParamCollection(Map<String, List<String>> params) {
         super(params);
-    }
-
-    public static QueryParamCollection fromArray(Map<String, Object> data) {
-        return (QueryParamCollection) fromArrayInternal(data, QueryParamCollection::new);
-    }
-
-    @Override
-    public Object get(String key) {
-        return params.getOrDefault(key, "");
     }
 
     @Override

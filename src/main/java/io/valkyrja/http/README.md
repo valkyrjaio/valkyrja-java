@@ -442,6 +442,25 @@ six live in the `param` package, and the uploaded file collection lives in the
 `file` package. The `param` package also holds `ParsedJsonParamCollection`,
 which `JsonServerRequestContract.getParsedJson` returns.
 
+The query, the parsed body, and the cookies map each name to the list of its
+values, because a name can repeat. A name is a literal string, so `filter[tag]`
+is one name:
+
+```java
+QueryParamCollectionContract query =
+        new QueryParamCollection(
+                Map.of("id", List.of("42", "43"), "filter[tag]", List.of("a")));
+
+query.get("id"); // "42"
+query.getValues("id"); // ["42", "43"]
+query.get("filter[tag]"); // "a"
+query.withAdded(Map.of("id", List.of("44"))).getValues("id"); // ["42", "43", "44"]
+```
+
+`get()` returns `null` for a missing name, and `getValues()` returns an empty
+list. A struct of the query or of the parsed body reads the first value of each
+field.
+
 `JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the
 positions of its elements, so the first name is `"0"`.

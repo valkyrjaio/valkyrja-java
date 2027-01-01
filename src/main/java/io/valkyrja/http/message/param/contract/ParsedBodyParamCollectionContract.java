@@ -8,8 +8,4 @@
 
 package io.valkyrja.http.message.param.contract;
 
-public interface ParsedBodyParamCollectionContract extends ParamCollectionContract {
-
-    @Override
-    Object get(String key);
-}
+public interface ParsedBodyParamCollectionContract extends ListParamCollectionContract {}

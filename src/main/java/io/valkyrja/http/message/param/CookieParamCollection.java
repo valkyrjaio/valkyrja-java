@@ -8,25 +8,16 @@
 
 package io.valkyrja.http.message.param;
 
-import io.valkyrja.http.message.param.abstract_.ParamCollection;
+import io.valkyrja.http.message.param.abstract_.ListParamCollection;
 import io.valkyrja.http.message.param.contract.CookieParamCollectionContract;
+import java.util.List;
 import java.util.Map;
 
-public class CookieParamCollection extends ParamCollection
+public class CookieParamCollection extends ListParamCollection
         implements CookieParamCollectionContract {
 
-    public CookieParamCollection(Map<String, Object> params) {
+    public CookieParamCollection(Map<String, List<String>> params) {
         super(params);
-    }
-
-    public static CookieParamCollection fromArray(Map<String, Object> data) {
-        return (CookieParamCollection) fromArrayInternal(data, CookieParamCollection::new);
-    }
-
-    @Override
-    public String get(String key) {
-        Object value = params.getOrDefault(key, "");
-        return value instanceof String ? (String) value : (value != null ? value.toString() : "");
     }
 
     @Override
