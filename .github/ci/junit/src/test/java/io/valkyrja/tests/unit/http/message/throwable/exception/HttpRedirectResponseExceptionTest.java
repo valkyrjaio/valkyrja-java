@@ -74,6 +74,9 @@ final class HttpRedirectResponseExceptionTest {
     void rejectsAStatusCodeThatIsNoRedirect() {
         assertThrows(
                 HttpRequestInvalidRedirectStatusCodeException.class,
-                () -> new HttpRedirectResponseException(new Uri("/"), StatusCode.OK, null, null));
+                () -> {
+                    throw new HttpRedirectResponseException(
+                            new Uri("/"), StatusCode.OK, null, null);
+                });
     }
 }
