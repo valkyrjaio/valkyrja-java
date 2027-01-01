@@ -51,4 +51,13 @@ final class HandlerTest {
         // Index advanced past the only entry.
         assertNull(handler.advance());
     }
+
+    @Test
+    void startsWithTheMiddlewareOfTheConstructor() {
+        var container = new Container();
+        var noop = new Noop();
+        container.setSingleton(Noop.class, noop);
+
+        assertSame(noop, new TestHandler(container, Noop.class).advance());
+    }
 }

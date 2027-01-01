@@ -128,4 +128,18 @@ final class QuestionWriterTest {
 
         assertNotNull(writer.write(new Output().withIsSilent(true), question()));
     }
+
+    @Test
+    void writeShowsEachAllowedResponse() {
+        var stdout = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(stdout, true, StandardCharsets.UTF_8));
+        var answer = new Answer("yes").withAllowedResponses("yes", "no");
+
+        var ignored =
+                writer.write(
+                        new Output().withIsInteractive(false),
+                        new Question("Continue?", CALLABLE, answer));
+
+        assertTrue(stdout.toString(StandardCharsets.UTF_8).contains("(`yes` or `no`)"));
+    }
 }

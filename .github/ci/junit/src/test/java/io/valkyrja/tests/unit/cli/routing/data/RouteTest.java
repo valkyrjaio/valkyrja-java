@@ -201,4 +201,17 @@ final class RouteTest {
         assertEquals("", empty.getArgumentValue("namespace"));
         assertEquals("db:", provided.getArgumentValue("namespace"));
     }
+
+    @Test
+    void hasReportsOnlyADeclaredParameter() {
+        var bare = route();
+        var declared =
+                bare.withArguments(new ArgumentParameter("src", "Source"))
+                        .withOptions(new OptionParameter("verbose", "Verbose"));
+
+        assertFalse(bare.hasArguments());
+        assertFalse(bare.hasOptions());
+        assertFalse(declared.hasArgument("missing"));
+        assertFalse(declared.hasOption("missing"));
+    }
 }

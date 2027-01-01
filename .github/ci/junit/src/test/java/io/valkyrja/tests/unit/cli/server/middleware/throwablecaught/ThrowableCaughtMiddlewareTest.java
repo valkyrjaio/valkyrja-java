@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.cli.server.middleware.throwablecaught;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -47,8 +48,9 @@ final class ThrowableCaughtMiddlewareTest {
         var throwable = new IllegalStateException("boom");
         var output = new Output();
 
-        middleware.throwableCaught(new Input(), output, throwable, handler);
+        var result = middleware.throwableCaught(new Input(), output, throwable, handler);
 
+        assertSame(output, result);
         verify(logger).log(eq(Level.SEVERE), any(String.class), eq(throwable));
         verify(handler).throwableCaught(any(), eq(output), eq(throwable));
     }
@@ -73,5 +75,18 @@ final class ThrowableCaughtMiddlewareTest {
         OutputContract result = middleware.throwableCaught(new Input(), null, throwable, handler);
 
         assertEquals(ExitCode.ERROR, result.getExitCode());
+    }
+
+    @Test
+    void outputMiddlewareRendersTheStackTrace() {
+        var throwable = new IllegalStateException("kaboom");
+
+        OutputContract result =
+                new OutputThrowableCaughtMiddleware()
+                        .throwableCaught(new Input(), new Output(), throwable, handler);
+
+        assertTrue(
+                result.getMessages().stream()
+                        .anyMatch(m -> m.getText().contains("at " + getClass().getName())));
     }
 }

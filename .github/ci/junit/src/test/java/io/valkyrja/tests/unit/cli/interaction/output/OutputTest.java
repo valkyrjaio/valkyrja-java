@@ -20,6 +20,7 @@ import io.valkyrja.cli.interaction.writer.QuestionWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
@@ -136,5 +137,13 @@ final class OutputTest {
         var output = new Output(true, true, false, ExitCode.ERROR);
 
         assertEquals("hi", captureStdout(() -> output.writeMessage(new Message("hi"))));
+    }
+
+    @Test
+    void withWritersReplacesTheWriters() {
+        var writer = new QuestionWriter();
+        var output = new Output().withWriters(new QuestionWriter()).withWriters(writer);
+
+        assertEquals(List.of(writer), output.getWriters());
     }
 }

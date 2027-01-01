@@ -71,4 +71,17 @@ final class InputTest {
     void hasOptionFalseWhenAbsent() {
         assertFalse(new Input().hasOption("x"));
     }
+
+    @Test
+    void withoutOptionRemovesOnlyTheOptionsWithTheName() {
+        var quiet = new Option("quiet", OptionType.LONG);
+        var input =
+                new Input()
+                        .withOptions(
+                                new Option("verbose", OptionType.LONG),
+                                new Option("verbose", OptionType.LONG),
+                                quiet);
+
+        assertEquals(List.of(quiet), input.withoutOption("verbose").getOptions());
+    }
 }

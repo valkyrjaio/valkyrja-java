@@ -210,6 +210,69 @@ final class HelpCommandTest {
         assertTrue(tooLong.contains("\n  " + first + "\n  " + second + "b\n"), tooLong);
     }
 
+    @Test
+    void runDescribesEachArgumentAndOption() {
+        collection.add(
+                new Route("deploy", "Deploy", (c, r) -> new EmptyOutput())
+                        .withArguments(
+                                new ArgumentParameter("target", "Target host"),
+                                new ArgumentParameter("files", "Files to deploy")
+                                        .withValueMode(ArgumentValueMode.ARRAY))
+                        .withOptions(
+                                new OptionParameter("tag", "Tags to deploy")
+                                        .withShortNames("t")
+                                        .withValueDisplayName("TAG")
+                                        .withValueMode(OptionValueMode.ARRAY)
+                                        .withMode(OptionMode.REQUIRED)
+                                        .withValidValues("low", "high")
+                                        .withDefaultValue("low"),
+                                new OptionParameter("env", "Environment")
+                                        .withValueDisplayName("ENV"),
+                                new OptionParameter("force", "Force the action")));
+
+        var text = helpTextFor("deploy");
+
+        assertTrue(text.contains("deploy [options] [global options] [target] [files...]\n"), text);
+        assertTrue(
+                text.contains(
+                        """
+                        Arguments:
+                          target
+                            Target host
+
+                          files
+                            Files to deploy
+
+                        Options:
+                          --tag, -t ...=TAG
+                            Tags to deploy
+
+                            Valid values:
+                              - `low` (default)
+                              - `high`
+
+                          --env [=ENV]
+                            Environment
+
+                          --force
+                            Force the action
+
+                        Global Options:
+                        """),
+                text);
+    }
+
+    @Test
+    void runLeavesOutTheSectionsOfACommandWithNoArgumentsAndNoOptions() {
+        collection.add(new Route("ping", "Ping the server", (c, r) -> new EmptyOutput()));
+
+        var text = helpTextFor("ping");
+
+        assertTrue(text.contains("ping [global options]\n"), text);
+        assertFalse(text.contains("Arguments:"), text);
+        assertFalse(text.contains("\nOptions:"), text);
+    }
+
     private String helpTextFor(String commandName) {
         return command(routeAskingFor(commandName)).run().getMessages().stream()
                 .map(MessageContract::getText)
