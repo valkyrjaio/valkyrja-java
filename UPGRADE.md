@@ -547,6 +547,9 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
    `parseCookieHeader()` of `CookieFactory`, and from `parsedBody()` of `ParsedRequestBody`. Give
    `addPart()` of `RequestBodyFactory` a map of lists.
 
+8. Separate two cookies with `; ` where your code writes a `Cookie` header. `a=1;b=2` gave the
+   cookie `b` in version 26, and now it gives none. A browser always writes the space.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
