@@ -20,9 +20,11 @@ import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -374,6 +376,23 @@ public abstract class WorkerHttp extends App {
         }
 
         return List.of(header.getHeaderLine());
+    }
+
+    /**
+     * Get the whole body of a response, as the bytes to send.
+     *
+     * @param response the framework response
+     * @return the bytes of the body
+     */
+    public static byte[] getBodyBytes(ResponseContract response) {
+        StreamContract body = response.getBody();
+
+        // A middleware can leave the stream at its end
+        if (body.isSeekable()) {
+            body.rewind();
+        }
+
+        return body.getContents().getBytes(StandardCharsets.UTF_8);
     }
 
     /**

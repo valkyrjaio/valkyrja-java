@@ -66,6 +66,9 @@ public final class WorkerHttpProbeFixture {
                         .withCookie(new Cookie("a", "1"))
                         .withCookie(new Cookie("b", "2"));
 
+        // A middleware can read the body, and the adapter must still send all of it
+        response.getBody().getContents();
+
         RequestHandlerContract handler = mock(RequestHandlerContract.class);
         when(handler.handle(any()))
                 .thenAnswer(

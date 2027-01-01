@@ -129,7 +129,7 @@ public class JettyHttp extends WorkerHttp {
 
         sendHeaders(response, jettyResponse.getHeaders()::add);
 
-        byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
+        byte[] body = getBodyBytes(response);
 
         jettyResponse.write(true, ByteBuffer.wrap(body), callback);
     }

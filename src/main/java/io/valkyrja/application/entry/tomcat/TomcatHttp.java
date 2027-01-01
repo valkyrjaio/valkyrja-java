@@ -126,7 +126,7 @@ public class TomcatHttp extends WorkerHttp {
 
         sendHeaders(response, servletResponse::addHeader);
 
-        byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
+        byte[] body = getBodyBytes(response);
 
         try {
             servletResponse.getOutputStream().write(body);
