@@ -83,7 +83,7 @@ every application.
 | `environment`   | The name of the environment                                  |
 | `debugMode`     | Whether the application runs in debug mode                   |
 | `timezone`      | The default time zone, which the kernel sets at construction |
-| `key`           | The application key                                          |
+| `key`           | The application key, which has no default                    |
 | `dataPath`      | The directory of the generated data classes                  |
 | `dataNamespace` | The package of the generated data classes                    |
 | `providers`     | The component providers of the application                   |
@@ -100,6 +100,10 @@ the seven gRPC middleware stages.
 Each contract has a record that implements it: `Config`, `HttpConfig`,
 `CliConfig`, and `GrpcConfig`. The no-argument constructor of each record holds
 the defaults.
+
+Warning: `key` has no default, and the no-argument constructor sets an empty string. A
+default key is a published key, because every installation of the framework carries the
+same one. Set `key` to a secret of your own where the application uses it.
 
 | Config       | Port    | Component provider                        |
 | :----------- | :------ | :---------------------------------------- |

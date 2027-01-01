@@ -10,6 +10,53 @@ newest version comes first.
 Upgrade the application to the latest version 26 release first. This guide starts
 from that release.
 
+### Application
+
+#### The application key has no default
+
+This change affects an application that reads `key()` of `Config`, `HttpConfig`, `CliConfig`
+or `GrpcConfig`, and that builds the config with the no-argument constructor. `key()` is now
+an empty string. In version 26 it is `secret_app_key`.
+
+The default was a published key, because every installation of the framework carried the
+same one. No component of the framework reads the key.
+
+An application from the version 26 starter app passes `some_secret_app_key` itself, which is a
+published key too. Replace it.
+
+1. Build the config with the constructor that takes each value, and pass a secret of your
+   own as `key`. Read it from the secret store of the deployment:
+
+   ```java
+   // Before
+   new Config();
+
+   // After
+   String key = System.getenv("APP_KEY");
+
+   if (key == null || key.isEmpty()) {
+       throw new IllegalStateException("APP_KEY is not set.");
+   }
+
+   new Config(
+           "App",
+           System.getProperty("user.dir"),
+           "1.0.0",
+           "production",
+           false,
+           "UTC",
+           key,
+           "app/provider/data",
+           "app.provider.data",
+           List.of(new ApplicationComponentProvider()),
+           List.of());
+   ```
+
+2. Encrypt or sign again each value that you protected with the published key.
+
+Warning: the framework does not check the key. Code that encrypts or signs with an empty key
+can run without an error, so make your application fail when the key is empty.
+
 ### Http
 
 #### The UUID and VLID route patterns reject a value that no version generates

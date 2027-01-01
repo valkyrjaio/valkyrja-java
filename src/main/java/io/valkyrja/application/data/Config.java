@@ -43,7 +43,7 @@ public record Config(
                 "production",
                 false,
                 "UTC",
-                "secret_app_key",
+                "",
                 "app/provider/data",
                 "app.provider.data",
                 List.of(new ApplicationComponentProvider()),

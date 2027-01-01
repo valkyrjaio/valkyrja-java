@@ -63,7 +63,7 @@ public record CliConfig(
                 "production",
                 false,
                 "UTC",
-                "secret_app_key",
+                "",
                 "app/cli/provider/data",
                 "app.cli.provider.data",
                 "valkyrja",

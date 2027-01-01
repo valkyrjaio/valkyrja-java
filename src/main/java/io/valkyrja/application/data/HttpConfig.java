@@ -65,7 +65,7 @@ public record HttpConfig(
                 "production",
                 false,
                 "UTC",
-                "secret_app_key",
+                "",
                 "app/http/provider/data",
                 "app.http.provider.data",
                 8080,
