@@ -654,8 +654,8 @@ status code 413.
    ServerRequestContract request = ExchangeHttp.getRequest(exchange, config.requestBodyLimit());
    ```
 
-3. In an entry of your own, keep no more than the limit. Throw
-   `HttpRequestBodyTooLargeException` for a larger body, and `HttpRequestIncompleteBodyException`
+3. In an entry of your own, keep no more than the limit. Read and discard the rest of a larger
+   body, then throw `HttpRequestBodyTooLargeException`. Throw `HttpRequestIncompleteBodyException`
    where the client breaks off. `handle()` answers 413 to the first and throws the second on, so
    catch it and close the connection.
 
