@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -182,5 +183,59 @@ final class ServiceHandlerTest {
         when(sendingResponseHandler.sendingResponse(call, routed)).thenReturn(sent);
 
         assertSame(sent, handler(false).run(call));
+    }
+
+    @Test
+    void theLaterStagesGetTheCallThatWasDispatched() {
+        ServiceCallContract call = call(new CancellationToken());
+        ServiceCallContract replaced = call(new CancellationToken());
+        when(callReceivedHandler.callReceived(any()))
+                .thenReturn(new CallReceivedResult(replaced, null));
+        when(router.dispatch(any())).thenReturn(ServiceResponse.ok());
+        when(sendingResponseHandler.sendingResponse(any(), any()))
+                .thenAnswer(inv -> inv.getArgument(1));
+
+        ServiceHandler handler = handler(false);
+        handler.terminate(call, handler.run(call));
+
+        verify(sendingResponseHandler).sendingResponse(same(replaced), any());
+        verify(responseSentHandler).responseSent(same(replaced), any());
+    }
+
+    @Test
+    void theThrowableCaughtStageGetsTheCallThatWasDispatched() {
+        ServiceCallContract call = call(new CancellationToken());
+        ServiceCallContract replaced = call(new CancellationToken());
+        when(callReceivedHandler.callReceived(any()))
+                .thenReturn(new CallReceivedResult(replaced, null));
+        when(router.dispatch(any())).thenThrow(new IllegalStateException("boom"));
+        when(throwableCaughtHandler.throwableCaught(any(), any(), any()))
+                .thenAnswer(inv -> inv.getArgument(1));
+        when(sendingResponseHandler.sendingResponse(any(), any()))
+                .thenAnswer(inv -> inv.getArgument(1));
+
+        ServiceHandler handler = handler(false);
+        handler.terminate(call, handler.run(call));
+
+        verify(throwableCaughtHandler).throwableCaught(same(replaced), any(), any());
+        verify(sendingResponseHandler).sendingResponse(same(replaced), any());
+        verify(responseSentHandler).responseSent(same(replaced), any());
+    }
+
+    @Test
+    void theLaterStagesGetTheCallThatArrivedWhenNothingWasDispatched() {
+        ServiceCallContract call = call(new CancellationToken());
+        when(callReceivedHandler.callReceived(any()))
+                .thenReturn(
+                        new CallReceivedResult(
+                                call(new CancellationToken()), ServiceResponse.ok()));
+        when(sendingResponseHandler.sendingResponse(any(), any()))
+                .thenAnswer(inv -> inv.getArgument(1));
+
+        ServiceHandler handler = handler(false);
+        handler.terminate(call, handler.run(call));
+
+        verify(sendingResponseHandler).sendingResponse(same(call), any());
+        verify(responseSentHandler).responseSent(same(call), any());
     }
 }

@@ -324,6 +324,10 @@ The component holds these stages. `io.valkyrja.grpc.routing.middleware` holds
 response. `RouteMatched` returns a `RouteMatchedResult`, which holds a route and
 a nullable response. A result that holds a response stops the dispatch.
 
+A `CallReceived` middleware can return another call for the router. Every later
+stage then receives that call. When the middleware returns a response, the later
+stages receive the call that arrived.
+
 `GrpcConfigContract` holds one list for each stage, and a `@Middleware`
 annotation adds a middleware to one route.
 

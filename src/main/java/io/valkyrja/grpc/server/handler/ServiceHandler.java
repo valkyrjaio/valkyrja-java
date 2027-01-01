@@ -70,7 +70,9 @@ public class ServiceHandler implements ServiceHandlerContract {
             response = dispatchRouter(call);
         } catch (Throwable throwable) {
             response = getResponseFromThrowable(throwable);
-            response = throwableCaughtHandler.throwableCaught(call, response, throwable);
+            response =
+                    throwableCaughtHandler.throwableCaught(
+                            getDispatchedCall(call), response, throwable);
         }
 
         container.setSingleton(ServiceResponseContract.class, response);
@@ -81,19 +83,34 @@ public class ServiceHandler implements ServiceHandlerContract {
     @Override
     public ServiceResponseContract send(
             ServiceCallContract call, ServiceResponseContract response) {
-        ServiceResponseContract sent = sendingResponseHandler.sendingResponse(call, response);
+        ServiceResponseContract sent =
+                sendingResponseHandler.sendingResponse(getDispatchedCall(call), response);
         container.setSingleton(ServiceResponseContract.class, sent);
         return sent;
     }
 
     @Override
     public void terminate(ServiceCallContract call, ServiceResponseContract response) {
-        responseSentHandler.responseSent(call, response);
+        responseSentHandler.responseSent(getDispatchedCall(call), response);
     }
 
     @Override
     public ServiceResponseContract run(ServiceCallContract call) {
         return send(call, handle(call));
+    }
+
+    /**
+     * Get the call that was dispatched.
+     *
+     * @param call the call that arrived
+     * @return the dispatched call
+     */
+    protected ServiceCallContract getDispatchedCall(ServiceCallContract call) {
+        // CallReceived middleware can replace the call, and the container holds the one the
+        // router got.
+        return container.isSingleton(ServiceCallContract.class)
+                ? container.getSingleton(ServiceCallContract.class)
+                : call;
     }
 
     protected ServiceResponseContract dispatchRouter(ServiceCallContract call) {
