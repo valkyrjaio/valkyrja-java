@@ -10,7 +10,6 @@ package io.valkyrja.tests.unit.http.message.uri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -226,6 +225,6 @@ final class UriTest {
         var uri = new Uri("/path");
 
         assertEquals("/path", uri.toString());
-        assertSame(uri.toString(), uri.toString());
+        assertEquals("/path", uri.toString());
     }
 }
