@@ -53,6 +53,11 @@ the `ThrowableCaught` stage with that response.
   code of the exception.
 - Every other throwable returns a 500 response.
 
+A middleware of this stage can itself throw. The `RequestHandler` then sends the
+error response that it built before the stage ran. It does not report the second
+throwable, so catch and report a failure inside the middleware when you need a
+record of it.
+
 ## The router
 
 `io.valkyrja.http.routing.dispatcher.Router` matches the request, and it
@@ -61,8 +66,11 @@ dispatches the route.
 1. The router decodes the path of the request URI, and it asks the matcher for a
    route.
 2. A path that matches no route of that request method, and that matches a route
-   of `RequestMethod.ANY`, returns a 405 response. A path that matches nothing
-   returns a 404 response. Each one runs the `RouteNotMatched` stage.
+   of `RequestMethod.ANY`, returns a 405 response. The 405 response carries an
+   `Allow` header that lists each request method the path matches. A path that
+   matches nothing returns a 404 response. Each one runs the `RouteNotMatched`
+   stage. The router adds no header to a response that a middleware returns, so
+   set the `Allow` header on a response that replaces a 405.
 3. The router appends the middleware of the route to five stage handlers, and it
    binds the route as `RouteContract`.
 4. The router runs the `RouteMatched` stage. A middleware that returns a

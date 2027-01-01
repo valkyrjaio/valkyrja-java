@@ -256,7 +256,7 @@ final class MatcherTest {
                         "78cbd961-d07b-4ef9-89a7-b4ec9d1a70f0",
                         "11111111-1111-1111-1111-111111111111"),
                 Arguments.of(Regex.ULID, "01KYGBV64MKWPK63CC1QH0VGF7", "notaulid"),
-                Arguments.of(Regex.VLID, "01KYGBV64MKWPK63CC1QH0VGF7", "notavlid"));
+                Arguments.of(Regex.VLID_V4, "04YHJMN6F5XHM497ZW", "notavlid"));
     }
 
     @ParameterizedTest(name = "matches {1}")

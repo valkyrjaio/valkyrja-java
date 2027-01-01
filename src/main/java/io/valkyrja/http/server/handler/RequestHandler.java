@@ -78,7 +78,13 @@ public class RequestHandler implements RequestHandlerContract {
             response = dispatchRouter(request);
         } catch (Throwable throwable) {
             response = getResponseFromThrowable(throwable);
-            response = throwableCaughtHandler.throwableCaught(request, response, throwable);
+
+            try {
+                // A middleware runs here, so the stage belongs under a guard of its own.
+                response = throwableCaughtHandler.throwableCaught(request, response, throwable);
+            } catch (Throwable ignored) {
+                // The error response stands, because the assignment above never ran.
+            }
         }
 
         container.setSingleton(ResponseContract.class, response);
