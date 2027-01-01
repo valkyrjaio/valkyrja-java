@@ -136,7 +136,7 @@ tasks.register<GradleBuild>("junit") {
     tasks = listOf("test", "jacocoTestCoverageVerification")
 }
 
-listOf("spotless", "archunit", "errorprone", "spotbugs", "junit").forEach { ci ->
+listOf("spotless", "archunit", "errorprone", "spotbugs", "junit", "pitest").forEach { ci ->
     tasks.register<GradleBuild>("${ci}OutdatedCheck") {
         group = "CI"
         description = "Check $ci dependencies for available updates"
@@ -148,7 +148,7 @@ listOf("spotless", "archunit", "errorprone", "spotbugs", "junit").forEach { ci -
 tasks.register("outdatedCheck") {
     group = "CI"
     description = "Check all CI dependencies for available updates"
-    dependsOn("spotlessOutdatedCheck", "archunitOutdatedCheck", "errorproneOutdatedCheck", "spotbugsOutdatedCheck", "junitOutdatedCheck")
+    dependsOn("spotlessOutdatedCheck", "archunitOutdatedCheck", "errorproneOutdatedCheck", "spotbugsOutdatedCheck", "junitOutdatedCheck", "pitestOutdatedCheck")
 }
 
 tasks.register("ci") {

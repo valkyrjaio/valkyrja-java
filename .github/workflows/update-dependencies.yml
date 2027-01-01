@@ -19,5 +19,6 @@ jobs:
           {"name": "ArchUnit",    "directory": ".github/ci/archunit"},
           {"name": "ErrorProne",  "directory": ".github/ci/errorprone"},
           {"name": "SpotBugs",   "directory": ".github/ci/spotbugs"},
-          {"name": "JUnit",      "directory": ".github/ci/junit"}
+          {"name": "JUnit",      "directory": ".github/ci/junit"},
+          {"name": "PIT",        "directory": ".github/ci/pitest"}
         ]
