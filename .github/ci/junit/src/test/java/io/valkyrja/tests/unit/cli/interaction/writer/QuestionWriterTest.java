@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.cli.interaction.writer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +27,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -86,11 +89,30 @@ final class QuestionWriterTest {
     @Test
     void writeInteractiveWithInvalidResponseRetries() {
         muteStdout();
-        // First read is an invalid response, forcing a retry; the retry reads from the now-closed
-        // stream and falls back to the (valid) default answer, terminating the recursion.
+        // First read is an invalid response, forcing a retry; the retry reads the end of the stream
+        // and falls back to the (valid) default answer, terminating the recursion.
         System.setIn(new ByteArrayInputStream("nope\n".getBytes(StandardCharsets.UTF_8)));
 
         assertNotNull(writer.write(new Output(), question()));
+    }
+
+    @Test
+    void writeAsksAgainAfterAnInvalidResponse() {
+        muteStdout();
+        System.setIn(new ByteArrayInputStream("nope\nno\n".getBytes(StandardCharsets.UTF_8)));
+        var responses = new ArrayList<String>();
+        var question =
+                new Question(
+                        "Continue?",
+                        (output, answer) -> {
+                            responses.add(answer.getUserResponse());
+                            return output;
+                        },
+                        new Answer("yes").withAllowedResponses("yes", "no"));
+
+        var ignored = writer.write(new Output(), question);
+
+        assertEquals(List.of("no"), responses);
     }
 
     @Test

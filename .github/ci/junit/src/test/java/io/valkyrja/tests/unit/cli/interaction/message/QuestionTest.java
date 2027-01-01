@@ -16,6 +16,7 @@ import io.valkyrja.cli.interaction.message.Answer;
 import io.valkyrja.cli.interaction.message.Question;
 import io.valkyrja.cli.interaction.message.contract.AnswerContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,6 +64,20 @@ final class QuestionTest {
 
         assertEquals("maybe", answered.getUserResponse());
         assertEquals(true, answered.hasBeenAnswered());
+    }
+
+    @Test
+    void eachQuestionReadsTheNextLineOfTheStandardInput() {
+        // A buffered stream fails each read after a close, as the real standard input does.
+        System.setIn(
+                new BufferedInputStream(
+                        new ByteArrayInputStream(
+                                "first\r\n\nthïrd".getBytes(StandardCharsets.UTF_8))));
+
+        assertEquals("first", question().ask().getUserResponse());
+        assertEquals("yes", question().ask().getUserResponse());
+        assertEquals("thïrd", question().ask().getUserResponse());
+        assertEquals("yes", question().ask().getUserResponse());
     }
 
     @Test
