@@ -14,11 +14,15 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
+import io.valkyrja.http.message.header.collection.HeaderCollection;
+import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -33,6 +37,14 @@ public final class WorkerHttpProbeFixture {
     /** The distinctive body the stubbed handler responds with. */
     public static final String BODY = "Hello from the Valkyrja worker!";
 
+    /** The cookies the stubbed handler responds with, as the value of each line. */
+    public static final List<String> COOKIES =
+            List.of(new Cookie("a", "1").toString(), new Cookie("b", "2").toString());
+
+    /** The line of the other header the stubbed handler responds with. */
+    public static final String HEADER =
+            "X-Test: " + new Header("X-Test", "v", "w").getHeaderLine();
+
     private final AtomicReference<ServerRequestContract> captured = new AtomicReference<>();
 
     private WorkerHttpProbeFixture() {}
@@ -46,7 +58,13 @@ public final class WorkerHttpProbeFixture {
     public static WorkerHttpProbeFixture bind(ApplicationContract app) {
         WorkerHttpProbeFixture probe = new WorkerHttpProbeFixture();
 
-        ResponseContract response = Response.create(BODY, StatusCode.IM_A_TEAPOT, null);
+        ResponseContract response =
+                Response.create(
+                                BODY,
+                                StatusCode.IM_A_TEAPOT,
+                                new HeaderCollection(new Header("X-Test", "v", "w")))
+                        .withCookie(new Cookie("a", "1"))
+                        .withCookie(new Cookie("b", "2"));
 
         RequestHandlerContract handler = mock(RequestHandlerContract.class);
         when(handler.handle(any()))

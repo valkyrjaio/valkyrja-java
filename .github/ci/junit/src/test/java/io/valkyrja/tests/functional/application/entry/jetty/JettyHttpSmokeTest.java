@@ -20,6 +20,7 @@ import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.application.entry.HttpSmokeClientFixture;
 import io.valkyrja.tests.fixtures.application.entry.WorkerHttpProbeFixture;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -53,6 +54,12 @@ final class JettyHttpSmokeTest {
             assertTrue(response.startsWith("HTTP/"), response);
             assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
             assertTrue(response.contains(WorkerHttpProbeFixture.BODY), response);
+            assertTrue(
+                    response.toLowerCase(Locale.ROOT)
+                            .contains(WorkerHttpProbeFixture.HEADER.toLowerCase(Locale.ROOT)),
+                    response);
+            assertEquals(
+                    WorkerHttpProbeFixture.COOKIES, HttpSmokeClientFixture.cookies(response));
 
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");

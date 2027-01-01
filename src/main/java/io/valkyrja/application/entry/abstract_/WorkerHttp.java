@@ -15,6 +15,7 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.Response;
@@ -25,6 +26,7 @@ import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentExcepti
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
@@ -329,6 +331,28 @@ public abstract class WorkerHttp extends App {
         }
 
         return server;
+    }
+
+    /**
+     * Give each header line of a response to a consumer.
+     *
+     * @param response the framework response
+     * @param consumer receives the name and the value of each line
+     */
+    public static void forEachHeaderLine(
+            ResponseContract response, BiConsumer<String, String> consumer) {
+        for (HeaderContract header : response.getHeaders().getAll().values()) {
+            // A browser does not split a Set-Cookie line, so each cookie needs its own
+            if (header.getNormalizedName().equals("set-cookie")) {
+                for (Object value : header.getValues()) {
+                    consumer.accept(header.getName(), header.withValues(value).getHeaderLine());
+                }
+
+                continue;
+            }
+
+            consumer.accept(header.getName(), header.getHeaderLine());
+        }
     }
 
     /**
