@@ -102,6 +102,10 @@ A dynamic route reads its parameters from the named groups of the regex. A group
 that the path does not fill takes the default of the parameter, and a parameter
 with no default and no match keeps no value.
 
+Java does not allow an underscore in the name of a group, so the processor writes
+each underscore of a parameter name as `U5F`. The parameter `user_id` has the group
+`userU5Fid`. Use that name when you write the regex of the route yourself.
+
 `Matcher.castMatchValue` applies the cast that the parameter declares.
 `withCast` sets that cast, and `@Parameter` declares no cast element, so a route
 that needs one builds the parameter in code. The method asks `getService()` for
