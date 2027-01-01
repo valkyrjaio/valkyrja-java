@@ -10,5 +10,5 @@ package io.valkyrja.validation.validator.contract;
 
 public interface ValidatorContract {
 
-    boolean validateRules();
+    boolean isValid();
 }
