@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.cli.server.middleware.inputreceived;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -75,5 +76,15 @@ final class CheckGlobalInteractionOptionsMiddlewareTest {
         assertFalse(config.isInteractive());
         assertTrue(config.isQuiet());
         assertTrue(config.isSilent());
+    }
+
+    @Test
+    void returnsTheResultOfTheHandler() {
+        var handler = mock(InputReceivedHandlerContract.class);
+        var result = new Input();
+        when(handler.inputReceived(any())).thenReturn(result);
+
+        assertSame(
+                result, middleware(new CliInteractionConfig()).inputReceived(new Input(), handler));
     }
 }

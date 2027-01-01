@@ -155,4 +155,17 @@ final class ListCommandTest {
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("build")));
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().equals("deploy")));
     }
+
+    @Test
+    void runNamesTheNamespaceInTheHeading() {
+        when(collection.all()).thenReturn(routeMap("db:migrate"));
+
+        OutputContract all = command(route("")).run();
+        OutputContract filtered = command(route("db:")).run();
+
+        assertTrue(all.getMessages().stream().anyMatch(m -> m.getText().equals("Commands:")));
+        assertTrue(
+                filtered.getMessages().stream()
+                        .anyMatch(m -> m.getText().equals("Commands [db:]:")));
+    }
 }

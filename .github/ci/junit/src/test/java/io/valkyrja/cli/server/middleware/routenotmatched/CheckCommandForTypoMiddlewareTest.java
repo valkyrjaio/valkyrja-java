@@ -11,7 +11,9 @@ package io.valkyrja.cli.server.middleware.routenotmatched;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.cli.interaction.message.Answer;
@@ -99,7 +101,9 @@ final class CheckCommandForTypoMiddlewareTest {
                                                                 .QuestionContract)
                                 .findFirst()
                                 .orElseThrow();
-        var ignored = question.getCallable().apply(new Output(), new Answer("list"));
+        var answered = new Output();
+
+        assertSame(answered, question.getCallable().apply(answered, new Answer("list")));
     }
 
     @Test
@@ -171,5 +175,51 @@ final class CheckCommandForTypoMiddlewareTest {
         var output = new Output();
 
         assertSame(output, middleware().routeNotMatched(input, output, handler));
+    }
+
+    /** The vectors of the component decide which names are close enough to ask about. */
+    @ParameterizedTest
+    @CsvSource({
+        "list, zzzzzz, false",
+        "help, list, false",
+        "version, versin, true",
+        "cache:clear, cache:cleer, true",
+        "list, ls, true",
+    })
+    void asksOnlyAboutASimilarCommand(String command, String commandName, boolean asks) {
+        collection.add(route(command));
+        var input = new io.valkyrja.cli.interaction.input.Input().withCommandName(commandName);
+
+        var result = middleware().routeNotMatched(input, new Output(), handler);
+
+        assertEquals(
+                asks,
+                result.getMessages().stream()
+                        .anyMatch(
+                                io.valkyrja.cli.interaction.message.contract.QuestionContract.class
+                                        ::isInstance));
+    }
+
+    @Test
+    void dispatchesTheCommandOfTheAnswer() {
+        var list = route("list");
+        var last = route("last");
+        collection.add(list);
+        collection.add(last);
+        var middleware = middleware();
+        var answered = new Output();
+        var dispatched = new Output();
+        when(router.dispatch(any())).thenReturn(dispatched);
+
+        assertSame(
+                answered,
+                middleware.questionCallback(answered, new Answer("last"), List.of(list, last)));
+        assertSame(
+                dispatched,
+                middleware.routeNotMatched(
+                        new io.valkyrja.cli.interaction.input.Input().withCommandName("lst"),
+                        new Output(),
+                        handler));
+        verify(router).dispatch(argThat(input -> input.getCommandName().equals("last")));
     }
 }
