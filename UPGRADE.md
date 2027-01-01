@@ -311,7 +311,8 @@ the container holds it.
 | :----------------------------------------------- | :-------------------------------------------------------- |
 | `io.valkyrja.container.provider.ServiceProvider` | `io.valkyrja.container.provider.ContainerServiceProvider` |
 
-This change affects an application that names, extends or calls this class.
+This change affects an application that names, extends or calls this class, or whose
+generated container data names it.
 
 1. Rename the class in each import and each use:
 
@@ -327,7 +328,8 @@ This change affects an application that names, extends or calls this class.
    ContainerServiceProvider.publishData(container);
    ```
 
-2. Generate the cache again. The generated container data names the provider.
+2. Generate the cache again when your generated container data names the old class. The
+   data of an application that publishes `ContainerDataContract` itself does not name it.
 
 ### Validation
 
