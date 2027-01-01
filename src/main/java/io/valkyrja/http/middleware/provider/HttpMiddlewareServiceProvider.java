@@ -13,16 +13,10 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.http.middleware.handler.RequestReceivedHandler;
 import io.valkyrja.http.middleware.handler.ResponseSentHandler;
-import io.valkyrja.http.middleware.handler.RouteDispatchedHandler;
-import io.valkyrja.http.middleware.handler.RouteMatchedHandler;
-import io.valkyrja.http.middleware.handler.RouteNotMatchedHandler;
 import io.valkyrja.http.middleware.handler.SendingResponseHandler;
 import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import java.util.Map;
@@ -38,12 +32,6 @@ public class HttpMiddlewareServiceProvider implements ServiceProviderContract {
                         HttpMiddlewareServiceProvider::publishRequestReceivedHandler,
                 ThrowableCaughtHandlerContract.class,
                         HttpMiddlewareServiceProvider::publishThrowableCaughtHandler,
-                RouteMatchedHandlerContract.class,
-                        HttpMiddlewareServiceProvider::publishRouteMatchedHandler,
-                RouteNotMatchedHandlerContract.class,
-                        HttpMiddlewareServiceProvider::publishRouteNotMatchedHandler,
-                RouteDispatchedHandlerContract.class,
-                        HttpMiddlewareServiceProvider::publishRouteDispatchedHandler,
                 SendingResponseHandlerContract.class,
                         HttpMiddlewareServiceProvider::publishSendingResponseHandler,
                 ResponseSentHandlerContract.class,
@@ -64,30 +52,6 @@ public class HttpMiddlewareServiceProvider implements ServiceProviderContract {
                 ThrowableCaughtHandlerContract.class,
                 new ThrowableCaughtHandler(
                         container, config.throwableCaughtMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteMatchedHandler(ContainerContract container) {
-        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
-        container.setSingleton(
-                RouteMatchedHandlerContract.class,
-                new RouteMatchedHandler(
-                        container, config.routeMatchedMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteNotMatchedHandler(ContainerContract container) {
-        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
-        container.setSingleton(
-                RouteNotMatchedHandlerContract.class,
-                new RouteNotMatchedHandler(
-                        container, config.routeNotMatchedMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteDispatchedHandler(ContainerContract container) {
-        HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
-        container.setSingleton(
-                RouteDispatchedHandlerContract.class,
-                new RouteDispatchedHandler(
-                        container, config.routeDispatchedMiddleware().toArray(new Class[0])));
     }
 
     public static void publishSendingResponseHandler(ContainerContract container) {

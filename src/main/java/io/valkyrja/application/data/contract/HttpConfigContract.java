@@ -10,11 +10,11 @@ package io.valkyrja.application.data.contract;
 
 import io.valkyrja.http.middleware.contract.RequestReceivedMiddlewareContract;
 import io.valkyrja.http.middleware.contract.ResponseSentMiddlewareContract;
-import io.valkyrja.http.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.http.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.http.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.http.middleware.contract.SendingResponseMiddlewareContract;
 import io.valkyrja.http.middleware.contract.ThrowableCaughtMiddlewareContract;
+import io.valkyrja.http.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
 import java.util.List;
 
 public interface HttpConfigContract extends ConfigContract {

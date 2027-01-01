@@ -11,9 +11,9 @@ package io.valkyrja.http.server.middleware.routematched;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.JsonResponseContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
-import io.valkyrja.http.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.http.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
+import io.valkyrja.http.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.http.struct.response.contract.ResponseStructContract;
 
 public class ResponseStructMiddleware implements RouteDispatchedMiddlewareContract {

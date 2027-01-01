@@ -13,7 +13,7 @@ import static org.mockito.Mockito.mock;
 
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.HtmlResponse;
-import io.valkyrja.http.middleware.handler.contract.RouteNotMatchedHandlerContract;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.http.server.middleware.routenotmatched.ViewRouteNotMatchedMiddleware;
 import org.junit.jupiter.api.Test;
 
