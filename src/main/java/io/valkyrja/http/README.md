@@ -458,8 +458,9 @@ tags.get("0"); // "new"
 ```
 
 Warning: the constructor throws `HttpRequestInvalidJsonBodyException` for a body
-that is not valid JSON, and for a body that is not an object or an array, such
-as `null` or `5`. An empty body gives an empty collection.
+that is not valid JSON, for a body that is not an object or an array, such as
+`null` or `5`, and for a body that nests more than 512 levels. An empty body gives an
+empty collection.
 
 Warning: only the constructor parses the body. `withBody` and `withHeaders` keep the
 parsed JSON of the request. Call `withParsedJson` to replace it.

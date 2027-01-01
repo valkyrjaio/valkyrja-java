@@ -355,7 +355,8 @@ body in this table:
 | An object that holds an object or an array | A collection that holds a nested collection  |
 | An object with an integer above a `long`   | A collection that holds a `double`           |
 
-Version 26 ignored text after a valid JSON value. Version 27 throws for such a body.
+Version 26 ignored text after a valid JSON value. Version 27 throws for such a body, and
+for a body that nests more than 512 levels.
 
 Version 26 looked for the text `application/json` in the `Content-Type` header. Version 27
 compares the media type, in any case. It now parses a body of `Application/JSON`, and it

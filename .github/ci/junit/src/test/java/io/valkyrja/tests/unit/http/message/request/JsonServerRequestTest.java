@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import io.valkyrja.http.message.constant.ContentTypeValue;
 import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.ProtocolVersion;
@@ -121,6 +122,31 @@ final class JsonServerRequestTest {
 
         assertEquals("The body is not valid JSON", exception.getMessage());
         assertInstanceOf(JsonProcessingException.class, exception.getCause());
+    }
+
+    @Test
+    void parsesABodyOf512Levels() {
+        var json = withJsonBody("{\"a\":1,\"b\":" + nestedArrays(511) + "}").getParsedJson();
+
+        assertEquals(1, json.get("a"));
+        assertInstanceOf(ParsedJsonParamCollection.class, json.get("b"));
+    }
+
+    @Test
+    void rejectsABodyThatNestsMoreThan512Levels() {
+        assertTooDeep("{\"a\":1,\"b\":" + nestedArrays(512) + "}");
+        assertTooDeep("{\"a\":".repeat(513) + "1" + "}".repeat(513));
+        assertTooDeep(nestedArrays(100_000));
+    }
+
+    @Test
+    void rejectsANumberThatIsTooLongAsABodyThatIsNotValid() {
+        var body = "[" + "1".repeat(1001) + "]";
+        var exception =
+                assertThrows(HttpRequestInvalidJsonBodyException.class, () -> withJsonBody(body));
+
+        assertEquals("The body is not valid JSON", exception.getMessage());
+        assertInstanceOf(StreamConstraintsException.class, exception.getCause());
     }
 
     @Test
@@ -238,5 +264,17 @@ final class JsonServerRequestTest {
                 };
 
         assertEquals("bob", request.getParsedJson().get("name"));
+    }
+
+    private static String nestedArrays(int levels) {
+        return "[".repeat(levels) + "]".repeat(levels);
+    }
+
+    private static void assertTooDeep(String body) {
+        var exception =
+                assertThrows(HttpRequestInvalidJsonBodyException.class, () -> withJsonBody(body));
+
+        assertEquals("The JSON body must not nest more than 512 levels", exception.getMessage());
+        assertInstanceOf(StreamConstraintsException.class, exception.getCause());
     }
 }
