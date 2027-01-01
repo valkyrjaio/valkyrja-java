@@ -15,12 +15,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.collection.contract.HeaderCollectionContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.RedirectResponse;
 import io.valkyrja.http.message.response.throwable.exception.HttpRequestInvalidRedirectStatusCodeException;
+import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
 import org.junit.jupiter.api.Test;
 
@@ -156,5 +158,33 @@ final class RedirectResponseTest {
                         .getHeaders()
                         .getHeaderLine("Location")
                         .endsWith("/"));
+    }
+
+    @Test
+    void aLaterChangeKeepsTheBodyAndTheHeaders() {
+        var body = new Stream();
+        body.write("Moved");
+
+        var changed =
+                (RedirectResponse)
+                        ((RedirectResponse) response("/a").withBody(body))
+                                .withHeaders(new HeaderCollection())
+                                .withProtocolVersion(ProtocolVersion.V2);
+
+        assertEquals("Moved", changed.getBody().getContents());
+        assertFalse(changed.getHeaders().has("location"));
+        assertEquals("/a", changed.getUri().getPath());
+        assertEquals(ProtocolVersion.V2, changed.getProtocolVersion());
+    }
+
+    @Test
+    void aLaterChangeKeepsTheStatusAndItsPhrase() {
+        var response = (RedirectResponse) response("/a").withStatusCode(StatusCode.OK);
+        var changed =
+                (RedirectResponse)
+                        response.withReasonPhrase("Fine").withHeaders(response.getHeaders());
+
+        assertEquals(StatusCode.OK, changed.getStatusCode());
+        assertEquals("Fine", changed.getReasonPhrase());
     }
 }
