@@ -13,9 +13,9 @@ import io.valkyrja.cli.interaction.formatter.contract.FormatterContract;
 import io.valkyrja.cli.interaction.message.contract.AnswerContract;
 import io.valkyrja.cli.interaction.message.contract.QuestionContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.function.BiFunction;
 import org.jspecify.annotations.Nullable;
@@ -73,15 +73,32 @@ public class Question extends Message implements QuestionContract {
 
     @Override
     public AnswerContract ask() {
-        try (BufferedReader reader =
-                new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-            String line = reader.readLine();
-            if (line == null || line.trim().isEmpty()) {
-                return answer;
-            }
-            return answer.withUserResponse(line.trim());
+        try {
+            String line = readLine(System.in).trim();
+
+            return line.isEmpty() ? answer : answer.withUserResponse(line);
         } catch (IOException e) {
             return answer;
         }
+    }
+
+    /**
+     * Read one line, and leave the rest of the stream to the next reader.
+     *
+     * @param stream the stream
+     * @return the line, without its line feed
+     * @throws IOException if the stream cannot be read
+     */
+    private static String readLine(InputStream stream) throws IOException {
+        // A buffered reader takes more than one line from the stream, and closing it closes
+        // the standard input. Either one leaves the next question without its answer.
+        var line = new ByteArrayOutputStream();
+        int next;
+
+        while ((next = stream.read()) != -1 && next != '\n') {
+            line.write(next);
+        }
+
+        return line.toString(StandardCharsets.UTF_8);
     }
 }
