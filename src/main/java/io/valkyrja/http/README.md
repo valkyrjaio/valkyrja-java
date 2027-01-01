@@ -106,6 +106,9 @@ Java does not allow an underscore in the name of a group, so the processor write
 each underscore of a parameter name as `U5F`. The parameter `user_id` has the group
 `userU5Fid`. Use that name when you write the regex of the route yourself.
 
+Warning: a route cannot have two parameters whose groups get one name, such as `a_b` and
+`aU5Fb`. The regex then does not compile, and the route matches no request.
+
 `Matcher.castMatchValue` applies the cast that the parameter declares.
 `withCast` sets that cast, and `@Parameter` declares no cast element, so a route
 that needs one builds the parameter in code. The method asks `getService()` for
