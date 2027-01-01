@@ -563,8 +563,8 @@ collection.setListenersForEventById(UserRegistered.class, listener);
 collection.addListener(listener.withEventId(UserRegistered.class));
 ```
 
-Give a listener a name of its own for each event. A listener that two events share by name
-is also removed from the other event.
+Give a listener a name of its own for each event. When two events share a listener
+by name, the other event no longer runs it.
 
 ### Container
 
