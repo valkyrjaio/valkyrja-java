@@ -42,8 +42,7 @@ import org.jspecify.annotations.Nullable;
  * <p>Then per-request inside the worker loop:
  *
  * <pre>{@code
- * ServerRequestContract request = WorkerHttp.getRequest();
- * WorkerHttp.dispatch(app, data, request, response -> emit(response, nativeResponse));
+ * WorkerHttp.handle(app, data, () -> getRequest(nativeRequest), response -> emit(response, nativeResponse));
  * }</pre>
  *
  * <p>{@link #bootstrap} performs the full application bootstrap and force-resolves any services

@@ -333,6 +333,13 @@ This change affects an application that calls `RequestMethod.from()`,
    }
    ```
 
+   In a worker entry, call `WorkerHttp.handle()` in place of `WorkerHttp.dispatch()`.
+   It answers 400 for you, so the entry needs no `catch`:
+
+   ```java
+   WorkerHttp.handle(app, data, () -> RequestFactory.fromGlobals(server, body), emitter);
+   ```
+
 #### `JsonServerRequest` parses only `application/json`, and reports a body that it cannot read
 
 This change affects an application that builds a `JsonServerRequest`, for example with

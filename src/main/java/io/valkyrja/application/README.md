@@ -286,11 +286,11 @@ describes the child.
 
 `WorkerHttp.handle(app, data, request, emitter)` takes a supplier that reads the
 request, and it hands the request to `dispatch()`. A request with an invalid
-method, protocol version, `Host` or JSON body throws a
-`HttpInvalidArgumentException` from the supplier. `handle()` then hands the
-response of `getInvalidRequestResponse()` to the emitter, which is a 400. No
-middleware runs for that request. Each HTTP entry calls `handle()` for each
-request.
+method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
+the supplier. A supplier that calls `RequestFactory.jsonFromGlobals()` also
+throws one for an invalid JSON body. `handle()` then hands the response of
+`getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
+for that request. Each worker HTTP entry calls `handle()` for each request.
 
 ```java
 ApplicationContract app = ExchangeHttp.bootstrap(config);
