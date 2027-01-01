@@ -122,7 +122,7 @@ public class CheckCommandForTypoMiddleware implements RouteNotMatchedMiddlewareC
      *
      * @param a the first string
      * @param b the second string
-     * @return the length of the longest common part, plus the count on each side of it
+     * @return the number of characters that the strings share in the same order
      */
     private static int countCommon(String a, String b) {
         int longest = 0;
