@@ -184,9 +184,6 @@ public abstract class WorkerHttp extends App {
 
         try {
             serverRequest = request.get();
-        } catch (HttpRequestIncompleteBodyException e) {
-            // No client is left to answer, and only the runtime can close its connection.
-            throw e;
         } catch (HttpRequestBodyTooLargeException e) {
             emitter.accept(getTooLargeRequestResponse());
 

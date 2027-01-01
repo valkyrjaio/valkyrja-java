@@ -8,9 +8,9 @@
 
 package io.valkyrja.http.message.request.throwable.exception;
 
-import io.valkyrja.http.message.request.throwable.exception.abstract_.HttpRequestInvalidArgumentException;
+import io.valkyrja.http.message.request.throwable.exception.abstract_.HttpRequestRuntimeException;
 
-public class HttpRequestIncompleteBodyException extends HttpRequestInvalidArgumentException {
+public class HttpRequestIncompleteBodyException extends HttpRequestRuntimeException {
 
     public HttpRequestIncompleteBodyException(String message) {
         super(message);
