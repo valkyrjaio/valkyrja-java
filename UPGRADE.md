@@ -540,6 +540,13 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 
 5. Catch `HttpMessageInvalidParamException` for a list that is empty or that holds `null`.
 
+6. Expect the first value of a repeated name from `get()`, and from a struct. For `?id=42&id=43`,
+   `get("id")` gives `"42"`, and version 26 gave `"43"`.
+
+7. Read a list for each name from `parseUrlEncoded()` of `RequestBodyFactory`, from
+   `parseCookieHeader()` of `CookieFactory`, and from `parsedBody()` of `ParsedRequestBody`. Give
+   `addPart()` of `RequestBodyFactory` a map of lists.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

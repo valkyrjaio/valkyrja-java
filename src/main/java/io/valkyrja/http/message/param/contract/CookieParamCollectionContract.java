@@ -8,4 +8,14 @@
 
 package io.valkyrja.http.message.param.contract;
 
-public interface CookieParamCollectionContract extends ListParamCollectionContract {}
+import java.util.List;
+import java.util.Map;
+
+public interface CookieParamCollectionContract extends ListParamCollectionContract {
+
+    @Override
+    CookieParamCollectionContract with(Map<String, List<String>> params);
+
+    @Override
+    CookieParamCollectionContract withAdded(Map<String, List<String>> params);
+}

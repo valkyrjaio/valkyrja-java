@@ -21,6 +21,16 @@ public class ParsedBodyParamCollection extends ListParamCollection
     }
 
     @Override
+    public ParsedBodyParamCollection with(Map<String, List<String>> params) {
+        return (ParsedBodyParamCollection) super.with(params);
+    }
+
+    @Override
+    public ParsedBodyParamCollection withAdded(Map<String, List<String>> params) {
+        return (ParsedBodyParamCollection) super.withAdded(params);
+    }
+
+    @Override
     protected ParsedBodyParamCollection copy() {
         return new ParsedBodyParamCollection(params);
     }

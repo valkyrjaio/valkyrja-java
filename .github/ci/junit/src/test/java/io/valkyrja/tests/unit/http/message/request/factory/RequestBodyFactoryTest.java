@@ -18,6 +18,7 @@ import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.request.factory.RequestBodyFactory;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -40,15 +41,35 @@ final class RequestBodyFactoryTest {
         var params = RequestBodyFactory.parseUrlEncoded("?a=1&flag&&b=two%20words");
 
         assertEquals(3, params.size());
-        assertEquals("1", params.get("a"));
-        assertEquals("", params.get("flag"));
-        assertEquals("two words", params.get("b"));
+        assertEquals(List.of("1"), params.get("a"));
+        assertEquals(List.of(""), params.get("flag"));
+        assertEquals(List.of("two words"), params.get("b"));
+    }
+
+    @Test
+    void parseUrlEncodedKeepsEveryValueOfARepeatedName() {
+        var params = RequestBodyFactory.parseUrlEncoded("b=2&a=1&b=&b=2");
+
+        assertEquals(List.of("b", "a"), List.copyOf(params.keySet()));
+        assertEquals(List.of("2", "", "2"), params.get("b"));
+    }
+
+    @Test
+    void parseMultipartKeepsEveryValueOfARepeatedName() {
+        String part = "--B\r\nContent-Disposition: form-data; name=\"tag\"\r\n\r\n";
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=B",
+                        (part + "b\r\n" + part + "a\r\n--B--\r\n")
+                                .getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(Map.of("tag", List.of("b", "a")), parsed.parsedBody());
     }
 
     @Test
     void parseUrlEncodedKeepsAMalformedEscape() {
         assertEquals(
-                Map.of("q", "100%", "%zz", "%2", "a b", "/"),
+                Map.of("q", List.of("100%"), "%zz", List.of("%2"), "a b", List.of("/")),
                 RequestBodyFactory.parseUrlEncoded("q=100%&%zz=%2&a+b=%2F"));
     }
 
@@ -59,8 +80,8 @@ final class RequestBodyFactoryTest {
                         "application/x-www-form-urlencoded",
                         "a=1&b=2".getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("1", parsed.parsedBody().get("a"));
-        assertEquals("2", parsed.parsedBody().get("b"));
+        assertEquals(List.of("1"), parsed.parsedBody().get("a"));
+        assertEquals(List.of("2"), parsed.parsedBody().get("b"));
         assertTrue(parsed.files().isEmpty());
     }
 
@@ -122,7 +143,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; boundary=B", body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("value1", parsed.parsedBody().get("field"));
+        assertEquals(List.of("value1"), parsed.parsedBody().get("field"));
 
         UploadedFileContract file = parsed.files().get("file");
         assertNotNull(file);
@@ -150,7 +171,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse("multipart/form-data; boundary=B", body.toByteArray());
         UploadedFileContract file = parsed.files().get("file");
 
-        assertEquals("café", parsed.parsedBody().get("title"));
+        assertEquals(List.of("café"), parsed.parsedBody().get("title"));
         assertNotNull(file);
         assertEquals("é.png", file.getClientFilename());
         assertEquals(content.length, file.getSize());
@@ -168,7 +189,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; boundary=C", body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("v", parsed.parsedBody().get("f"));
+        assertEquals(List.of("v"), parsed.parsedBody().get("f"));
     }
 
     @Test
@@ -229,7 +250,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; boundary=G", body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("xv", parsed.parsedBody().get("x"));
+        assertEquals(List.of("xv"), parsed.parsedBody().get("x"));
     }
 
     @Test
@@ -246,14 +267,14 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; boundary=H", body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("yv", parsed.parsedBody().get("y"));
+        assertEquals(List.of("yv"), parsed.parsedBody().get("y"));
     }
 
     @Test
     void parsedRequestBodyDefensivelyCopies() {
-        var parsed = new ParsedRequestBody(java.util.Map.of("a", "1"), java.util.Map.of());
+        var parsed = new ParsedRequestBody(Map.of("a", List.of("1")), java.util.Map.of());
 
-        assertEquals("1", parsed.parsedBody().get("a"));
+        assertEquals(List.of("1"), parsed.parsedBody().get("a"));
         assertTrue(parsed.files().isEmpty());
     }
 

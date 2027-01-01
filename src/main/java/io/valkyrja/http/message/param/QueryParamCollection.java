@@ -21,6 +21,16 @@ public class QueryParamCollection extends ListParamCollection
     }
 
     @Override
+    public QueryParamCollection with(Map<String, List<String>> params) {
+        return (QueryParamCollection) super.with(params);
+    }
+
+    @Override
+    public QueryParamCollection withAdded(Map<String, List<String>> params) {
+        return (QueryParamCollection) super.withAdded(params);
+    }
+
+    @Override
     protected QueryParamCollection copy() {
         return new QueryParamCollection(params);
     }

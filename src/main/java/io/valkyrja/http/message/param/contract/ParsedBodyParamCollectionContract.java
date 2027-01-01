@@ -8,4 +8,14 @@
 
 package io.valkyrja.http.message.param.contract;
 
-public interface ParsedBodyParamCollectionContract extends ListParamCollectionContract {}
+import java.util.List;
+import java.util.Map;
+
+public interface ParsedBodyParamCollectionContract extends ListParamCollectionContract {
+
+    @Override
+    ParsedBodyParamCollectionContract with(Map<String, List<String>> params);
+
+    @Override
+    ParsedBodyParamCollectionContract withAdded(Map<String, List<String>> params);
+}

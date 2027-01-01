@@ -21,6 +21,16 @@ public class CookieParamCollection extends ListParamCollection
     }
 
     @Override
+    public CookieParamCollection with(Map<String, List<String>> params) {
+        return (CookieParamCollection) super.with(params);
+    }
+
+    @Override
+    public CookieParamCollection withAdded(Map<String, List<String>> params) {
+        return (CookieParamCollection) super.withAdded(params);
+    }
+
+    @Override
     protected CookieParamCollection copy() {
         return new CookieParamCollection(params);
     }

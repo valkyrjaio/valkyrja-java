@@ -9,7 +9,9 @@
 package io.valkyrja.http.message.header.factory;
 
 import io.valkyrja.http.message.support.UrlEncoding;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,14 +23,14 @@ public abstract class CookieFactory {
             Pattern.compile(
                     "(?:(?:\\n?[ \\t]*)|(?:; ))(?<name>[!#$%&'*+\\-.0-9A-Z^_`a-z|~]+)=(?<DQUOTE>\"?)(?<value>[\\x21\\x23-\\x2b\\x2d-\\x3a\\x3c-\\x5b\\x5d-\\x7e]*)\\k<DQUOTE>(?=\\n?[ \\t]*$|; )");
 
-    public static Map<String, String> parseCookieHeader(String cookieHeader) {
-        Map<String, String> cookies = new LinkedHashMap<>();
+    public static Map<String, List<String>> parseCookieHeader(String cookieHeader) {
+        Map<String, List<String>> cookies = new LinkedHashMap<>();
         Matcher matcher = COOKIE_PATTERN.matcher(cookieHeader);
 
         while (matcher.find()) {
             String name = matcher.group("name");
             String value = matcher.group("value");
-            cookies.put(name, UrlEncoding.decode(value));
+            cookies.computeIfAbsent(name, key -> new ArrayList<>()).add(UrlEncoding.decode(value));
         }
 
         return cookies;

@@ -447,9 +447,8 @@ values, because a name can repeat. A name is a literal string, so `filter[tag]`
 is one name:
 
 ```java
-QueryParamCollectionContract query =
-        new QueryParamCollection(
-                Map.of("id", List.of("42", "43"), "filter[tag]", List.of("a")));
+// ?id=42&id=43&filter[tag]=a
+QueryParamCollectionContract query = request.getQueryParams();
 
 query.get("id"); // "42"
 query.getValues("id"); // ["42", "43"]

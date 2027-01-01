@@ -314,6 +314,23 @@ final class RequestMappingTest {
         assertFalse(query.has("missing"));
     }
 
+    /** A name that the client repeats keeps every value, in the order of the request. */
+    @Test
+    void testRepeatedNamesMapFromGlobals() {
+        ServerRequest request =
+                RequestFactory.fromGlobals(
+                        server(
+                                "QUERY_STRING", "id=42&id=43",
+                                "HTTP_COOKIE", "sid=a; sid=b",
+                                "CONTENT_TYPE", FORM_CONTENT_TYPE),
+                        "tag=x&tag=y".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals("42", request.getQueryParams().get("id"));
+        assertEquals(List.of("42", "43"), request.getQueryParams().getValues("id"));
+        assertEquals(List.of("a", "b"), request.getCookieParams().getValues("sid"));
+        assertEquals(List.of("x", "y"), request.getParsedBody().getValues("tag"));
+    }
+
     /** A form-encoded body maps onto the parsed-body collection verbatim. */
     @Test
     void testParsedBodyMapsFromGlobals() {

@@ -85,12 +85,13 @@ public abstract class RequestFactory {
 
         Map<String, HeaderContract> headers = HeaderFactory.marshalHeaders(server);
 
-        Map<String, String> cookies =
+        Map<String, List<String>> cookies =
                 headers.containsKey("cookie")
                         ? CookieFactory.parseCookieHeader(headers.get("cookie").getHeaderLine())
                         : Map.of();
 
-        Map<String, Object> query = RequestBodyFactory.parseUrlEncoded(server.get("QUERY_STRING"));
+        Map<String, List<String>> query =
+                RequestBodyFactory.parseUrlEncoded(server.get("QUERY_STRING"));
 
         String contentType =
                 headers.containsKey("content-type")
@@ -116,10 +117,10 @@ public abstract class RequestFactory {
         ProtocolVersion protocol = getProtocolVersionFromServer(server);
         HeaderCollectionContract headerCollection = HeaderCollection.fromArray(headers);
         ServerParamCollection serverParams = new ServerParamCollection(toStringObjectMap(server));
-        CookieParamCollection cookieParams = new CookieParamCollection(toLists(cookies));
-        QueryParamCollection queryParams = new QueryParamCollection(toLists(query));
+        CookieParamCollection cookieParams = new CookieParamCollection(cookies);
+        QueryParamCollection queryParams = new QueryParamCollection(query);
         ParsedBodyParamCollection parsedBodyParams =
-                new ParsedBodyParamCollection(toLists(parsedBody.parsedBody()));
+                new ParsedBodyParamCollection(parsedBody.parsedBody());
         UploadedFileCollection files = new UploadedFileCollection(parsedBody.files());
 
         if (json) {
@@ -180,13 +181,6 @@ public abstract class RequestFactory {
         for (Map.Entry<String, String> entry : source.entrySet()) {
             result.put(entry.getKey(), entry.getValue());
         }
-        return result;
-    }
-
-    private static Map<String, List<String>> toLists(Map<String, ?> source) {
-        Map<String, List<String>> result = new LinkedHashMap<>();
-        source.forEach((name, value) -> result.put(name, List.of(String.valueOf(value))));
-
         return result;
     }
 }

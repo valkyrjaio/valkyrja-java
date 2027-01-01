@@ -8,4 +8,14 @@
 
 package io.valkyrja.http.message.param.contract;
 
-public interface QueryParamCollectionContract extends ListParamCollectionContract {}
+import java.util.List;
+import java.util.Map;
+
+public interface QueryParamCollectionContract extends ListParamCollectionContract {
+
+    @Override
+    QueryParamCollectionContract with(Map<String, List<String>> params);
+
+    @Override
+    QueryParamCollectionContract withAdded(Map<String, List<String>> params);
+}
