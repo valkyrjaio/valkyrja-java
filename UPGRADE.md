@@ -426,7 +426,8 @@ if (handle != null) {
 #### `StreamContract` reads and writes bytes
 
 This change affects an application with its own implementation of
-`io.valkyrja.http.message.stream.contract.StreamContract`.
+`io.valkyrja.http.message.stream.contract.StreamContract`. It also affects an application that sends
+content that is not text, or that has an entry point of its own.
 
 The contract declares `getBytes()` and `writeBytes()`. A `String` holds characters and not bytes,
 so the methods of version 26 damage content that is not text, such as an image.
@@ -444,6 +445,27 @@ so the methods of version 26 damage content that is not text, such as an image.
 
    @Override
    public int writeBytes(byte[] bytes) { /* ... */ }
+   ```
+
+2. Where your code writes content that is not text to a response, such as an image, call `writeBytes()`.
+   `write()` still damages such content:
+
+   ```java
+   // Before
+   body.write(new String(image, StandardCharsets.UTF_8));
+
+   // After
+   body.writeBytes(image);
+   ```
+
+3. Where your own entry point sends a response, send the bytes of the body:
+
+   ```java
+   // Before
+   output.write(response.getBody().getContents().getBytes(StandardCharsets.UTF_8));
+
+   // After
+   output.write(WorkerHttp.getBodyBytes(response));
    ```
 
 ### Cli

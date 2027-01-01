@@ -24,7 +24,7 @@ public final class HttpSmokeClientFixture {
      * Send {@code GET /?probe=1} to {@code localhost:port} and return the full raw HTTP response.
      *
      * @param port the port to connect to
-     * @return the raw HTTP response text
+     * @return the raw HTTP response, one character for each byte
      * @throws IOException if the socket cannot be opened or read
      */
     public static String get(int port) throws IOException {
@@ -36,7 +36,7 @@ public final class HttpSmokeClientFixture {
      *
      * @param port the port to connect to
      * @param request the raw HTTP request text
-     * @return the raw HTTP response text
+     * @return the raw HTTP response, one character for each byte
      * @throws IOException if the socket cannot be opened or read
      */
     public static String send(int port, String request) throws IOException {
@@ -45,7 +45,7 @@ public final class HttpSmokeClientFixture {
             out.write(request.getBytes(StandardCharsets.US_ASCII));
             out.flush();
 
-            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
         }
     }
 

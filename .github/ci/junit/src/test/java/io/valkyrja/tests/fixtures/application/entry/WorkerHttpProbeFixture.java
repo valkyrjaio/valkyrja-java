@@ -20,8 +20,11 @@ import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.http.message.stream.Stream;
+import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -34,8 +37,11 @@ public final class WorkerHttpProbeFixture {
     /** The distinctive status the stubbed handler responds with (HTTP 418). */
     public static final int STATUS = StatusCode.IM_A_TEAPOT.getValue();
 
-    /** The distinctive body the stubbed handler responds with. */
-    public static final String BODY = "Hello from the Valkyrja worker!";
+    /**
+     * The distinctive body the stubbed handler responds with, one character for each byte. The last
+     * two bytes are not valid UTF-8.
+     */
+    public static final String BODY = "Hello from the Valkyrja worker!\u0089\u00ff";
 
     /** The cookies the stubbed handler responds with, as the value of each line. */
     public static final List<String> COOKIES =
@@ -57,9 +63,12 @@ public final class WorkerHttpProbeFixture {
     public static WorkerHttpProbeFixture bind(ApplicationContract app) {
         WorkerHttpProbeFixture probe = new WorkerHttpProbeFixture();
 
+        StreamContract body = new Stream();
+        body.writeBytes(BODY.getBytes(StandardCharsets.ISO_8859_1));
+
         ResponseContract response =
-                Response.create(
-                                BODY,
+                new Response(
+                                body,
                                 StatusCode.IM_A_TEAPOT,
                                 new HeaderCollection(
                                         new Header("Cache-Control", "no-cache", "no-store")))
