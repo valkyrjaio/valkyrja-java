@@ -23,9 +23,9 @@ import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.NativeChildContainer;
 import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
-import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.HttpComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.HttpRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.container.SingletonFixture;
 import java.util.ArrayList;
@@ -71,7 +71,7 @@ final class ChildApplicationTest {
                         "app/provider/data",
                         "app.provider.data",
                         List.of(
-                                new ComponentProviderFixture(),
+                                new HttpComponentProviderFixture(),
                                 new EventComponentProviderFixture(),
                                 new CliRouteComponentProviderFixture(),
                                 new HttpRouteComponentProviderFixture(),
