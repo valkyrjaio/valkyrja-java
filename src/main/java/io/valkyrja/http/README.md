@@ -69,7 +69,8 @@ dispatches the route.
    of `RequestMethod.ANY`, returns a 405 response. The 405 response carries an
    `Allow` header that lists each request method the path matches. A path that
    matches nothing returns a 404 response. Each one runs the `RouteNotMatched`
-   stage. A middleware that replaces a 405 response keeps the `Allow` header.
+   stage. The router adds no header to a response that a middleware returns, so
+   set the `Allow` header on a response that replaces a 405.
 3. The router appends the middleware of the route to five stage handlers, and it
    binds the route as `RouteContract`.
 4. The router runs the `RouteMatched` stage. A middleware that returns a
