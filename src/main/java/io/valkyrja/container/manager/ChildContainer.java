@@ -143,7 +143,7 @@ public class ChildContainer extends Container {
 
             // The parent reads these before it follows an alias, so it can answer at this
             // hop rather than continue the chain.
-            if ((parent.isDeferred(current) && !parent.isPublished(current))
+            if (parent.isDeferred(current)
                     || parent.isSingleton(current)
                     || parent.isService(current)) {
                 break;
@@ -162,7 +162,7 @@ public class ChildContainer extends Container {
     private boolean resolvesInChild(Class<?> target) {
         // The parent publishes before it reads any map, so this test comes first. The
         // parent's state and the child's callback each decide one half.
-        if (parent.isDeferred(target) && !parent.isPublished(target) && isDeferred(target)) {
+        if (parent.isDeferred(target) && getCallback(target) != null) {
             return true;
         }
 

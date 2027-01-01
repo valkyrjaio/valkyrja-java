@@ -42,7 +42,7 @@ public abstract class ProvidersAware implements ProvidersAwareContract, Containe
 
     @Override
     public boolean isDeferred(Class<?> id) {
-        return callbacks.containsKey(id);
+        return callbacks.containsKey(id) && !isPublished(id);
     }
 
     @Override

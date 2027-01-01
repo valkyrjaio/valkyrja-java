@@ -110,7 +110,7 @@ public class NativeChildContainer extends Container {
 
     @Override
     public boolean isDeferred(Class<?> id) {
-        return getCallback(id) != null;
+        return getCallback(id) != null && !isPublished(id);
     }
 
     @Override
@@ -186,7 +186,7 @@ public class NativeChildContainer extends Container {
 
             // The parent reads these before it follows an alias, so it can answer at this
             // hop rather than continue the chain.
-            if ((parent.isDeferred(current) && !parent.isPublished(current))
+            if (parent.isDeferred(current)
                     || parent.singletons.containsKey(current)
                     || parent.instances.containsKey(current)
                     || parent.services.containsKey(current)) {
@@ -206,7 +206,7 @@ public class NativeChildContainer extends Container {
     private boolean resolvesInChild(Class<?> target) {
         // The parent publishes before it reads any map, so this test comes first. This
         // class copies no callback map, so the parent's callback is the child's as well.
-        if (parent.isDeferred(target) && !parent.isPublished(target)) {
+        if (parent.isDeferred(target)) {
             return true;
         }
 
