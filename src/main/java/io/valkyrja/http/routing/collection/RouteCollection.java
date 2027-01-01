@@ -99,12 +99,12 @@ public class RouteCollection implements RouteCollectionContract {
 
     @Override
     public Map<String, String> getPaths(RequestMethod method) {
-        if (method != RequestMethod.ANY) {
-            return paths.getOrDefault(method.getValue(), Map.of());
-        }
+        List<RequestMethod> methods = getMethods(method);
         Map<String, String> all = new LinkedHashMap<>();
-        for (RequestMethod m : RequestMethod.all()) {
+        for (RequestMethod m : methods) {
             all.putAll(paths.getOrDefault(m.getValue(), Map.of()));
+        }
+        for (RequestMethod m : methods) {
             all.putAll(dynamicPaths.getOrDefault(m.getValue(), Map.of()));
         }
         return all;
@@ -139,14 +139,13 @@ public class RouteCollection implements RouteCollectionContract {
 
     @Override
     public Map<String, RouteContract> getAll(RequestMethod method) {
+        List<RequestMethod> methods = getMethods(method);
         Map<String, RouteContract> result = new LinkedHashMap<>();
-        if (method != RequestMethod.ANY) {
-            addRoutesFromNames(result, getPaths(method));
-            return result;
-        }
         // Two methods can have a different route on the same path, so read the names of each method
-        for (RequestMethod m : RequestMethod.all()) {
+        for (RequestMethod m : methods) {
             addRoutesFromNames(result, paths.getOrDefault(m.getValue(), Map.of()));
+        }
+        for (RequestMethod m : methods) {
             addRoutesFromNames(result, dynamicPaths.getOrDefault(m.getValue(), Map.of()));
         }
         return result;
@@ -208,6 +207,11 @@ public class RouteCollection implements RouteCollectionContract {
             if (route != null) return route;
         }
         return null;
+    }
+
+    /** Get the methods that a method asks for, which is every method for {@code ANY}. */
+    protected List<RequestMethod> getMethods(RequestMethod method) {
+        return method == RequestMethod.ANY ? RequestMethod.all() : List.of(method);
     }
 
     protected void setRouteToRequestMethods(RouteContract route) {

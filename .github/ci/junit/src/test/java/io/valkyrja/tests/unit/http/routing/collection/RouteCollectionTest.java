@@ -101,11 +101,15 @@ final class RouteCollectionTest {
 
     @Test
     void pathsRegexesAndGetAll() {
-        assertTrue(collection.getPaths(RequestMethod.GET).containsKey("/users"));
+        assertEquals(
+                Map.of("/users", "users.index", "/users/{id}", "users.show"),
+                collection.getPaths(RequestMethod.GET));
         assertFalse(collection.getPaths(RequestMethod.ANY).isEmpty());
         assertTrue(collection.getRegexes(RequestMethod.GET).containsKey("/users/(\\d+)"));
         assertFalse(collection.getRegexes(RequestMethod.ANY).isEmpty());
-        assertEquals(Set.of("users.index"), collection.getAll(RequestMethod.GET).keySet());
+        assertEquals(
+                Set.of("users.index", "users.show"),
+                collection.getAll(RequestMethod.GET).keySet());
     }
 
     @Test
@@ -134,8 +138,38 @@ final class RouteCollectionTest {
                         "users.show", show,
                         "users.delete", delete),
                 shared.getAll(RequestMethod.ANY));
+        assertEquals(
+                Map.of("users.index", index, "users.show", show),
+                shared.getAll(RequestMethod.GET));
         assertEquals(Map.of("users.index", index), shared.getAll(RequestMethod.HEAD));
+        assertEquals(Map.of("users.delete", delete), shared.getAll(RequestMethod.DELETE));
         assertEquals(Map.of("users.create", create), shared.getAll(RequestMethod.POST));
+    }
+
+    @Test
+    void theStaticRoutesComeBeforeTheDynamicRoutes() {
+        var ordered = new RouteCollection();
+        ordered.add(
+                new DynamicRoute("/users/{id}", "users.show", "/show", List.of(), HANDLER)
+                        .withRequestMethods(RequestMethod.GET));
+        ordered.add(
+                new Route("/users", "users.index", HANDLER).withRequestMethods(RequestMethod.GET));
+        ordered.add(
+                new Route("/posts", "posts.create", HANDLER)
+                        .withRequestMethods(RequestMethod.POST));
+
+        assertEquals(
+                List.of("users.index", "users.show"),
+                List.copyOf(ordered.getAll(RequestMethod.GET).keySet()));
+        assertEquals(
+                List.of("/users", "/users/{id}"),
+                List.copyOf(ordered.getPaths(RequestMethod.GET).keySet()));
+        assertEquals(
+                List.of("users.index", "posts.create", "users.show"),
+                List.copyOf(ordered.getAll(RequestMethod.ANY).keySet()));
+        assertEquals(
+                List.of("/users", "/posts", "/users/{id}"),
+                List.copyOf(ordered.getPaths(RequestMethod.ANY).keySet()));
     }
 
     @Test
