@@ -10,6 +10,7 @@ package io.valkyrja.tests.unit.http.routing.dispatcher;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -127,6 +128,17 @@ final class RouterTest {
         var response = router.dispatch(request("/users", RequestMethod.GET));
 
         assertNotNull(response);
+    }
+
+    @Test
+    void dispatchDecodesThePathAndKeepsAPlusSign() {
+        var collection = new RouteCollection();
+        collection.add(new Route("/a+b c", "plus", HANDLER));
+        var router = routerFor(new Matcher(collection, new Container()));
+
+        var response = router.dispatch(request("/a+b%20c", RequestMethod.GET));
+
+        assertNotEquals(StatusCode.NOT_FOUND, response.getStatusCode());
     }
 
     @Test
