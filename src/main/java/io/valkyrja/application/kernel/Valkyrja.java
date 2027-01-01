@@ -11,6 +11,7 @@ package io.valkyrja.application.kernel;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
+import io.valkyrja.application.throwable.exception.ApplicationProviderCycleException;
 import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
@@ -18,7 +19,9 @@ import io.valkyrja.event.provider.contract.ListenerProviderContract;
 import io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract;
 import io.valkyrja.http.routing.provider.contract.HttpRouteProviderContract;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 
 public class Valkyrja implements ApplicationContract {
@@ -57,11 +60,15 @@ public class Valkyrja implements ApplicationContract {
             return providers;
         }
 
-        providers = new ArrayList<>();
+        // Requests share one kernel, so each walk fills its own list. A failed walk then caches
+        // none.
+        List<ComponentProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : config.providers()) {
-            collectProviders(provider);
+            collectProviders(provider, collected, new LinkedHashSet<>());
         }
+
+        providers = collected;
 
         return providers;
     }
@@ -156,11 +163,31 @@ public class Valkyrja implements ApplicationContract {
         return config.version();
     }
 
-    protected void collectProviders(ComponentProviderContract provider) {
-        for (ComponentProviderContract nested : provider.getComponentProviders(this)) {
-            collectProviders(nested);
+    /**
+     * Collect the providers that a provider names, and then the provider.
+     *
+     * @param provider the provider to walk
+     * @param collected the list that the walk fills
+     * @param path the classes of the providers from the config to the provider
+     */
+    protected void collectProviders(
+            ComponentProviderContract provider,
+            List<ComponentProviderContract> collected,
+            Set<Class<?>> path) {
+        // A provider list constructs new instances each time it runs, so the path compares classes.
+        Class<?> providerClass = provider.getClass();
+
+        if (!path.add(providerClass)) {
+            throw new ApplicationProviderCycleException(
+                    providerClass.getName(), path.stream().map(Class::getName).toList());
         }
-        providers.add(provider);
+
+        for (ComponentProviderContract nested : provider.getComponentProviders(this)) {
+            collectProviders(nested, collected, path);
+        }
+
+        path.remove(providerClass);
+        collected.add(provider);
     }
 
     protected void bootstrapTimezone() {

@@ -11,6 +11,7 @@ package io.valkyrja.tests.unit.application.kernel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.Config;
@@ -18,12 +19,15 @@ import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
+import io.valkyrja.application.throwable.exception.ApplicationProviderCycleException;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.provider.ContainerComponentProvider;
 import io.valkyrja.event.provider.EventComponentProvider;
 import io.valkyrja.tests.fixtures.application.provider.CliComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.CycleComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.CycleDependencyComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.HttpComponentProviderFixture;
@@ -103,6 +107,50 @@ final class ValkyrjaTest {
 
         assertEquals(3, first.size());
         assertSame(first, application.getProviders());
+    }
+
+    @Test
+    void getProvidersKeepsARepeatedProvider() {
+        var provider = new CliComponentProviderFixture();
+
+        var application = appWith(provider, provider);
+
+        assertEquals(List.of(provider, provider), application.getProviders());
+        assertEquals(4, application.getContainerProviders().size());
+        assertEquals(2, application.getCliProviders().size());
+    }
+
+    @Test
+    void getProvidersKeepsAProviderThatTwoParentsName() {
+        var application = appWith(new ComponentProviderFixture(), new ComponentProviderFixture());
+
+        assertEquals(6, application.getProviders().size());
+    }
+
+    @Test
+    void getProvidersThrowsOnEachCallForACycle() {
+        var application =
+                appWith(new CliComponentProviderFixture(), new CycleComponentProviderFixture());
+
+        var exception =
+                assertThrows(ApplicationProviderCycleException.class, application::getProviders);
+
+        var first = CycleComponentProviderFixture.class.getName();
+        var second = CycleDependencyComponentProviderFixture.class.getName();
+        assertEquals(
+                "Component provider `"
+                        + first
+                        + "` names itself through its dependencies: "
+                        + first
+                        + " -> "
+                        + second
+                        + " -> "
+                        + first
+                        + ".",
+                exception.getMessage());
+
+        // The failed walk caches no partial list, so the second call reports the cycle again.
+        assertThrows(ApplicationProviderCycleException.class, application::getProviders);
     }
 
     @Test
