@@ -66,16 +66,19 @@ public class Valkyrja implements ApplicationContract {
         }
 
         providers = new ArrayList<>();
+        boolean complete = false;
 
         try {
             for (ComponentProviderContract provider : config.providers()) {
                 collectProviders(provider);
             }
-        } catch (RuntimeException | Error throwable) {
-            // A failed walk caches no partial list, so the next call walks again.
-            providers = List.of();
 
-            throw throwable;
+            complete = true;
+        } finally {
+            // A failed walk caches no partial list, so the next call walks again.
+            if (!complete) {
+                providers = List.of();
+            }
         }
 
         return providers;
