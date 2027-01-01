@@ -26,6 +26,7 @@ import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRouteNameE
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRoutePathException;
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRouteRegexException;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -145,5 +146,18 @@ final class RouteCollectionTest {
     @Test
     void hasRegexFalseWhenMethodHasNoRegexes() {
         assertFalse(collection.hasRegex("/users/(\\d+)", RequestMethod.POST));
+    }
+
+    @Test
+    void anyReturnsTheStaticAndTheDynamicPaths() {
+        assertEquals(
+                Map.of("/users", "users.index", "/users/{id}", "users.show"),
+                collection.getPaths(RequestMethod.ANY));
+    }
+
+    @Test
+    void anUnknownNameOrRegexIsNotFound() {
+        assertFalse(collection.hasName("missing"));
+        assertFalse(collection.hasRegex("/missing/(\\d+)", RequestMethod.ANY));
     }
 }

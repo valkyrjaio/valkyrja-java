@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.server.middleware.throwablecaught;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -36,7 +37,7 @@ final class LogThrowableCaughtMiddlewareTest {
         var handler = mock(ThrowableCaughtHandlerContract.class);
         when(handler.throwableCaught(any(), any(), any())).thenReturn(response);
 
-        middleware.throwableCaught(request, response, throwable, handler);
+        assertSame(response, middleware.throwableCaught(request, response, throwable, handler));
 
         verify(logger).throwable(eq(throwable), any(String.class), any());
         verify(handler).throwableCaught(request, response, throwable);

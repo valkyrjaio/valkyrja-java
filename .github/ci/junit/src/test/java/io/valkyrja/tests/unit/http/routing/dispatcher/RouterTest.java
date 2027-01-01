@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.container.manager.Container;
@@ -29,6 +30,9 @@ import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.middleware.handler.ResponseSentHandler;
 import io.valkyrja.http.middleware.handler.SendingResponseHandler;
 import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
+import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
+import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
+import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.http.routing.collection.RouteCollection;
 import io.valkyrja.http.routing.constant.Regex;
 import io.valkyrja.http.routing.data.DynamicRoute;
@@ -41,8 +45,10 @@ import io.valkyrja.http.routing.middleware.data.RouteMatchedResult;
 import io.valkyrja.http.routing.middleware.handler.RouteDispatchedHandler;
 import io.valkyrja.http.routing.middleware.handler.RouteMatchedHandler;
 import io.valkyrja.http.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.http.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.routing.processor.Processor;
+import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixture;
 import java.util.List;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
@@ -171,5 +177,43 @@ final class RouterTest {
         var response = router.dispatchRoute(request("/users", RequestMethod.GET), route);
 
         assertSame(shortCircuit, response);
+    }
+
+    @Test
+    void dispatchRouteAddsTheMiddlewareOfTheRouteToEachHandler() {
+        var container = new Container();
+        var routeMatched = mock(RouteMatchedHandlerContract.class);
+        var routeDispatched = mock(RouteDispatchedHandlerContract.class);
+        var throwableCaught = mock(ThrowableCaughtHandlerContract.class);
+        var sendingResponse = mock(SendingResponseHandlerContract.class);
+        var responseSent = mock(ResponseSentHandlerContract.class);
+        var route =
+                new Route("/users", "users.index", HANDLER)
+                        .withRouteMatchedMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withRouteDispatchedMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withThrowableCaughtMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withSendingResponseMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withResponseSentMiddleware(PassThroughHttpMiddlewareFixture.class);
+        when(routeMatched.routeMatched(any(), any()))
+                .thenReturn(new RouteMatchedResult(route, new EmptyResponse()));
+        var router =
+                new Router(
+                        container,
+                        new Matcher(new RouteCollection(), container),
+                        new ResponseFactory(),
+                        throwableCaught,
+                        routeMatched,
+                        new RouteNotMatchedHandler(container),
+                        routeDispatched,
+                        sendingResponse,
+                        responseSent);
+
+        var ignored = router.dispatchRoute(request("/users", RequestMethod.GET), route);
+
+        verify(routeMatched).add(PassThroughHttpMiddlewareFixture.class);
+        verify(routeDispatched).add(PassThroughHttpMiddlewareFixture.class);
+        verify(throwableCaught).add(PassThroughHttpMiddlewareFixture.class);
+        verify(sendingResponse).add(PassThroughHttpMiddlewareFixture.class);
+        verify(responseSent).add(PassThroughHttpMiddlewareFixture.class);
     }
 }

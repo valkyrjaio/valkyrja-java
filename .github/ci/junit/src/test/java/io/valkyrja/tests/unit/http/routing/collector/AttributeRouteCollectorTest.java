@@ -20,8 +20,10 @@ import io.valkyrja.http.routing.collector.AttributeRouteCollector;
 import io.valkyrja.http.routing.constant.Regex;
 import io.valkyrja.http.routing.data.contract.DynamicRouteContract;
 import io.valkyrja.http.routing.data.contract.RouteContract;
+import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixture;
 import io.valkyrja.tests.fixtures.http.routing.AnnotatedHttpControllerFixture;
 import io.valkyrja.tests.fixtures.http.routing.RoutingCombinationsHttpControllerFixture;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -233,5 +235,17 @@ final class AttributeRouteCollectorTest {
                 dynamic.getRegex());
         assertEquals(1, dynamic.getParameters().size());
         assertEquals("id", dynamic.getParameters().get(0).getName());
+    }
+
+    @Test
+    void middlewareIsAddedToEachStageThatItSupports() {
+        var middleware = List.of(PassThroughHttpMiddlewareFixture.class);
+        var route = routes.get("api.index.list");
+
+        assertEquals(middleware, route.getRouteMatchedMiddleware());
+        assertEquals(middleware, route.getRouteDispatchedMiddleware());
+        assertEquals(middleware, route.getThrowableCaughtMiddleware());
+        assertEquals(middleware, route.getSendingResponseMiddleware());
+        assertEquals(middleware, route.getResponseSentMiddleware());
     }
 }

@@ -25,6 +25,8 @@ import io.valkyrja.http.routing.throwable.exception.HttpRoutingNoRequestStructEx
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingNoResponseStructException;
 import io.valkyrja.http.struct.request.contract.RequestStructContract;
 import io.valkyrja.http.struct.response.contract.ResponseStructContract;
+import io.valkyrja.tests.fixtures.http.middleware.PassThroughHttpMiddlewareFixture;
+import java.util.List;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
@@ -136,5 +138,22 @@ final class RouteTest {
 
         assertTrue(updated.hasRequestMethod(RequestMethod.GET));
         assertTrue(updated.hasRequestMethod(RequestMethod.POST));
+    }
+
+    @Test
+    void eachStageReturnsItsMiddleware() {
+        var middleware = List.of(PassThroughHttpMiddlewareFixture.class);
+        var route =
+                route().withRouteMatchedMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withRouteDispatchedMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withThrowableCaughtMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withSendingResponseMiddleware(PassThroughHttpMiddlewareFixture.class)
+                        .withResponseSentMiddleware(PassThroughHttpMiddlewareFixture.class);
+
+        assertEquals(middleware, route.getRouteMatchedMiddleware());
+        assertEquals(middleware, route.getRouteDispatchedMiddleware());
+        assertEquals(middleware, route.getThrowableCaughtMiddleware());
+        assertEquals(middleware, route.getSendingResponseMiddleware());
+        assertEquals(middleware, route.getResponseSentMiddleware());
     }
 }

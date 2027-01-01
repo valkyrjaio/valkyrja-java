@@ -49,4 +49,14 @@ final class ResponseFileGeneratorTest {
 
         assertTrue(Files.readString(target).contains("body=payload"));
     }
+
+    @Test
+    void writesTheWholeBodyFromAnyPosition() {
+        var response = Response.create("payload", StatusCode.OK, new HeaderCollection());
+        var ignored = response.getBody().getContents();
+
+        var contents = new ResponseFileGenerator(response, "/tmp/unused").generateFileContents();
+
+        assertTrue(contents.contains("body=payload\n"));
+    }
 }

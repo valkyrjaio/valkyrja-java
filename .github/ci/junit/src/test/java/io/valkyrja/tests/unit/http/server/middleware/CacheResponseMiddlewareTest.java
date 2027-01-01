@@ -9,7 +9,9 @@
 package io.valkyrja.tests.unit.http.server.middleware;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -198,5 +200,38 @@ final class CacheResponseMiddlewareTest {
         cache.requestReceived(request, receivedHandler());
 
         assertTrue(file.exists());
+    }
+
+    @Test
+    void requestReceivedKeepsACacheFileThatIsNotExpired(@TempDir Path dir) throws IOException {
+        var cache = new ExposedCache(dir.toString());
+        var request = request();
+        var cacheFile = new File(cache.pathFor(request));
+        writeCacheFile(cacheFile.getPath());
+
+        cache.requestReceived(request, receivedHandler());
+
+        assertTrue(cacheFile.exists());
+    }
+
+    @Test
+    void eachPathHasItsOwnCacheFile(@TempDir Path dir) {
+        var cache = new ExposedCache(dir.toString());
+        var other = mock(ServerRequestContract.class);
+        when(other.getUri()).thenReturn(new Uri("/other"));
+        when(other.getMethod()).thenReturn(RequestMethod.GET);
+
+        assertNotEquals(cache.pathFor(request()), cache.pathFor(other));
+    }
+
+    @Test
+    void requestReceivedReturnsTheResultOfTheHandler(@TempDir Path dir) {
+        var handler = mock(RequestReceivedHandlerContract.class);
+        var result = new RequestReceivedResult(request(), null);
+        when(handler.requestReceived(any())).thenReturn(result);
+
+        assertSame(
+                result,
+                new CacheResponseMiddleware(dir.toString()).requestReceived(request(), handler));
     }
 }

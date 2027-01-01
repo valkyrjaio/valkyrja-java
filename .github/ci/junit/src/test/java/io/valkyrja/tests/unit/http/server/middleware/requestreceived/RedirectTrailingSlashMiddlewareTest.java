@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.server.middleware.requestreceived;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -45,6 +46,7 @@ final class RedirectTrailingSlashMiddlewareTest {
         var result = middleware.requestReceived(requestWithPath("/users/"), passThroughHandler());
 
         assertNotNull(result.response());
+        assertEquals("/users", result.response().getHeaders().getHeaderLine("location"));
     }
 
     @Test
