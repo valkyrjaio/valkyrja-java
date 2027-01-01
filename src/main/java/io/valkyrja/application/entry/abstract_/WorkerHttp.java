@@ -14,16 +14,24 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
+import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestBodyTooLargeException;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -159,12 +167,13 @@ public abstract class WorkerHttp extends App {
     }
 
     /**
-     * Read a request and handle it, or answer 400 to a request that is not valid.
+     * Read a request and handle it, or answer a request that cannot be read.
      *
      * @param app the frozen parent application (returned by {@link #bootstrap})
      * @param data the container data snapshot captured after {@link #bootstrap}
      * @param request reads the current HTTP request from the native runtime request
      * @param emitter writes the response to the native runtime response
+     * @throws HttpRequestIncompleteBodyException if the client breaks off
      */
     public void handle(
             ApplicationContract app,
@@ -175,6 +184,13 @@ public abstract class WorkerHttp extends App {
 
         try {
             serverRequest = request.get();
+        } catch (HttpRequestIncompleteBodyException e) {
+            // No client is left to answer, and only the runtime can close its connection.
+            throw e;
+        } catch (HttpRequestBodyTooLargeException e) {
+            emitter.accept(getTooLargeRequestResponse());
+
+            return;
         } catch (HttpInvalidArgumentException e) {
             emitter.accept(getInvalidRequestResponse());
 
@@ -191,6 +207,44 @@ public abstract class WorkerHttp extends App {
      */
     public ResponseContract getInvalidRequestResponse() {
         return Response.create("", StatusCode.BAD_REQUEST, null);
+    }
+
+    /**
+     * Get the response to a request whose body is larger than the limit.
+     *
+     * @return the response
+     */
+    public ResponseContract getTooLargeRequestResponse() {
+        return Response.create(
+                "",
+                StatusCode.CONTENT_TOO_LARGE,
+                new HeaderCollection(new Header(HeaderName.CONNECTION, "close")));
+    }
+
+    /**
+     * Read the raw request body from a stream of the runtime.
+     *
+     * @param input the stream of the runtime
+     * @param limit the largest body, in bytes
+     * @return the raw request body
+     * @throws HttpRequestBodyTooLargeException if the body holds more bytes than the limit
+     * @throws HttpRequestIncompleteBodyException if the client breaks off
+     */
+    public byte[] readBody(InputStream input, int limit) {
+        try {
+            byte[] body = input.readNBytes(limit);
+
+            // A client that is still sending can miss the answer on a closed connection, so the
+            // rest of a larger body is read and discarded.
+            if (input.transferTo(OutputStream.nullOutputStream()) > 0) {
+                throw new HttpRequestBodyTooLargeException(
+                        "The request body holds more than " + limit + " bytes");
+            }
+
+            return body;
+        } catch (IOException e) {
+            throw new HttpRequestIncompleteBodyException("The client broke off", e);
+        }
     }
 
     /**

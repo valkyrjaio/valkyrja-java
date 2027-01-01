@@ -620,6 +620,39 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 8. Separate two cookies with `; ` where your code writes a `Cookie` header. `a=1;b=2` gave the
    cookie `b` in version 26, and now it gives none. A browser always writes the space.
 
+#### A request body has a limit
+
+This change affects an application that receives a request body above 8 MiB, that has its own
+implementation of `io.valkyrja.application.data.contract.HttpConfigContract`, that calls the
+constructor of `HttpConfig` with every argument, or that calls or overrides one of these methods:
+
+- `getRequest()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+- `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+
+Version 26 read a body of any size into memory, and `NettyHttp` refused a body above 64 KiB. Each
+entry now keeps no more than `requestBodyLimit` of the config, and answers a larger body with the
+status code 413.
+
+1. Add `requestBodyLimit` to your config. It is the last argument of `HttpConfig`:
+
+   ```java
+   // Before
+   public record AppHttpConfig(...) implements HttpConfigContract {}
+
+   // After
+   public record AppHttpConfig(..., Integer requestBodyLimit) implements HttpConfigContract {}
+   ```
+
+2. Give the limit to `getRequest()` and `readBody()`, and take it in an override:
+
+   ```java
+   // Before
+   ServerRequestContract request = ExchangeHttp.getRequest(exchange);
+
+   // After
+   ServerRequestContract request = ExchangeHttp.getRequest(exchange, config.requestBodyLimit());
+   ```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

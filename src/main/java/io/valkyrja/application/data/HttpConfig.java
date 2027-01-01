@@ -42,7 +42,8 @@ public record HttpConfig(
         List<Class<? extends RouteDispatchedMiddlewareContract>> routeDispatchedMiddleware,
         List<Class<? extends ThrowableCaughtMiddlewareContract>> throwableCaughtMiddleware,
         List<Class<? extends SendingResponseMiddlewareContract>> sendingResponseMiddleware,
-        List<Class<? extends ResponseSentMiddlewareContract>> responseSentMiddleware)
+        List<Class<? extends ResponseSentMiddlewareContract>> responseSentMiddleware,
+        Integer requestBodyLimit)
         implements HttpConfigContract {
 
     public HttpConfig {
@@ -77,6 +78,7 @@ public record HttpConfig(
                 List.of(),
                 List.of(LogThrowableCaughtMiddleware.class),
                 List.of(),
-                List.of());
+                List.of(),
+                8 * 1024 * 1024);
     }
 }

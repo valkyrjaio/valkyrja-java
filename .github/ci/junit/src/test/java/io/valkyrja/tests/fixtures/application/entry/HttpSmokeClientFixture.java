@@ -50,6 +50,61 @@ public final class HttpSmokeClientFixture {
     }
 
     /**
+     * Send {@code POST /} with a body of zeros to {@code localhost:port}, and return the full raw
+     * HTTP response.
+     *
+     * @param port the port to connect to
+     * @param size the size of the body, in bytes
+     * @param chunked whether the request has no content length
+     * @return the raw HTTP response, one character for each byte
+     * @throws IOException if the socket cannot be opened, written or read
+     */
+    public static String sendBody(int port, int size, boolean chunked) throws IOException {
+        try (Socket socket = new Socket("localhost", port)) {
+            OutputStream out = socket.getOutputStream();
+            String length = chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + size;
+            out.write(
+                    ("POST / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                                    + length
+                                    + "\r\n\r\n")
+                            .getBytes(StandardCharsets.ISO_8859_1));
+
+            if (chunked) {
+                out.write(
+                        (Integer.toHexString(size) + "\r\n").getBytes(StandardCharsets.ISO_8859_1));
+            }
+
+            out.write(new byte[size]);
+
+            if (chunked) {
+                out.write("\r\n0\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
+            }
+
+            out.flush();
+
+            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    /**
+     * Send a part of a raw request to {@code localhost:port}, end the sending side, and return what
+     * the server answers.
+     *
+     * @param port the port to connect to
+     * @param request the part of the raw HTTP request, one character for each byte
+     * @return the raw HTTP response, one character for each byte
+     * @throws IOException if the socket cannot be opened, written or read
+     */
+    public static String breakOff(int port, String request) throws IOException {
+        try (Socket socket = new Socket("localhost", port)) {
+            socket.getOutputStream().write(request.getBytes(StandardCharsets.ISO_8859_1));
+            socket.shutdownOutput();
+
+            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    /**
      * Get the value of each {@code Set-Cookie} line of a raw HTTP response.
      *
      * @param response the raw HTTP response text

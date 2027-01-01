@@ -13,9 +13,8 @@ import io.valkyrja.application.entry.abstract_.WorkerHttp;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.response.contract.ResponseContract;
-import io.valkyrja.throwable.exception.RuntimeException;
-import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.ByteBuffer;
@@ -68,11 +67,18 @@ public class JettyHttp extends WorkerHttp {
                 new Handler.Abstract() {
                     @Override
                     public boolean handle(Request request, Response response, Callback callback) {
-                        JettyHttp.this.handle(
-                                app,
-                                data,
-                                () -> getRequest(request),
-                                frameworkResponse -> emit(frameworkResponse, response, callback));
+                        try {
+                            JettyHttp.this.handle(
+                                    app,
+                                    data,
+                                    () -> getRequest(request, config.requestBodyLimit()),
+                                    frameworkResponse ->
+                                            emit(frameworkResponse, response, callback));
+                        } catch (HttpRequestIncompleteBodyException e) {
+                            request.getConnectionMetaData().getConnection().close();
+                            callback.failed(e);
+                        }
+
                         return true;
                     }
                 });
@@ -85,9 +91,10 @@ public class JettyHttp extends WorkerHttp {
      * Get the framework request from a Jetty request.
      *
      * @param jettyRequest the incoming Jetty request
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the current server request
      */
-    public ServerRequestContract getRequest(Request jettyRequest) {
+    public ServerRequestContract getRequest(Request jettyRequest, int requestBodyLimit) {
         HttpURI uri = jettyRequest.getHttpURI();
         String requestUri = uri.getPathQuery() != null ? uri.getPathQuery() : uri.getPath();
 
@@ -110,7 +117,7 @@ public class JettyHttp extends WorkerHttp {
                 jettyRequest.getConnectionMetaData().getProtocol(),
                 remoteAddr,
                 headers,
-                readBody(jettyRequest));
+                readBody(jettyRequest, requestBodyLimit));
     }
 
     /**
@@ -137,13 +144,10 @@ public class JettyHttp extends WorkerHttp {
      * Read the raw request body from a Jetty request.
      *
      * @param jettyRequest the incoming Jetty request
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the raw request body
      */
-    public byte[] readBody(Request jettyRequest) {
-        try {
-            return Request.asInputStream(jettyRequest).readAllBytes();
-        } catch (IOException e) {
-            throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
-        }
+    public byte[] readBody(Request jettyRequest, int requestBodyLimit) {
+        return readBody(Request.asInputStream(jettyRequest), requestBodyLimit);
     }
 }

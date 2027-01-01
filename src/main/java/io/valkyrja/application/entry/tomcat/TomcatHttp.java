@@ -13,8 +13,11 @@ import io.valkyrja.application.entry.abstract_.WorkerHttp;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.throwable.exception.RuntimeException;
+import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,7 +27,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apache.catalina.Context;
 import org.apache.catalina.LifecycleException;
+import org.apache.catalina.Valve;
+import org.apache.catalina.connector.Request;
+import org.apache.catalina.connector.Response;
 import org.apache.catalina.startup.Tomcat;
+import org.apache.catalina.valves.ValveBase;
+import org.apache.coyote.ActionCode;
+import org.apache.coyote.CloseNowException;
 
 /**
  * HTTP entry point for the embedded Tomcat worker runtime.
@@ -73,23 +82,56 @@ public class TomcatHttp extends WorkerHttp {
                 "valkyrja",
                 new HttpServlet() {
                     @Override
-                    protected void service(HttpServletRequest req, HttpServletResponse resp) {
-                        handle(app, data, () -> getRequest(req), response -> emit(response, resp));
+                    protected void service(HttpServletRequest req, HttpServletResponse resp)
+                            throws IOException {
+                        try {
+                            handle(
+                                    app,
+                                    data,
+                                    () -> getRequest(req, config.requestBodyLimit()),
+                                    response -> emit(response, resp));
+                        } catch (HttpRequestIncompleteBodyException e) {
+                            throw new CloseNowException(e);
+                        }
                     }
                 });
         ctx.addServletMappingDecoded("/*", "valkyrja");
+        ctx.getPipeline().addValve(getCloseValve());
 
         tomcat.start();
         return tomcat;
     }
 
     /**
+     * Get the valve that closes the connection of a client that breaks off.
+     *
+     * @return the valve
+     */
+    public Valve getCloseValve() {
+        return new ValveBase(true) {
+            @Override
+            public void invoke(Request request, Response response)
+                    throws IOException, ServletException {
+                getNext().invoke(request, response);
+
+                // Tomcat answers 500 to this exception until the response is committed.
+                if (request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)
+                        instanceof CloseNowException) {
+                    response.getCoyoteResponse().action(ActionCode.CLOSE_NOW, null);
+                }
+            }
+        };
+    }
+
+    /**
      * Get the framework request from a Tomcat servlet request.
      *
      * @param request the incoming servlet request
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the current server request
      */
-    public ServerRequestContract getRequest(HttpServletRequest request) {
+    public ServerRequestContract getRequest(
+            HttpServletRequest request, int requestBodyLimit) {
         String queryString = request.getQueryString();
         String requestUri =
                 queryString != null
@@ -111,7 +153,7 @@ public class TomcatHttp extends WorkerHttp {
                 request.getProtocol(),
                 request.getRemoteAddr(),
                 headers,
-                readBody(request));
+                readBody(request, requestBodyLimit));
     }
 
     /**
@@ -138,11 +180,12 @@ public class TomcatHttp extends WorkerHttp {
      * Read the raw request body from a Tomcat servlet request.
      *
      * @param request the incoming servlet request
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the raw request body
      */
-    public byte[] readBody(HttpServletRequest request) {
+    public byte[] readBody(HttpServletRequest request, int requestBodyLimit) {
         try {
-            return request.getInputStream().readAllBytes();
+            return readBody(request.getInputStream(), requestBodyLimit);
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }

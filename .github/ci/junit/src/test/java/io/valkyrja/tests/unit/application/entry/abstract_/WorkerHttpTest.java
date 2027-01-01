@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -32,12 +33,15 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestBodyTooLargeException;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.contract.StreamContract;
@@ -314,6 +318,46 @@ final class WorkerHttpTest {
                 emitted::set);
 
         assertEquals(StatusCode.BAD_REQUEST, emitted.get().getStatusCode());
+    }
+
+    @Test
+    void handleAnswers413ToABodyThatIsTooLarge() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var data = (ContainerData) app.getContainer().getData();
+        var emitted = new AtomicReference<ResponseContract>();
+
+        WorkerHttp.handle(
+                app,
+                data,
+                () -> {
+                    throw new HttpRequestBodyTooLargeException("too large");
+                },
+                emitted::set);
+
+        assertEquals(StatusCode.CONTENT_TOO_LARGE, emitted.get().getStatusCode());
+        assertEquals("close", emitted.get().getHeaders().getHeaderLine(HeaderName.CONNECTION));
+    }
+
+    @Test
+    void handleSendsNoAnswerWhereTheClientBreaksOff() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var data = (ContainerData) app.getContainer().getData();
+        var emitted = new AtomicReference<ResponseContract>();
+        var exception = new HttpRequestIncompleteBodyException("broke off");
+
+        assertSame(
+                exception,
+                assertThrows(
+                        HttpRequestIncompleteBodyException.class,
+                        () ->
+                                WorkerHttp.handle(
+                                        app,
+                                        data,
+                                        () -> {
+                                            throw exception;
+                                        },
+                                        emitted::set)));
+        assertNull(emitted.get());
     }
 
     @Test

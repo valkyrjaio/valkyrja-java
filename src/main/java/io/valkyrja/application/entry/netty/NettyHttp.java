@@ -12,8 +12,11 @@ import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.SimpleChannelInboundHandler;
@@ -23,11 +26,16 @@ import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.FullHttpResponse;
+import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpObjectAggregator;
+import io.netty.handler.codec.http.HttpRequest;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpServerCodec;
+import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.HttpVersion;
+import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.entry.abstract_.WorkerHttp;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
@@ -90,7 +98,14 @@ public class NettyHttp extends WorkerHttp {
                                         @Override
                                         protected void initChannel(SocketChannel ch) {
                                             ch.pipeline().addLast(new HttpServerCodec());
-                                            ch.pipeline().addLast(new HttpObjectAggregator(65_536));
+                                            ch.pipeline()
+                                                    .addLast(
+                                                            getBodyLimitHandler(
+                                                                    config.requestBodyLimit()));
+                                            ch.pipeline()
+                                                    .addLast(
+                                                            new HttpObjectAggregator(
+                                                                    config.requestBodyLimit()));
                                             ch.pipeline()
                                                     .addLast(
                                                             new SimpleChannelInboundHandler<
@@ -184,6 +199,17 @@ public class NettyHttp extends WorkerHttp {
      * @param ctx the Netty channel handler context to write through
      */
     public void emit(ResponseContract response, ChannelHandlerContext ctx) {
+        write(response, ctx).addListener(ChannelFutureListener.CLOSE);
+    }
+
+    /**
+     * Write a framework response back out through the Netty channel.
+     *
+     * @param response the framework response
+     * @param ctx the Netty channel handler context to write through
+     * @return the result of the write
+     */
+    public ChannelFuture write(ResponseContract response, ChannelHandlerContext ctx) {
         byte[] body = getBodyBytes(response);
 
         FullHttpResponse nettyResponse =
@@ -196,6 +222,55 @@ public class NettyHttp extends WorkerHttp {
         sendHeaders(response, nettyResponse.headers()::add);
         nettyResponse.headers().set(HttpHeaderNames.CONTENT_LENGTH, body.length);
 
-        ctx.writeAndFlush(nettyResponse).addListener(ChannelFutureListener.CLOSE);
+        return ctx.writeAndFlush(nettyResponse);
+    }
+
+    /**
+     * Get the channel handler that answers 413 to a request body larger than the limit.
+     *
+     * @param requestBodyLimit the largest request body, in bytes
+     * @return the channel handler
+     */
+    public ChannelHandler getBodyLimitHandler(int requestBodyLimit) {
+        return new ChannelInboundHandlerAdapter() {
+            private long size;
+            private boolean tooLarge;
+
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object message) {
+                if (!tooLarge && isTooLarge(message)) {
+                    tooLarge = true;
+                    write(getTooLargeRequestResponse(), ctx);
+                }
+
+                if (!tooLarge) {
+                    ctx.fireChannelRead(message);
+
+                    return;
+                }
+
+                // A client that is still sending can miss the answer on a closed connection, so the
+                // rest of the body is discarded first.
+                ReferenceCountUtil.release(message);
+
+                if (message instanceof LastHttpContent) {
+                    ctx.close();
+                }
+            }
+
+            private boolean isTooLarge(Object message) {
+                if (message instanceof HttpRequest request) {
+                    size = 0;
+
+                    return HttpUtil.getContentLength(request, 0L) > requestBodyLimit;
+                }
+
+                if (message instanceof HttpContent content) {
+                    size += content.content().readableBytes();
+                }
+
+                return size > requestBodyLimit;
+            }
+        };
     }
 }
