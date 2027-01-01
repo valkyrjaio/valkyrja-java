@@ -17,6 +17,7 @@ import static org.mockito.Mockito.mock;
 import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.enum_.OptionType;
 import io.valkyrja.cli.interaction.message.Message;
+import io.valkyrja.cli.interaction.message.contract.MessageContract;
 import io.valkyrja.cli.interaction.option.Option;
 import io.valkyrja.cli.interaction.option.contract.OptionContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
@@ -34,6 +35,7 @@ import io.valkyrja.cli.routing.enum_.OptionValueMode;
 import io.valkyrja.cli.server.command.HelpCommand;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -177,5 +179,40 @@ final class HelpCommandTest {
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("ping")));
         // Global options are always shown even when the command has none of its own.
         assertTrue(output.getMessages().stream().anyMatch(m -> m.getText().contains("--quiet")));
+    }
+
+    @Test
+    void runIndentsTheFirstLineOfTheText() {
+        collection.add(
+                new Route("ping", "Ping the server", (c, r) -> new EmptyOutput())
+                        .withHelpText(() -> new Message("Extended help text.")));
+
+        var text = helpTextFor("ping");
+
+        assertTrue(text.contains("Description:\n  Ping the server\n"), text);
+        assertTrue(text.contains("Usage:\n  ping [global options]\n"), text);
+        assertTrue(text.contains("Help:\n  Extended help text.\n"), text);
+    }
+
+    @Test
+    void runWrapsALineOfMoreThanOneHundredCharacters() {
+        // Together with the indent and the space, the two words fill exactly 100 characters.
+        var first = "a".repeat(50);
+        var second = "b".repeat(47);
+        collection.add(
+                new Route("fits", first + " " + second + " c d", (c, r) -> new EmptyOutput()));
+        collection.add(new Route("long", first + " " + second + "b", (c, r) -> new EmptyOutput()));
+
+        var fits = helpTextFor("fits");
+        var tooLong = helpTextFor("long");
+
+        assertTrue(fits.contains("\n  " + first + " " + second + "\n  c d\n"), fits);
+        assertTrue(tooLong.contains("\n  " + first + "\n  " + second + "b\n"), tooLong);
+    }
+
+    private String helpTextFor(String commandName) {
+        return command(routeAskingFor(commandName)).run().getMessages().stream()
+                .map(MessageContract::getText)
+                .collect(Collectors.joining());
     }
 }
