@@ -118,6 +118,8 @@ final class ListenerCollectionTest {
 
         collection.removeListenersForEvent(event);
         assertFalse(collection.hasListenersForEvent(event));
+        // The listener itself goes too, not only its entry under the event.
+        assertFalse(collection.hasListener(listener));
 
         collection.setListenersForEventById(EventFixture.class, listener);
         assertTrue(collection.hasListenersForEventById(EventFixture.class));
