@@ -423,6 +423,29 @@ if (handle != null) {
 }
 ```
 
+#### `StreamContract` reads and writes bytes
+
+This change affects an application with its own implementation of
+`io.valkyrja.http.message.stream.contract.StreamContract`.
+
+The contract declares `getBytes()` and `writeBytes()`. A `String` holds characters and not bytes,
+so the methods of version 26 damage content that is not text, such as an image.
+
+1. Add both methods to the class. `getBytes()` returns a copy of the bytes from the position to the end,
+   and moves the position to the end. `writeBytes()` writes where `write()` writes, moves the position
+   to the end of the written bytes, and returns their number.
+   `getBytes()` throws where `getContents()` throws, and `writeBytes()` throws where `write()`
+   throws:
+
+   ```java
+   // After
+   @Override
+   public byte[] getBytes() { /* ... */ }
+
+   @Override
+   public int writeBytes(byte[] bytes) { /* ... */ }
+   ```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

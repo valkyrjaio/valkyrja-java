@@ -40,11 +40,27 @@ public interface StreamContract {
 
     int write(String string);
 
+    /**
+     * Write a copy of the bytes to the place where {@code write} writes, move the position to their
+     * end, and get the number of bytes written.
+     *
+     * @param bytes the bytes
+     * @return the number of bytes written
+     */
+    int writeBytes(byte[] bytes);
+
     boolean isReadable();
 
     String read(int length);
 
     String getContents();
+
+    /**
+     * Get a copy of the bytes from the position to the end, and move the position to the end.
+     *
+     * @return the bytes
+     */
+    byte[] getBytes();
 
     Map<String, Object> getMetadata();
 

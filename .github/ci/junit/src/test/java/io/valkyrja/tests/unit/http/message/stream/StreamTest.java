@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -134,6 +135,9 @@ final class StreamTest {
             stream.close();
         }
 
+        assertThrows(HttpStreamUnreadableStreamException.class, stream::getBytes);
+        assertThrows(
+                HttpStreamUnwritableStreamException.class, () -> stream.writeBytes(new byte[] {1}));
         assertThrows(HttpStreamUnreadableStreamException.class, () -> stream.read(1));
         assertThrows(HttpStreamUnreadableStreamException.class, stream::getContents);
         assertThrows(HttpStreamUnwritableStreamException.class, () -> stream.write("a"));
@@ -304,5 +308,84 @@ final class StreamTest {
     @Test
     void detachReturnsTheUnderlyingHandle() {
         assertNotNull(new Stream().detach());
+    }
+
+    @Test
+    void givesBackEveryByteThatItTook() {
+        var bytes = new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00, 0x0a};
+        var stream = new Stream();
+
+        assertEquals(5, stream.writeBytes(bytes));
+        assertEquals(5, stream.tell());
+        stream.rewind();
+
+        assertArrayEquals(bytes, stream.getBytes());
+        assertEquals(5, stream.tell());
+        assertArrayEquals(new byte[0], stream.getBytes());
+    }
+
+    @Test
+    void writesBytesAtThePositionAndReadsTheRest() {
+        var stream = new Stream();
+        stream.writeBytes(new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00, 0x0a});
+        stream.seek(1, StreamContract.SEEK_SET);
+
+        assertEquals(1, stream.writeBytes(new byte[] {(byte) 0xfe}));
+        assertArrayEquals(new byte[] {(byte) 0xff, 0x00, 0x0a}, stream.getBytes());
+
+        stream.rewind();
+
+        assertArrayEquals(
+                new byte[] {(byte) 0x89, (byte) 0xfe, (byte) 0xff, 0x00, 0x0a}, stream.getBytes());
+    }
+
+    @Test
+    void textAndBytesShareUtf8() {
+        var stream = new Stream();
+        stream.write("é");
+        stream.writeBytes(new byte[] {(byte) 0xc3, (byte) 0xa8});
+        stream.rewind();
+
+        assertArrayEquals(
+                new byte[] {(byte) 0xc3, (byte) 0xa9, (byte) 0xc3, (byte) 0xa8}, stream.getBytes());
+
+        stream.rewind();
+
+        assertEquals("éè", stream.getContents());
+    }
+
+    @Test
+    void bytesFollowTheMode() {
+        var bytes = new byte[] {(byte) 0xff};
+        var writeOnly = new Stream(PhpWrapper.memory, Mode.WRITE, ModeTranslation.BINARY_SAFE);
+        var readOnly = new Stream(PhpWrapper.memory, Mode.READ, ModeTranslation.BINARY_SAFE);
+
+        assertThrows(HttpStreamUnreadableStreamException.class, writeOnly::getBytes);
+        assertThrows(HttpStreamUnwritableStreamException.class, () -> readOnly.writeBytes(bytes));
+    }
+
+    @Test
+    void writesBytesAtTheEndInAnAppendMode() {
+        var stream =
+                new Stream(PhpWrapper.memory, Mode.WRITE_READ_END, ModeTranslation.BINARY_SAFE);
+        stream.writeBytes(new byte[] {(byte) 0x89, 0x50});
+        stream.rewind();
+        stream.writeBytes(new byte[] {(byte) 0xff});
+        stream.rewind();
+
+        assertArrayEquals(new byte[] {(byte) 0x89, 0x50, (byte) 0xff}, stream.getBytes());
+    }
+
+    @Test
+    void copiesTheBytesThatItTakesAndGives() {
+        var bytes = new byte[] {(byte) 0x89, 0x50};
+        var stream = new Stream();
+        stream.writeBytes(bytes);
+        bytes[0] = 0;
+        stream.rewind();
+        stream.getBytes()[1] = 0;
+        stream.rewind();
+
+        assertArrayEquals(new byte[] {(byte) 0x89, 0x50}, stream.getBytes());
     }
 }
