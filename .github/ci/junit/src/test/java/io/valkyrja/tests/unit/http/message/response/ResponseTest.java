@@ -11,6 +11,10 @@ package io.valkyrja.tests.unit.http.message.response;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.StatusCode;
@@ -19,6 +23,7 @@ import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.stream.Stream;
+import io.valkyrja.http.message.stream.contract.StreamContract;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -141,6 +146,17 @@ final class ResponseTest {
 
         assertEquals("payload", captureStdout(response::sendBody));
         assertEquals("payload", body.getContents());
+    }
+
+    @Test
+    void sendBodyPrintsABodyThatCannotSeek() {
+        var body = mock(StreamContract.class);
+        when(body.isSeekable()).thenReturn(false);
+        when(body.getContents()).thenReturn("payload");
+        var response = new Response(body, StatusCode.OK, new HeaderCollection());
+
+        assertEquals("payload", captureStdout(response::sendBody));
+        verify(body, never()).rewind();
     }
 
     @Test
