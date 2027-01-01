@@ -10,6 +10,7 @@ package io.valkyrja.tests.unit.http.message.uri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -218,5 +219,13 @@ final class UriTest {
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(65536));
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(0));
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(-1));
+    }
+
+    @Test
+    void toStringGivesTheSameTextAgain() {
+        var uri = new Uri("/path");
+
+        assertEquals("/path", uri.toString());
+        assertSame(uri.toString(), uri.toString());
     }
 }
