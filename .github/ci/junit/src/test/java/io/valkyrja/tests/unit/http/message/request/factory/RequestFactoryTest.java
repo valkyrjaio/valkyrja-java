@@ -21,10 +21,12 @@ import io.valkyrja.http.message.request.contract.JsonServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
+import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link RequestFactory}. */
@@ -142,6 +144,28 @@ final class RequestFactoryTest {
         assertEquals("1", request.getQueryParams().getAll().get("q"));
         assertEquals("abc", request.getCookieParams().getAll().get("session"));
         assertEquals("1", ((JsonServerRequestContract) request).getParsedJson().getAll().get("b"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "PROPFIND, example.com, {}",
+        "POST, bad host, {}",
+        "POST, example.com, not json",
+        "POST, example.com, 5"
+    })
+    void jsonFromGlobalsRejectsAnInvalidRequest(String method, String host, String body) {
+        Map<String, String> server =
+                Map.of(
+                        "REQUEST_METHOD",
+                        method,
+                        "HTTP_HOST",
+                        host,
+                        "CONTENT_TYPE",
+                        "application/json");
+
+        assertThrows(
+                HttpInvalidArgumentException.class,
+                () -> RequestFactory.jsonFromGlobals(server, body));
     }
 
     @Test
