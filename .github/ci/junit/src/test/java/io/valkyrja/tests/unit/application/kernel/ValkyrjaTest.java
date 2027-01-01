@@ -31,7 +31,6 @@ import io.valkyrja.tests.fixtures.application.provider.CliComponentProviderFixtu
 import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.CycleComponentProviderFixture;
-import io.valkyrja.tests.fixtures.application.provider.CycleDependencyComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.HttpComponentProviderFixture;
@@ -143,18 +142,10 @@ final class ValkyrjaTest {
         var exception =
                 assertThrows(ApplicationProviderCycleException.class, application::getProviders);
 
-        var first = CycleComponentProviderFixture.class.getName();
-        var second = CycleDependencyComponentProviderFixture.class.getName();
         assertEquals(
-                "Component provider `"
-                        + first
-                        + "` names itself through its dependencies: "
-                        + first
-                        + " -> "
-                        + second
-                        + " -> "
-                        + first
-                        + ".",
+                "Component provider `CycleComponentProviderFixture` names itself through its"
+                        + " dependencies: CycleComponentProviderFixture ->"
+                        + " CycleDependencyComponentProviderFixture -> CycleComponentProviderFixture.",
                 exception.getMessage());
 
         // The failed walk caches no partial list, so the second call reports the cycle again.

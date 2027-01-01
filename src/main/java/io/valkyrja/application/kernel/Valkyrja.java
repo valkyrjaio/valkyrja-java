@@ -187,7 +187,8 @@ public class Valkyrja implements ApplicationContract {
 
         if (!providerPath.add(providerClass)) {
             throw new ApplicationProviderCycleException(
-                    providerClass.getName(), providerPath.stream().map(Class::getName).toList());
+                    providerClass.getSimpleName(),
+                    providerPath.stream().map(Class::getSimpleName).toList());
         }
 
         try {
