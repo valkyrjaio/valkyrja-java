@@ -369,6 +369,7 @@ public abstract class WorkerHttp extends App {
         if (header.getNormalizedName().equals("set-cookie")) {
             return header.getValues().stream()
                     .map(value -> header.withValues(value).getHeaderLine())
+                    .filter(line -> !line.isEmpty())
                     .toList();
         }
 
