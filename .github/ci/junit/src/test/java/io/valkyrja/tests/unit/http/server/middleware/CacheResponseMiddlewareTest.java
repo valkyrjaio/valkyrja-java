@@ -470,6 +470,21 @@ final class CacheResponseMiddlewareTest {
         assertEquals("0", replayed.getHeaders().getHeaderLine("Age"));
     }
 
+    /** A server reads the body to send it, and the cache stores the response after that. */
+    @Test
+    void aBodyThatWasReadIsStoredWhole() {
+        var cache = cache();
+        var response = response("the whole text", StatusCode.OK);
+
+        assertEquals("the whole text", response.getBody().getContents());
+        store(cache, request(), response);
+
+        var replayed = replay(cache, request());
+
+        assertNotNull(replayed);
+        assertEquals("the whole text", replayed.getBody().getContents());
+    }
+
     @Test
     void anEntryIsNeverRewritten() {
         var cache = cache();
