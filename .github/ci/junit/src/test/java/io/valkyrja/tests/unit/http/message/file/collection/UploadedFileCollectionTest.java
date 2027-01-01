@@ -21,6 +21,7 @@ import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidPara
 import io.valkyrja.http.message.stream.Stream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link UploadedFileCollection}. */
@@ -55,8 +56,8 @@ final class UploadedFileCollectionTest {
     void getOnlyAndGetAllExcept() {
         var collection = collection();
 
-        assertEquals(1, collection.getOnly("avatar").size());
-        assertEquals(1, collection.getAllExcept("avatar").size());
+        assertEquals(Set.of("avatar"), collection.getOnly("avatar").keySet());
+        assertEquals(Set.of("doc"), collection.getAllExcept("avatar").keySet());
     }
 
     @Test

@@ -60,7 +60,8 @@ final class ValueTest {
 
         assertEquals(2, value.count());
         assertTrue(value.offsetExists(0));
-        assertFalse(value.offsetExists(5));
+        assertTrue(value.offsetExists(1));
+        assertFalse(value.offsetExists(2));
         assertEquals("a", value.offsetGet(0));
         assertTrue(value.valid());
         assertEquals(0, value.key());

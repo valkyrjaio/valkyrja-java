@@ -95,4 +95,14 @@ final class ParamCollectionTest {
         assertEquals("v", collection.get("k"));
         assertNull(collection.get("missing"));
     }
+
+    /** Each way to fill a collection validates the params. */
+    @Test
+    void withAndWithAddedRejectAnInvalidParam() {
+        var collection = collection();
+        var params = Map.of("bad", new Object());
+
+        assertThrows(IllegalArgumentException.class, () -> collection.with(params));
+        assertThrows(IllegalArgumentException.class, () -> collection.withAdded(params));
+    }
 }

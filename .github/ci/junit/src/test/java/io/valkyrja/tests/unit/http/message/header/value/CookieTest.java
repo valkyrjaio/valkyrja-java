@@ -14,6 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.enum_.SameSite;
 import io.valkyrja.http.message.header.value.Cookie;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link Cookie} header value. */
@@ -120,5 +124,15 @@ final class CookieTest {
                 ((Cookie) new Cookie("s", "v").withHttpOnly(false))
                         .toString()
                         .contains("httponly"));
+    }
+
+    @Test
+    void aDeletedCookieExpiresInThePast() {
+        var rendered = new Cookie("session", "abc").delete().toString();
+        var matcher = Pattern.compile("expires=([^;]+)").matcher(rendered);
+
+        assertTrue(matcher.find());
+        var expires = ZonedDateTime.parse(matcher.group(1), DateTimeFormatter.RFC_1123_DATE_TIME);
+        assertTrue(expires.toInstant().isBefore(Instant.now()));
     }
 }

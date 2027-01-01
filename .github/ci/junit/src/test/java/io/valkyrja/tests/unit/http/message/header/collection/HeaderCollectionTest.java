@@ -20,6 +20,7 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidHead
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidHeaderParamException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link HeaderCollection}. */
@@ -56,8 +57,8 @@ final class HeaderCollectionTest {
         var collection = collection();
 
         assertEquals(2, collection.getAll().size());
-        assertEquals(1, collection.getOnly("content-type").size());
-        assertEquals(1, collection.getAllExcept("content-type").size());
+        assertEquals(Set.of("content-type"), collection.getOnly("content-type").keySet());
+        assertEquals(Set.of("accept"), collection.getAllExcept("content-type").keySet());
     }
 
     @Test

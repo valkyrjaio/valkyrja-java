@@ -10,11 +10,13 @@ package io.valkyrja.tests.unit.http.message.uri;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.enum_.Scheme;
+import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPortException;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link Uri}. */
@@ -193,5 +195,18 @@ final class UriTest {
         var uri = new Uri(Scheme.HTTPS, "user", "p@ss", "EXAMPLE.com", 0, "/a b", "q=1 2", "f g");
 
         assertEquals("https://user:p%40ss@example.com/a%20b?q=1%202#f%20g", uri.toString());
+    }
+
+    /** The constructor and the wither reject the same ports. */
+    @Test
+    void rejectsAPortOutsideTheTcpRange() {
+        assertThrows(
+                HttpUriInvalidPortException.class,
+                () -> new Uri(Scheme.HTTP, "", "", "example.com", 65536, "", "", ""));
+        assertThrows(
+                HttpUriInvalidPortException.class,
+                () -> new Uri(Scheme.HTTP, "", "", "example.com", -1, "", "", ""));
+        assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(65536));
+        assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(0));
     }
 }

@@ -19,8 +19,10 @@ final class PortTest {
 
     @Test
     void isValidChecksRange() {
+        assertTrue(Port.isValid(1));
         assertTrue(Port.isValid(80));
+        assertTrue(Port.isValid(65535));
         assertFalse(Port.isValid(0));
-        assertFalse(Port.isValid(70000));
+        assertFalse(Port.isValid(65536));
     }
 }

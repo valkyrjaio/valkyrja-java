@@ -89,7 +89,8 @@ final class HeaderTest {
 
         assertEquals(2, header.count());
         assertTrue(header.offsetExists(0));
-        assertFalse(header.offsetExists(9));
+        assertTrue(header.offsetExists(1));
+        assertFalse(header.offsetExists(2));
         assertEquals("a", header.offsetGet(0));
         assertTrue(header.valid());
         assertEquals(0, header.key());
