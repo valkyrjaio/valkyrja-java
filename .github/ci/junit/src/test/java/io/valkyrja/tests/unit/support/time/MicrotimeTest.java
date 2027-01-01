@@ -10,6 +10,7 @@ package io.valkyrja.tests.unit.support.time;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.support.time.*;
 import org.junit.jupiter.api.AfterEach;
@@ -28,15 +29,19 @@ public final class MicrotimeTest {
         long result = Microtime.get();
         long after = System.nanoTime() / 1000;
 
-        assert result >= before && result <= after;
+        assertTrue(result >= before && result <= after);
     }
 
     @Test
     void freeze_freezesTime() {
+        long before = System.nanoTime() / 1000;
         Microtime.freeze();
+        long after = System.nanoTime() / 1000;
+
         long first = Microtime.get();
         long second = Microtime.get();
 
+        assertTrue(first >= before && first <= after);
         assertEquals(first, second);
     }
 

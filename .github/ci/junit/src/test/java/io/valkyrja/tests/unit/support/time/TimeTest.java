@@ -35,9 +35,14 @@ final class TimeTest {
 
     @Test
     void freezeFreezesTime() {
+        double before = System.nanoTime() / 1_000_000_000.0;
         Time.freeze();
+        double after = System.nanoTime() / 1_000_000_000.0;
 
-        assertEquals(Time.get(), Time.get());
+        double first = Time.get();
+
+        assertTrue(first >= before && first <= after);
+        assertEquals(first, Time.get());
     }
 
     @Test
