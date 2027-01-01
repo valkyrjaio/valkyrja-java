@@ -144,8 +144,9 @@ stages. It also affects an application that calls one of their publishers.
 
 This change affects an application that lists
 `io.valkyrja.http.server.middleware.CacheResponseMiddleware`, and an application that extends
-it. It also affects an application that uses `ResponseFileGenerator` or
-`ResponseFileGeneratorContract` of `io.valkyrja.http.server.generator`, which no longer exist.
+it. It also affects an application that uses
+`io.valkyrja.http.server.generator.ResponseFileGenerator` or its contract
+`io.valkyrja.http.server.generator.contract.ResponseFileGeneratorContract`, which no longer exist.
 
 Version 26 stored responses and never served one. Version 27 answers a later request from the
 cache, so no middleware after `CacheResponseMiddleware` and no middleware of the route runs for
@@ -194,7 +195,8 @@ it. One entry answers every visitor.
    replayed response.
 8. Extend `io.valkyrja.support.generator.abstract_.FileGenerator` in an application that used
    `ResponseFileGenerator` to write a response to a file, and return the text of the file from
-   `generateFileContents()`.
+   `generateFileContents()`. Replace `ResponseFileGeneratorContract` with
+   `io.valkyrja.support.generator.contract.FileGeneratorContract`.
 
 #### The 413, 418, 422 and 510 status codes have their current names
 
