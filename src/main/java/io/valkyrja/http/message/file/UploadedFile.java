@@ -19,6 +19,7 @@ import io.valkyrja.http.message.stream.contract.StreamContract;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -87,14 +88,21 @@ public class UploadedFile implements UploadedFileContract {
 
         validateMoveToTargetDirectory(targetDirectory);
 
-        writeStream(targetPath);
+        Path source = getSourceFile();
 
-        // writeStream() resolves the stream via getStream(), so it is always present here.
-        Objects.requireNonNull(this.stream).close();
+        if (source != null) {
+            writeFile(source, targetPath);
+        } else {
+            writeStream(targetPath);
+        }
 
-        if (this.file != null && new File(this.file).isFile()) {
+        if (this.stream != null) {
+            this.stream.close();
+        }
+
+        if (source != null) {
             try {
-                Files.delete(Paths.get(this.file));
+                Files.delete(source);
             } catch (IOException e) {
                 throw new UploadedFileMoveFailureException(
                         "Unable to delete original file: " + this.file);
@@ -156,15 +164,37 @@ public class UploadedFile implements UploadedFileContract {
         }
     }
 
+    /** Get the path of the file on the disk, or null when there is none. */
+    protected @Nullable Path getSourceFile() {
+        return this.file != null && new File(this.file).isFile() ? Paths.get(this.file) : null;
+    }
+
+    /** Write the bytes of a file to a path. */
+    protected void writeFile(Path source, String path) {
+        try (InputStream in = openFile(source);
+                FileOutputStream out = new FileOutputStream(path)) {
+            in.transferTo(out);
+        } catch (IOException e) {
+            throw new UploadedFileUnableToWriteFileException("Unable to write to designated path");
+        }
+    }
+
+    /** Open a file to read its bytes. */
+    protected InputStream openFile(Path source) {
+        try {
+            return Files.newInputStream(source);
+        } catch (IOException e) {
+            throw new UploadedFileInvalidUploadedFileException("Unable to read file: " + source);
+        }
+    }
+
     protected void writeStream(String path) {
         try (FileOutputStream out = new FileOutputStream(path)) {
             StreamContract s = getStream();
             s.rewind();
 
-            while (!s.eof()) {
-                String chunk = s.read(4096);
-                out.write(chunk.getBytes(StandardCharsets.UTF_8));
-            }
+            // A read of a fixed length can split a character, so take the content in one read.
+            out.write(s.getContents().getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UploadedFileUnableToWriteFileException("Unable to write to designated path");
         }
