@@ -163,7 +163,14 @@ public abstract class RequestFactory {
                     "Unrecognized protocol version (" + serverProtocol + ")");
         }
 
-        return ProtocolVersion.from(matcher.group("version"));
+        String version = matcher.group("version");
+
+        // A server can report HTTP/2 and HTTP/3 with a minor version, which neither one has
+        return switch (version) {
+            case "2.0" -> ProtocolVersion.V2;
+            case "3.0" -> ProtocolVersion.V3;
+            default -> ProtocolVersion.from(version);
+        };
     }
 
     private static Map<String, Object> toStringObjectMap(Map<String, String> source) {

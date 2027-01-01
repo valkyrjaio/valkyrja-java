@@ -120,6 +120,22 @@ final class RequestFactoryTest {
                 () -> RequestFactory.fromGlobals(server, null));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "HTTP/1.0, V1",
+        "HTTP/1.1, V1_1",
+        "HTTP/2, V2",
+        "HTTP/2.0, V2",
+        "2.0, V2",
+        "HTTP/3, V3",
+        "HTTP/3.0, V3"
+    })
+    void fromGlobalsReadsTheProtocolVersion(String protocol, ProtocolVersion version) {
+        var request = RequestFactory.fromGlobals(Map.of("SERVER_PROTOCOL", protocol), null);
+
+        assertEquals(version, request.getProtocolVersion());
+    }
+
     @Test
     void fromGlobalsRejectsInvalidProtocol() {
         Map<String, String> server = new LinkedHashMap<>();
