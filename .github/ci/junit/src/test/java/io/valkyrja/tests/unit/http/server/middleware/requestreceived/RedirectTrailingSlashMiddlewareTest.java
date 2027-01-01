@@ -83,8 +83,7 @@ final class RedirectTrailingSlashMiddlewareTest {
         var result = middleware.requestReceived(request, passThroughHandler());
 
         assertNotNull(result.response());
-        assertEquals(
-                "/users?page=2#top", result.response().getHeaders().getHeaderLine("location"));
+        assertEquals("/users?page=2#top", result.response().getHeaders().getHeaderLine("location"));
     }
 
     @Test
