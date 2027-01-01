@@ -125,7 +125,10 @@ public class Router implements RouterContract {
     }
 
     protected Object attemptToMatchRoute(ServerRequestContract request) {
-        String requestPath = URLDecoder.decode(request.getUri().getPath(), StandardCharsets.UTF_8);
+        // A plus sign in a path is a plus sign, but the decoder reads one as a space
+        String requestPath =
+                URLDecoder.decode(
+                        request.getUri().getPath().replace("+", "%2B"), StandardCharsets.UTF_8);
 
         RouteContract route = matcher.match(requestPath, request.getMethod());
 
