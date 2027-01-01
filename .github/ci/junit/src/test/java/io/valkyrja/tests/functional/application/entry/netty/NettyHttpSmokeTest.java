@@ -65,6 +65,30 @@ final class NettyHttpSmokeTest {
         }
     }
 
+    @Test
+    void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = ((InetSocketAddress) channel.localAddress()).getPort();
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            port,
+                            "GET / HTTP/1.1\r\nHost: localhost\r\n123: a\r\nConnection: close\r\n\r\n");
+
+            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertEquals("a", request.getHeaders().getHeaderLine("123"));
+        } finally {
+            channel.close().sync();
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {

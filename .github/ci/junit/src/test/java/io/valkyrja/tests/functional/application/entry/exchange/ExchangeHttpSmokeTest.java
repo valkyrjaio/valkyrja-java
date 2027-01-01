@@ -62,6 +62,29 @@ final class ExchangeHttpSmokeTest {
         }
     }
 
+    @Test
+    void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        HttpServer server = ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            server.getAddress().getPort(),
+                            "GET / HTTP/1.1\r\nHost: localhost\r\n123: a\r\nConnection: close\r\n\r\n");
+
+            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertEquals("a", request.getHeaders().getHeaderLine("123"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
