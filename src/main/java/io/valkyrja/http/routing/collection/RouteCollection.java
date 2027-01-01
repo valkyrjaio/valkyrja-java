@@ -237,9 +237,9 @@ public class RouteCollection implements RouteCollectionContract {
 
     /** Add each route of a map of paths to route names, with the route name as the key. */
     protected void addRoutesFromNames(
-            Map<String, RouteContract> routes, Map<String, String> pathNames) {
+            Map<String, RouteContract> result, Map<String, String> pathNames) {
         for (String name : pathNames.values()) {
-            routes.put(name, getRouteFromName(name));
+            result.put(name, getRouteFromName(name));
         }
     }
 
