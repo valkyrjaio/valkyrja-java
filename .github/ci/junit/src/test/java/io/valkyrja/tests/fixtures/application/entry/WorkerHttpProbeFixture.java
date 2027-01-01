@@ -42,7 +42,7 @@ public final class WorkerHttpProbeFixture {
             List.of(new Cookie("a", "1").toString(), new Cookie("b", "2").toString());
 
     /** The line of the other header the stubbed handler responds with. */
-    public static final String HEADER = "X-Test: " + new Header("X-Test", "v", "w").getHeaderLine();
+    public static final String HEADER = "Cache-Control: no-cache, no-store";
 
     private final AtomicReference<ServerRequestContract> captured = new AtomicReference<>();
 
@@ -61,7 +61,8 @@ public final class WorkerHttpProbeFixture {
                 Response.create(
                                 BODY,
                                 StatusCode.IM_A_TEAPOT,
-                                new HeaderCollection(new Header("X-Test", "v", "w")))
+                                new HeaderCollection(
+                                        new Header("Cache-Control", "no-cache", "no-store")))
                         .withCookie(new Cookie("a", "1"))
                         .withCookie(new Cookie("b", "2"));
 

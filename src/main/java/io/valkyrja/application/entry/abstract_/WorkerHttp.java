@@ -24,6 +24,7 @@ import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContra
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -341,35 +342,37 @@ public abstract class WorkerHttp extends App {
      */
     public static void sendHeaders(ResponseContract response, BiConsumer<String, String> consumer) {
         for (HeaderContract header : response.getHeaders().getAll().values()) {
-            if (header.getNormalizedName().equals("set-cookie")) {
-                sendCookies(header, consumer);
-            } else {
-                sendHeader(header, consumer);
-            }
+            sendHeader(header, consumer);
         }
     }
 
     /**
-     * Give a consumer one line for each value of a Set-Cookie header.
-     *
-     * @param header the Set-Cookie header
-     * @param consumer receives the name and the value of each line
-     */
-    public static void sendCookies(HeaderContract header, BiConsumer<String, String> consumer) {
-        // A browser does not split a Set-Cookie line, so each cookie needs its own
-        for (Object value : header.getValues()) {
-            sendHeader(header.withValues(value), consumer);
-        }
-    }
-
-    /**
-     * Give a consumer the line of one header.
+     * Give a consumer the lines of one header.
      *
      * @param header the header
-     * @param consumer receives the name and the value of the line
+     * @param consumer receives the name and the value of each line
      */
     public static void sendHeader(HeaderContract header, BiConsumer<String, String> consumer) {
-        consumer.accept(header.getName(), header.getHeaderLine());
+        for (String line : getHeaderLines(header)) {
+            consumer.accept(header.getName(), line);
+        }
+    }
+
+    /**
+     * Get the value of each line that sends a header.
+     *
+     * @param header the header
+     * @return the value of each line, without the name
+     */
+    public static List<String> getHeaderLines(HeaderContract header) {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        if (header.getNormalizedName().equals("set-cookie")) {
+            return header.getValues().stream()
+                    .map(value -> header.withValues(value).getHeaderLine())
+                    .toList();
+        }
+
+        return List.of(header.getHeaderLine());
     }
 
     /**
