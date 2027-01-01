@@ -58,8 +58,7 @@ final class JettyHttpSmokeTest {
                     response.toLowerCase(Locale.ROOT)
                             .contains(WorkerHttpProbeFixture.HEADER.toLowerCase(Locale.ROOT)),
                     response);
-            assertEquals(
-                    WorkerHttpProbeFixture.COOKIES, HttpSmokeClientFixture.cookies(response));
+            assertEquals(WorkerHttpProbeFixture.COOKIES, HttpSmokeClientFixture.cookies(response));
 
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");

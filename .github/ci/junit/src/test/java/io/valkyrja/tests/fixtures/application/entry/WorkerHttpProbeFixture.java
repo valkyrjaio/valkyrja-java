@@ -42,8 +42,7 @@ public final class WorkerHttpProbeFixture {
             List.of(new Cookie("a", "1").toString(), new Cookie("b", "2").toString());
 
     /** The line of the other header the stubbed handler responds with. */
-    public static final String HEADER =
-            "X-Test: " + new Header("X-Test", "v", "w").getHeaderLine();
+    public static final String HEADER = "X-Test: " + new Header("X-Test", "v", "w").getHeaderLine();
 
     private final AtomicReference<ServerRequestContract> captured = new AtomicReference<>();
 
