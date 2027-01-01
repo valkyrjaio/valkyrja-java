@@ -54,6 +54,10 @@ public class Header implements HeaderContract, Iterable<Object> {
             valuesArr = valuesAsString.split(valueDelimiter, -1);
         }
 
+        for (int i = 0; i < valuesArr.length; i++) {
+            valuesArr[i] = valuesArr[i].trim();
+        }
+
         return new Header(header, (Object[]) valuesArr);
     }
 
@@ -188,8 +192,8 @@ public class Header implements HeaderContract, Iterable<Object> {
     protected String valuesToString() {
         return values.stream()
                 .map(v -> v instanceof ValueContract vc ? vc.toString() : (String) v)
-                .filter(s -> !s.isEmpty())
                 .map(String::trim)
+                .filter(s -> !s.isEmpty())
                 .collect(Collectors.joining(", "));
     }
 

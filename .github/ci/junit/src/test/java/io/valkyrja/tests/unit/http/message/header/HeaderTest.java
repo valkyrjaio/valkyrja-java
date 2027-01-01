@@ -18,6 +18,7 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidName
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetSetException;
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetUnsetException;
 import io.valkyrja.http.message.header.value.Value;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link Header}. */
@@ -36,7 +37,16 @@ final class HeaderTest {
         var header = (Header) Header.fromValue("Accept: text/html, application/json");
 
         assertEquals("Accept", header.getName());
-        assertEquals(2, header.getValues().size());
+        assertEquals(List.of("text/html", "application/json"), header.getValues());
+        assertEquals(List.of("a:80"), Header.fromValue("Host: a:80").getValues());
+    }
+
+    @Test
+    void aValueOfSpacesAloneIsKeptAndNotWritten() {
+        var header = new Header("Host", " a ", "  ", "b");
+
+        assertEquals(List.of(" a ", "  ", "b"), header.getValues());
+        assertEquals("a, b", header.getHeaderLine());
     }
 
     @Test
