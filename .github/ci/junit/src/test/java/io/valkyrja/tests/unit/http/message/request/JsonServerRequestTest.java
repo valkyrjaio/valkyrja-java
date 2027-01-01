@@ -173,10 +173,24 @@ final class JsonServerRequestTest {
                 new UploadedFileCollection(Map.of()));
     }
 
-    @Test
-    void ignoresBodyWhenContentTypeIsNotJson() {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "application/json; charset=utf-8",
+                "application/json ;charset=utf-8",
+                "Application/JSON"
+            })
+    void parsesABodyWithTheJsonMediaType(String contentType) {
+        var request = build(contentType, "{\"name\":\"bob\"}", Map.of());
+
+        assertEquals("bob", request.getParsedJson().get("name"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "text/plain", "application/json-patch+json"})
+    void ignoresABodyWithAnotherMediaType(String contentType) {
         assertTrue(
-                build("text/plain", "{\"name\":\"bob\"}", Map.of())
+                build(contentType, "{\"name\":\"bob\"}", Map.of())
                         .getParsedJson()
                         .getAll()
                         .isEmpty());

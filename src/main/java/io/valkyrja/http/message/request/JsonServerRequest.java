@@ -90,8 +90,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
 
         String contentType = headers.getHeaderLine(HeaderName.CONTENT_TYPE);
 
-        // getHeaderLine never returns null (missing headers yield an empty string).
-        if (contentType.contains(ContentTypeValue.APPLICATION_JSON)) {
+        if (isJson(contentType)) {
             String bodyContents = stream.toString();
             if (!bodyContents.isEmpty()) {
                 this.parsedJson = parseBody(bodyContents);
@@ -136,6 +135,13 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
     @Override
     protected JsonServerRequest copy() {
         return new JsonServerRequest(this);
+    }
+
+    /** Determine whether the media type of a content type is JSON. */
+    private static boolean isJson(String contentType) {
+        String mediaType = contentType.split(";", 2)[0].trim();
+
+        return mediaType.equalsIgnoreCase(ContentTypeValue.APPLICATION_JSON);
     }
 
     /** Parse a JSON body, which must be an object or an array. */

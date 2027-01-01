@@ -443,7 +443,7 @@ six live in the `param` package, and the uploaded file collection lives in the
 `file` package. The `param` package also holds `ParsedJsonParamCollection`,
 which `JsonServerRequestContract.getParsedJson` returns.
 
-`JsonServerRequest` parses a body with the JSON content type. `get` returns a
+`JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the
 positions of its elements, so the first name is `"0"`.
 

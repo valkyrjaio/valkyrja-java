@@ -333,7 +333,7 @@ This change affects an application that calls `RequestMethod.from()`,
    }
    ```
 
-#### `JsonServerRequest` reports a JSON body that it cannot read
+#### `JsonServerRequest` parses only `application/json`, and reports a body that it cannot read
 
 This change affects an application that builds a `JsonServerRequest`, for example with
 `RequestFactory.jsonFromGlobals()`. Version 26 gives an empty parsed JSON collection for each
@@ -348,6 +348,11 @@ body in this table:
 | An object with an integer above a `long`   | A collection that holds a `double`           |
 
 Version 26 ignored text after a valid JSON value. Version 27 throws for such a body.
+
+Version 26 looked for the text `application/json` in the `Content-Type` header. Version 27
+compares the media type, in any case. It now parses a body of `Application/JSON`, and it no
+longer parses a body of `application/json-patch+json`. Where your application reads such a
+body, parse the body yourself, and pass the result to `withParsedJson()`.
 
 Where your application creates the request, catch the exception and answer with the status
 code 400:
