@@ -9,7 +9,9 @@
 package io.valkyrja.tests.unit.http.server.middleware;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -122,7 +124,7 @@ final class CacheResponseMiddlewareTest {
         // Mark the cache file as older than the TTL (1800s).
         assertTrue(cacheFile.setLastModified(System.currentTimeMillis() - 3_600_000L));
 
-        cache.requestReceived(request, receivedHandler());
+        assertNotNull(cache.requestReceived(request, receivedHandler()));
 
         assertFalse(cacheFile.exists());
     }
@@ -188,15 +190,67 @@ final class CacheResponseMiddlewareTest {
     }
 
     @Test
-    void freshCacheWithZeroTimestampIsNotExpired(@TempDir Path dir) throws IOException {
+    void freshCacheWithZeroTimestampIsNotExpired(@TempDir Path dir) {
         var cache = new ExposedCache(dir.toString());
         var request = request();
         var file = new java.io.File(cache.pathFor(request));
-        writeCacheFile(file.getPath());
+        cache.responseSent(
+                request,
+                Response.create("body", StatusCode.OK, new HeaderCollection()),
+                mock(ResponseSentHandlerContract.class));
         assertTrue(file.setLastModified(0L));
 
         cache.requestReceived(request, receivedHandler());
 
         assertTrue(file.exists());
+    }
+
+    @Test
+    void requestReceivedKeepsACacheFileThatIsNotExpired(@TempDir Path dir) {
+        var cache = new ExposedCache(dir.toString());
+        var request = request();
+        cache.responseSent(
+                request,
+                Response.create("body", StatusCode.OK, new HeaderCollection()),
+                mock(ResponseSentHandlerContract.class));
+
+        cache.requestReceived(request, receivedHandler());
+
+        assertTrue(new File(cache.pathFor(request)).exists());
+    }
+
+    @Test
+    void eachPathHasItsOwnCacheFile(@TempDir Path dir) {
+        var cache = new ExposedCache(dir.toString());
+        var other = mock(ServerRequestContract.class);
+        when(other.getUri()).thenReturn(new Uri("/other"));
+        when(other.getMethod()).thenReturn(RequestMethod.GET);
+
+        assertNotEquals(cache.pathFor(request()), cache.pathFor(other));
+    }
+
+    @Test
+    void requestReceivedReturnsTheResultOfTheHandler(@TempDir Path dir) {
+        var handler = mock(RequestReceivedHandlerContract.class);
+        var result = new RequestReceivedResult(request(), null);
+        when(handler.requestReceived(any())).thenReturn(result);
+
+        assertSame(
+                result,
+                new CacheResponseMiddleware(dir.toString()).requestReceived(request(), handler));
+    }
+
+    @Test
+    void requestReceivedInDebugModeKeepsTheStoredResponse(@TempDir Path dir) throws IOException {
+        var request = request();
+        var cacheFile = new File(new ExposedCache(dir.toString()).pathFor(request));
+        writeCacheFile(cacheFile.getPath());
+        assertTrue(cacheFile.setLastModified(System.currentTimeMillis() - 3_600_000L));
+
+        var ignored =
+                new CacheResponseMiddleware(dir.toString(), true)
+                        .requestReceived(request, receivedHandler());
+
+        assertTrue(cacheFile.exists());
     }
 }

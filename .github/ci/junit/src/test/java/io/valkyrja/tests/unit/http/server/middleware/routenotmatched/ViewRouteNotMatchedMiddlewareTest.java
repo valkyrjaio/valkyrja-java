@@ -31,6 +31,6 @@ final class ViewRouteNotMatchedMiddlewareTest {
                         mock(RouteNotMatchedHandlerContract.class));
 
         // The HtmlResponse default status is 200, so the error template is errors/200.
-        assertEquals("rendered:errors/200", result.getBody().toString());
+        assertEquals("rendered:errors/200", result.getBody().getContents());
     }
 }
