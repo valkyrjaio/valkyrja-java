@@ -9,15 +9,18 @@
 package io.valkyrja.tests.unit.container.manager.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.container.throwable.exception.ContainerInvalidPublishCallbackException;
 import io.valkyrja.tests.fixtures.container.provider.InvalidDeferredProviderFixture;
 import io.valkyrja.tests.fixtures.container.provider.ProvidedFixture;
 import io.valkyrja.tests.fixtures.container.provider.ProvidedSecondaryFixture;
 import io.valkyrja.tests.fixtures.container.provider.ProviderFixture;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -75,5 +78,42 @@ final class ProvidersAwareTest {
         assertThrows(
                 ContainerInvalidPublishCallbackException.class,
                 () -> aware.register(new InvalidDeferredProviderFixture()));
+    }
+
+    @Test
+    void aPublishedIdIsNoLongerDeferred() {
+        var aware = new Container();
+        aware.register(new ProviderFixture());
+        assertTrue(aware.isDeferred(ProvidedFixture.class));
+
+        aware.publish(ProvidedFixture.class);
+
+        assertFalse(aware.isDeferred(ProvidedFixture.class));
+        assertTrue(aware.isDeferred(ProvidedSecondaryFixture.class));
+    }
+
+    @Test
+    void anIdThatACallerBindsIsNoLongerDeferredAndItsPublisherNeverRuns() {
+        var aware = new Container();
+        aware.register(new ProviderFixture());
+        var bound = new ProvidedFixture();
+
+        aware.setSingleton(ProvidedFixture.class, bound);
+
+        assertFalse(aware.isDeferred(ProvidedFixture.class));
+        assertSame(bound, aware.get(ProvidedFixture.class));
+        assertFalse(ProviderFixture.publishCalled);
+    }
+
+    @Test
+    void anIdWhosePublisherRegisteredNothingIsHeldInNoForm() {
+        var aware = new Container();
+        ServiceProviderContract provider = () -> Map.of(ProvidedFixture.class, container -> {});
+        aware.register(provider);
+        assertTrue(aware.has(ProvidedFixture.class));
+
+        aware.publish(ProvidedFixture.class);
+
+        assertFalse(aware.has(ProvidedFixture.class));
     }
 }
