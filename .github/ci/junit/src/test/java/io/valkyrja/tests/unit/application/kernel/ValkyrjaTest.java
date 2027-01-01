@@ -153,6 +153,28 @@ final class ValkyrjaTest {
     }
 
     @Test
+    void getProvidersNamesAnAnonymousProviderInACycle() {
+        Valkyrja application = appWith(anonymousCycleProvider());
+
+        ApplicationProviderCycleException exception =
+                assertThrows(ApplicationProviderCycleException.class, application::getProviders);
+
+        assertEquals(
+                "Component provider `ValkyrjaTest$1` names itself through its dependencies:"
+                        + " ValkyrjaTest$1 -> ValkyrjaTest$1.",
+                exception.getMessage());
+    }
+
+    private static ComponentProviderContract anonymousCycleProvider() {
+        return new ApplicationComponentProvider() {
+            @Override
+            public List<ComponentProviderContract> getComponentProviders(ApplicationContract app) {
+                return List.of(anonymousCycleProvider());
+            }
+        };
+    }
+
+    @Test
     void getProvidersGivesTwoThreadsTheSameFullList() throws Exception {
         var walkStarted = new CountDownLatch(1);
         var release = new CountDownLatch(1);

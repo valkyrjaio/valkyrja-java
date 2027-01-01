@@ -190,8 +190,8 @@ public class Valkyrja implements ApplicationContract {
 
         if (!providerPath.add(providerClass)) {
             throw new ApplicationProviderCycleException(
-                    providerClass.getSimpleName(),
-                    providerPath.stream().map(Class::getSimpleName).toList());
+                    getProviderName(providerClass),
+                    providerPath.stream().map(this::getProviderName).toList());
         }
 
         try {
@@ -203,6 +203,19 @@ public class Valkyrja implements ApplicationContract {
         }
 
         providers.add(provider);
+    }
+
+    /**
+     * Get the class name of a provider without its package.
+     *
+     * @param providerClass the class of the provider
+     * @return the class name
+     */
+    protected String getProviderName(Class<?> providerClass) {
+        // The simple name of an anonymous class is empty.
+        String name = providerClass.getName();
+
+        return name.substring(name.lastIndexOf('.') + 1);
     }
 
     protected void bootstrapTimezone() {
