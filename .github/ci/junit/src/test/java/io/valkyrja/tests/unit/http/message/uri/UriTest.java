@@ -219,4 +219,12 @@ final class UriTest {
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(0));
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(-1));
     }
+
+    @Test
+    void toStringGivesTheSameTextAgain() {
+        var uri = new Uri("/path");
+
+        assertEquals("/path", uri.toString());
+        assertEquals("/path", uri.toString());
+    }
 }

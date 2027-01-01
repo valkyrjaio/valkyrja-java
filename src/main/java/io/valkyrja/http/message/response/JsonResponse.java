@@ -48,6 +48,14 @@ public class JsonResponse extends Response implements JsonResponseContract {
         this.data = data;
     }
 
+    /** Copy a response with the body and the headers that it has. */
+    protected JsonResponse(JsonResponse response) {
+        super(response.stream, response.statusCode, response.headers);
+        this.data = response.data;
+        this.statusPhrase = response.statusPhrase;
+        this.protocolVersion = response.protocolVersion;
+    }
+
     public static JsonResponse createFromData(
             @Nullable Map<String, Object> data,
             @Nullable StatusCode statusCode,
@@ -99,10 +107,7 @@ public class JsonResponse extends Response implements JsonResponseContract {
 
     @Override
     protected Response copy() {
-        JsonResponse copy = new JsonResponse(data, statusCode, headers);
-        copy.statusPhrase = statusPhrase;
-        copy.protocolVersion = protocolVersion;
-        return copy;
+        return new JsonResponse(this);
     }
 
     private static Stream createBody(Map<String, Object> data) {

@@ -9,9 +9,11 @@
 package io.valkyrja.tests.unit.http.message.response;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.response.JsonResponse;
@@ -140,5 +142,43 @@ final class JsonResponseTest {
 
         assertEquals("/**/cb({\"key\":\"value\"});", jsonp.getBody().getContents());
         assertEquals("{\"key\":\"value\"}", response.getBody().getContents());
+    }
+
+    @Test
+    void aLaterChangeKeepsTheBodyThatReplacedTheData() {
+        var updated = (JsonResponse) response().withJsonAsBody(Map.of("key", "other"));
+
+        assertEquals(
+                "{\"key\":\"other\"}",
+                updated.withStatusCode(StatusCode.NOT_FOUND).getBody().toString());
+        assertEquals(
+                "{\"key\":\"other\"}",
+                updated.withHeaders(new HeaderCollection()).getBody().toString());
+        assertEquals(
+                "{\"key\":\"other\"}",
+                updated.withProtocolVersion(ProtocolVersion.V2).getBody().toString());
+    }
+
+    @Test
+    void aLaterChangeKeepsTheCallbackAndItsContentType() {
+        var jsonp = (JsonResponse) response().withCallback("cb");
+        var changed = jsonp.withStatusCode(StatusCode.NOT_FOUND);
+
+        assertEquals("/**/cb({\"key\":\"value\"});", changed.getBody().getContents());
+        assertEquals("text/javascript", changed.getHeaders().getHeaderLine("content-type"));
+    }
+
+    @Test
+    void aLaterChangeKeepsTheOtherPartsOfTheResponse() {
+        var response = (JsonResponse) response().withProtocolVersion(ProtocolVersion.V2);
+        var changed =
+                (JsonResponse)
+                        response.withReasonPhrase("Fine").withHeaders(new HeaderCollection());
+
+        assertEquals(StatusCode.OK, changed.getStatusCode());
+        assertEquals("Fine", changed.getReasonPhrase());
+        assertEquals(ProtocolVersion.V2, changed.getProtocolVersion());
+        assertFalse(changed.getHeaders().has("content-type"));
+        assertEquals("{\"key\":\"value\"}", changed.withoutCallback().getBody().getContents());
     }
 }

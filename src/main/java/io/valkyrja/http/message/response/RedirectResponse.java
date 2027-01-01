@@ -40,6 +40,14 @@ public class RedirectResponse extends Response implements RedirectResponseContra
         this.uri = uri;
     }
 
+    /** Copy a response with the body and the headers that it has. */
+    protected RedirectResponse(RedirectResponse response) {
+        super(response.stream, response.statusCode, response.headers);
+        this.uri = response.uri;
+        this.statusPhrase = response.statusPhrase;
+        this.protocolVersion = response.protocolVersion;
+    }
+
     public static RedirectResponse createFromUri(
             @Nullable UriContract uri,
             @Nullable StatusCode statusCode,
@@ -84,10 +92,7 @@ public class RedirectResponse extends Response implements RedirectResponseContra
 
     @Override
     protected Response copy() {
-        RedirectResponse copy = new RedirectResponse(uri, statusCode, headers);
-        copy.statusPhrase = statusPhrase;
-        copy.protocolVersion = protocolVersion;
-        return copy;
+        return new RedirectResponse(this);
     }
 
     private boolean isInternalUri(ServerRequestContract request, UriContract uri) {
