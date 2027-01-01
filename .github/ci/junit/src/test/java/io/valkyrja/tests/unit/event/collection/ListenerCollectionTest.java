@@ -33,6 +33,34 @@ final class ListenerCollectionTest {
     }
 
     @Test
+    void setListenersForEventReplacesTheListenersOfTheEvent() {
+        var collection = new ListenerCollection();
+        var event = new EventFixture();
+        var other = new Listener(String.class, "other", HANDLER);
+
+        collection.addListener(listener("old"));
+        collection.addListener(other);
+        collection.setListenersForEvent(event, listener("first"), listener("second"));
+
+        assertEquals(
+                List.of("first", "second"),
+                List.copyOf(collection.getListenersForEvent(event).keySet()));
+        assertFalse(collection.hasListenerById("old"));
+        assertEquals(Map.of("other", other), collection.getListenersForEventById(String.class));
+    }
+
+    @Test
+    void setListenersForEventByIdWithNoListenersRemovesTheEvent() {
+        var collection = new ListenerCollection();
+
+        collection.addListener(listener("old"));
+        collection.setListenersForEventById(EventFixture.class);
+
+        assertTrue(collection.getEvents().isEmpty());
+        assertTrue(collection.getListeners().isEmpty());
+    }
+
+    @Test
     void getDataEmptyThenPopulated() {
         var collection = new ListenerCollection();
 

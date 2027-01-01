@@ -81,7 +81,7 @@ collection.addListener(listener);
 | `hasListener(listener)`                   | Reports whether the name of the listener is registered        |
 | `hasListenersForEvent(event)`             | Reports whether the class of the event holds a listener       |
 | `getListenersForEvent(event)`             | Returns the listeners of that event class, in the order added |
-| `setListenersForEvent(event, listeners…)` | Adds each listener with the class of the event                |
+| `setListenersForEvent(event, listeners…)` | Replaces every listener of that event class                   |
 | `removeListenersForEvent(event)`          | Removes every listener of that event class                    |
 | `getListeners()`                          | Returns every listener                                        |
 | `getEvents()`                             | Returns every event class that holds a listener               |
@@ -95,9 +95,9 @@ a `Class<?>`.
 `hasListener` and `removeListener` take a listener. Each of the two has a
 variant that ends in `ById` and takes the name of the listener as a `String`.
 
-Warning: `setListenersForEvent` adds each listener. It removes no listener that
-the collection holds already. Call `removeListenersForEvent` first to replace
-the listeners of an event.
+`setListenersForEvent` removes the listeners that the event class holds already.
+It then registers each given listener with the class of the event. Call
+`addListener` to keep the listeners that are there.
 
 Warning: the collection matches the exact class of the event. A listener that is
 registered for a parent class does not run for a subclass.

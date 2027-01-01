@@ -545,6 +545,28 @@ the container holds it.
 5. Bind `ServiceCallContract` yourself before you call `dispatch()` on the router directly.
    Only the service handler binds the call.
 
+### Event
+
+#### `setListenersForEvent()` replaces the listeners of the event
+
+This change affects an application that calls `setListenersForEvent()` or `setListenersForEventById()` for an
+event that holds listeners already. Each method now removes the listeners of the event
+before it registers the new ones. In version 26 it keeps them.
+
+Call `addListener()` for each listener to keep the ones that are there:
+
+```java
+// Before
+collection.setListenersForEventById(UserRegistered.class, listener);
+
+// After
+collection.addListener(listener.withEventId(UserRegistered.class));
+```
+
+Give a listener a name of its own for each event. When two events share a listener
+by name and you replace the listeners of one event, the other event no longer runs the old
+listener.
+
 ### Container
 
 #### `ServiceProvider` is now `ContainerServiceProvider`
