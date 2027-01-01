@@ -69,6 +69,23 @@ final class RequestBodyFactoryTest {
     }
 
     @Test
+    void parseMultipartKeepsEveryFileOfARepeatedName() {
+        String part =
+                "--B\r\nContent-Disposition: form-data; name=\"docs[]\"; filename=\"#\"\r\n\r\n\r\n";
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; boundary=B",
+                        (part.replace("#", "b.txt") + part.replace("#", "a.txt") + "--B--\r\n")
+                                .getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(
+                List.of("b.txt", "a.txt"),
+                parsed.files().get("docs[]").stream()
+                        .map(UploadedFileContract::getClientFilename)
+                        .toList());
+    }
+
+    @Test
     void parseUrlEncodedKeepsAMalformedEscape() {
         assertEquals(
                 Map.of("q", List.of("100%"), "%zz", List.of("%2"), "a b", List.of("/")),
@@ -173,7 +190,7 @@ final class RequestBodyFactoryTest {
 
         assertEquals(List.of("value1"), parsed.parsedBody().get("field"));
 
-        UploadedFileContract file = parsed.files().get("file");
+        UploadedFileContract file = parsed.files().get("file").get(0);
         assertNotNull(file);
         assertEquals("a.txt", file.getClientFilename());
         assertEquals("text/plain", file.getClientMediaType());
@@ -197,7 +214,7 @@ final class RequestBodyFactoryTest {
 
         var parsed =
                 RequestBodyFactory.parse("multipart/form-data; boundary=B", body.toByteArray());
-        UploadedFileContract file = parsed.files().get("file");
+        UploadedFileContract file = parsed.files().get("file").get(0);
 
         assertEquals(List.of("café"), parsed.parsedBody().get("title"));
         assertNotNull(file);
@@ -258,7 +275,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; boundary=F", body.getBytes(StandardCharsets.UTF_8));
 
-        UploadedFileContract file = parsed.files().get("file");
+        UploadedFileContract file = parsed.files().get("file").get(0);
         assertNotNull(file);
         assertEquals("b.bin", file.getClientFilename());
         assertEquals("", file.getClientMediaType());

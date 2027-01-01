@@ -12,32 +12,19 @@ import io.valkyrja.http.message.file.collection.contract.UploadedFileCollectionC
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidKeyException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidParamException;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class UploadedFileCollection implements UploadedFileCollectionContract {
 
-    protected Map<String, UploadedFileContract> files = new LinkedHashMap<>();
+    protected Map<String, List<UploadedFileContract>> files;
 
-    public UploadedFileCollection(Map<String, UploadedFileContract> files) {
-        this.files = new LinkedHashMap<>(files);
-    }
-
-    public static UploadedFileCollection fromArray(Map<String, UploadedFileContract> data) {
-        for (UploadedFileContract value : data.values()) {
-            validateFile(value);
-        }
-        return new UploadedFileCollection(data);
-    }
-
-    protected static void validateFile(UploadedFileContract file) {
-        if (file == null) {
-            throw new UploadedFileInvalidParamException(
-                    "File must be an UploadedFileContract instance");
-        }
+    public UploadedFileCollection(Map<String, List<UploadedFileContract>> files) {
+        this.files = copyLists(files);
     }
 
     @Override
@@ -47,57 +34,86 @@ public class UploadedFileCollection implements UploadedFileCollectionContract {
 
     @Override
     public UploadedFileContract get(String key) {
-        if (!files.containsKey(key)) {
+        List<UploadedFileContract> values = getValues(key);
+
+        if (values.isEmpty()) {
             throw new UploadedFileInvalidKeyException(
                     "The provided key '" + key + "' does not exist in the collection");
         }
-        return files.get(key);
+
+        return values.get(0);
     }
 
     @Override
-    public Map<String, UploadedFileContract> getAll() {
+    public List<UploadedFileContract> getValues(String key) {
+        return files.getOrDefault(key, List.of());
+    }
+
+    @Override
+    public Map<String, List<UploadedFileContract>> getAll() {
         return new LinkedHashMap<>(files);
     }
 
     @Override
-    public Map<String, UploadedFileContract> getOnly(String... keys) {
-        Set<String> keySet = Arrays.stream(keys).collect(Collectors.toSet());
-
-        Map<String, UploadedFileContract> result = new LinkedHashMap<>();
-        for (var entry : files.entrySet()) {
-            if (keySet.contains(entry.getKey())) {
-                result.put(entry.getKey(), entry.getValue());
-            }
-        }
+    public Map<String, List<UploadedFileContract>> getOnly(String... keys) {
+        Map<String, List<UploadedFileContract>> result = getAll();
+        result.keySet().retainAll(Set.copyOf(List.of(keys)));
 
         return result;
     }
 
     @Override
-    public Map<String, UploadedFileContract> getAllExcept(String... keys) {
-        Set<String> keySet = Arrays.stream(keys).collect(Collectors.toSet());
-
-        Map<String, UploadedFileContract> result = new LinkedHashMap<>();
-        for (var entry : files.entrySet()) {
-            if (!keySet.contains(entry.getKey())) {
-                result.put(entry.getKey(), entry.getValue());
-            }
-        }
+    public Map<String, List<UploadedFileContract>> getAllExcept(String... keys) {
+        Map<String, List<UploadedFileContract>> result = getAll();
+        result.keySet().removeAll(Set.copyOf(List.of(keys)));
 
         return result;
     }
 
     @Override
-    public UploadedFileCollectionContract with(Map<String, UploadedFileContract> collection) {
+    public UploadedFileCollectionContract with(Map<String, List<UploadedFileContract>> collection) {
         UploadedFileCollection copy = new UploadedFileCollection(files);
-        copy.files = new LinkedHashMap<>(collection);
+        copy.files = copyLists(collection);
+
         return copy;
     }
 
     @Override
-    public UploadedFileCollectionContract withAdded(Map<String, UploadedFileContract> collection) {
+    public UploadedFileCollectionContract withAdded(
+            Map<String, List<UploadedFileContract>> collection) {
         UploadedFileCollection copy = new UploadedFileCollection(files);
-        copy.files.putAll(collection);
+        copyLists(collection)
+                .forEach(
+                        (name, added) ->
+                                copy.files.merge(
+                                        name,
+                                        added,
+                                        (held, more) ->
+                                                Stream.concat(held.stream(), more.stream())
+                                                        .toList()));
+
+        return copy;
+    }
+
+    /** Copy each list, so that a caller cannot change the files of a collection. */
+    private static Map<String, List<UploadedFileContract>> copyLists(
+            Map<String, List<UploadedFileContract>> lists) {
+        Map<String, List<UploadedFileContract>> copy = new LinkedHashMap<>();
+
+        lists.forEach(
+                (name, values) -> {
+                    if (values == null
+                            || values.isEmpty()
+                            || values.stream().anyMatch(Objects::isNull)) {
+                        throw new UploadedFileInvalidParamException(
+                                "The value of '"
+                                        + name
+                                        + "' must be a list of uploaded files that is not empty");
+                    }
+
+                    copy.put(name, List.copyOf(values));
+                });
+
         return copy;
     }
 }

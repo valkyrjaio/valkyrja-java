@@ -23,10 +23,10 @@ import java.util.Map;
  * {@code $_POST} and {@code $_FILES}.
  *
  * @param parsedBody the list of values of each form field (empty when the body carries none)
- * @param files the uploaded files (empty when the body carries none)
+ * @param files the list of uploaded files of each name (empty when the body carries none)
  */
 public record ParsedRequestBody(
-        Map<String, List<String>> parsedBody, Map<String, UploadedFileContract> files) {
+        Map<String, List<String>> parsedBody, Map<String, List<UploadedFileContract>> files) {
 
     public ParsedRequestBody {
         // Copied through a LinkedHashMap rather than Map.copyOf so the order the fields and files

@@ -9,6 +9,7 @@
 package io.valkyrja.http.message.file.collection.contract;
 
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
+import java.util.List;
 import java.util.Map;
 
 public interface UploadedFileCollectionContract {
@@ -17,13 +18,16 @@ public interface UploadedFileCollectionContract {
 
     UploadedFileContract get(String key);
 
-    Map<String, UploadedFileContract> getAll();
+    /** Get every file of a name, in order. */
+    List<UploadedFileContract> getValues(String key);
 
-    Map<String, UploadedFileContract> getOnly(String... keys);
+    Map<String, List<UploadedFileContract>> getAll();
 
-    Map<String, UploadedFileContract> getAllExcept(String... keys);
+    Map<String, List<UploadedFileContract>> getOnly(String... keys);
 
-    UploadedFileCollectionContract with(Map<String, UploadedFileContract> collection);
+    Map<String, List<UploadedFileContract>> getAllExcept(String... keys);
 
-    UploadedFileCollectionContract withAdded(Map<String, UploadedFileContract> collection);
+    UploadedFileCollectionContract with(Map<String, List<UploadedFileContract>> collection);
+
+    UploadedFileCollectionContract withAdded(Map<String, List<UploadedFileContract>> collection);
 }
