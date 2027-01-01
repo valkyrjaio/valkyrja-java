@@ -80,8 +80,9 @@ public class JsonResponse extends Response implements JsonResponseContract {
 
     @Override
     public JsonResponseContract withJsonAsBody(Map<String, Object> data) {
-        Stream newBody = createBody(data);
-        return (JsonResponseContract) withBody(newBody);
+        JsonResponse copy = (JsonResponse) withBody(createBody(data));
+        copy.data = data;
+        return copy;
     }
 
     @Override
