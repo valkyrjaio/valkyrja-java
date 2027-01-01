@@ -177,6 +177,46 @@ final class ContainerTest {
     }
 
     @Test
+    void constructWithDataImportsSingletons() {
+        var source = new Container();
+        source.bindSingleton(SingletonFixture.class, SingletonFixture::make);
+
+        var container = new Container(source.getData());
+
+        assertTrue(container.isSingletonBinding(SingletonFixture.class));
+        assertSame(container.get(SingletonFixture.class), container.get(SingletonFixture.class));
+    }
+
+    @Test
+    void everyRegistrationReturnsTheContainer() {
+        var container = new Container();
+
+        assertSame(container, container.bind(ServiceFixture.class, ServiceFixture::make));
+        assertSame(container, container.bindAlias(CharSequence.class, raw(ServiceFixture.class)));
+        assertSame(
+                container, container.bindSingleton(SingletonFixture.class, SingletonFixture::make));
+        assertSame(
+                container, container.setSingleton(SingletonFixture.class, new SingletonFixture()));
+    }
+
+    @Test
+    void getServicePublishesTheDeferredProvider() {
+        var container = new Container();
+        container.register(new ProviderFixture());
+
+        assertInstanceOf(
+                ProvidedFixture.class, container.getService(ProvidedFixture.class, Map.of()));
+    }
+
+    @Test
+    void getSingletonPublishesTheDeferredProvider() {
+        var container = new Container();
+        container.register(new PublishingProviderFixture());
+
+        assertInstanceOf(ProvidedFixture.class, container.getSingleton(ProvidedFixture.class));
+    }
+
+    @Test
     void getPublishesTheDeferredProviderThenResolvesItsBinding() {
         var container = new Container();
         container.register(new ProviderFixture());
