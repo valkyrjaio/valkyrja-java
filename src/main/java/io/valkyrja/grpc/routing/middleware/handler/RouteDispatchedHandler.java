@@ -6,44 +6,45 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.grpc.middleware.handler;
+package io.valkyrja.grpc.routing.middleware.handler;
 
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
-import io.valkyrja.grpc.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.grpc.middleware.handler.abstract_.Handler;
-import io.valkyrja.grpc.middleware.handler.contract.RouteNotMatchedHandlerContract;
+import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 
 /**
- * Walks the {@code RouteNotMatched} chain with the two-question cancellation check bracketing each
+ * Walks the {@code RouteDispatched} chain with the two-question cancellation check bracketing each
  * step.
  */
-public class RouteNotMatchedHandler extends Handler<RouteNotMatchedMiddlewareContract>
-        implements RouteNotMatchedHandlerContract {
+public class RouteDispatchedHandler extends Handler<RouteDispatchedMiddlewareContract>
+        implements RouteDispatchedHandlerContract {
 
     @SafeVarargs
-    public RouteNotMatchedHandler(
+    public RouteDispatchedHandler(
             ContainerContract container,
-            Class<? extends RouteNotMatchedMiddlewareContract>... middleware) {
+            Class<? extends RouteDispatchedMiddlewareContract>... middleware) {
         super(container, middleware);
     }
 
     @Override
-    public ServiceResponseContract routeNotMatched(
-            ServiceCallContract call, ServiceResponseContract response) {
+    public ServiceResponseContract routeDispatched(
+            ServiceCallContract call, ServiceResponseContract response, RouteContract route) {
         ServiceResponseContract preCheck = checkCancellation(call, response);
         if (preCheck != null) {
             return preCheck;
         }
 
-        Class<? extends RouteNotMatchedMiddlewareContract> next = this.next;
+        Class<? extends RouteDispatchedMiddlewareContract> next = this.next;
         if (next == null) {
             return response;
         }
 
         ServiceResponseContract returned =
-                getMiddleware(next).routeNotMatched(call, response, this);
+                getMiddleware(next).routeDispatched(call, response, route, this);
 
         ServiceResponseContract postCheck = checkCancellation(call, returned);
         return postCheck != null ? postCheck : returned;

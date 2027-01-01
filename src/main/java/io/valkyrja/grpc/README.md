@@ -8,8 +8,8 @@ sub-components.
 | Sub-component | Holds                                                                                                |
 | :------------ | :--------------------------------------------------------------------------------------------------- |
 | `message`     | The call, the response, the status, the metadata, the deadline, the cancellation token, and the peer |
-| `routing`     | The route, the service map, the collector, and the router                                            |
-| `middleware`  | The seven middleware stages and their handlers                                                       |
+| `routing`     | The route, the service map, the collector, the router, and the route stages                          |
+| `middleware`  | The other middleware stages and their handlers                                                       |
 | `server`      | The service handler and the adapter contract                                                         |
 | `application` | The gRPC application contract and the gRPC component provider contract                               |
 
@@ -303,7 +303,9 @@ of its key.
 
 ## Middleware
 
-The component holds seven stages.
+The component holds these stages. `io.valkyrja.grpc.routing.middleware` holds
+`RouteMatched`, `RouteNotMatched` and `RouteDispatched`, and
+`io.valkyrja.grpc.middleware` holds the others.
 
 | Stage             | Contract                            | Runs                                          |
 | :---------------- | :---------------------------------- | :-------------------------------------------- |
@@ -371,10 +373,10 @@ window of the flow control, and it rejects no call.
 | `RouterContract`                 | `GrpcRoutingServiceProvider`    | `Router`                                         |
 | `RouteCollectionContract`        | `GrpcRoutingServiceProvider`    | The service map, filled from the route providers |
 | `RouteCollectorContract`         | `GrpcRoutingServiceProvider`    | `AttributeRouteCollector`                        |
+| `RouteMatchedHandlerContract`    | `GrpcRoutingServiceProvider`    | `RouteMatchedHandler`                            |
+| `RouteNotMatchedHandlerContract` | `GrpcRoutingServiceProvider`    | `RouteNotMatchedHandler`                         |
+| `RouteDispatchedHandlerContract` | `GrpcRoutingServiceProvider`    | `RouteDispatchedHandler`                         |
 | `CallReceivedHandlerContract`    | `GrpcMiddlewareServiceProvider` | `CallReceivedHandler`                            |
-| `RouteMatchedHandlerContract`    | `GrpcMiddlewareServiceProvider` | `RouteMatchedHandler`                            |
-| `RouteNotMatchedHandlerContract` | `GrpcMiddlewareServiceProvider` | `RouteNotMatchedHandler`                         |
-| `RouteDispatchedHandlerContract` | `GrpcMiddlewareServiceProvider` | `RouteDispatchedHandler`                         |
 | `ThrowableCaughtHandlerContract` | `GrpcMiddlewareServiceProvider` | `ThrowableCaughtHandler`                         |
 | `SendingResponseHandlerContract` | `GrpcMiddlewareServiceProvider` | `SendingResponseHandler`                         |
 | `ResponseSentHandlerContract`    | `GrpcMiddlewareServiceProvider` | `ResponseSentHandler`                            |

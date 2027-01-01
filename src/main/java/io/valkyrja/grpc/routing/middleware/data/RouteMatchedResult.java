@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.grpc.middleware.data;
+package io.valkyrja.grpc.routing.middleware.data;
 
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;

@@ -9,11 +9,11 @@
 package io.valkyrja.grpc.routing.attribute;
 
 import io.valkyrja.grpc.middleware.contract.ResponseSentMiddlewareContract;
-import io.valkyrja.grpc.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.grpc.middleware.contract.SendingResponseMiddlewareContract;
 import io.valkyrja.grpc.middleware.contract.ThrowableCaughtMiddlewareContract;
 import io.valkyrja.grpc.routing.attribute.route.Handler;
+import io.valkyrja.grpc.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

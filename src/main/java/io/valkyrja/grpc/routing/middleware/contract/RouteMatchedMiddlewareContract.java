@@ -6,12 +6,12 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.grpc.middleware.contract;
+package io.valkyrja.grpc.routing.middleware.contract;
 
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
-import io.valkyrja.grpc.middleware.data.RouteMatchedResult;
-import io.valkyrja.grpc.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 
 /** Middleware run after a route is matched, before the user handler. */
 public interface RouteMatchedMiddlewareContract {

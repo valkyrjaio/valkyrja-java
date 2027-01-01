@@ -6,12 +6,12 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.grpc.middleware.contract;
+package io.valkyrja.grpc.routing.middleware.contract;
 
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
-import io.valkyrja.grpc.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
+import io.valkyrja.grpc.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 
 /** Middleware run after the user handler produces a response. */
 public interface RouteDispatchedMiddlewareContract {

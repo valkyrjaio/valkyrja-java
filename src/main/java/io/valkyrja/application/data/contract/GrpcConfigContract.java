@@ -10,11 +10,11 @@ package io.valkyrja.application.data.contract;
 
 import io.valkyrja.grpc.middleware.contract.CallReceivedMiddlewareContract;
 import io.valkyrja.grpc.middleware.contract.ResponseSentMiddlewareContract;
-import io.valkyrja.grpc.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.grpc.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.grpc.middleware.contract.SendingResponseMiddlewareContract;
 import io.valkyrja.grpc.middleware.contract.ThrowableCaughtMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
 import java.util.List;
 
 public interface GrpcConfigContract extends ConfigContract {

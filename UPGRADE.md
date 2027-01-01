@@ -155,6 +155,51 @@ public class AppServiceHandler extends ServiceHandler {
 `SendingResponseHandlerContract` and the `SendingResponse` middleware keep their
 names.
 
+#### The route stages of the middleware move to `io.valkyrja.grpc.routing.middleware`
+
+This change affects an application that has middleware for `RouteMatched`,
+`RouteNotMatched` or `RouteDispatched`, or that names a handler of one of these
+stages. It also affects an application that calls one of their publishers.
+
+1. Replace each name:
+
+   | Version 26                                                                    | Version 27                                                                            |
+   | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+   | `io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract`         | `io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract`         |
+   | `io.valkyrja.grpc.middleware.handler.contract.RouteMatchedHandlerContract`    | `io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract`    |
+   | `io.valkyrja.grpc.middleware.handler.RouteMatchedHandler`                     | `io.valkyrja.grpc.routing.middleware.handler.RouteMatchedHandler`                     |
+   | `io.valkyrja.grpc.middleware.contract.RouteNotMatchedMiddlewareContract`      | `io.valkyrja.grpc.routing.middleware.contract.RouteNotMatchedMiddlewareContract`      |
+   | `io.valkyrja.grpc.middleware.handler.contract.RouteNotMatchedHandlerContract` | `io.valkyrja.grpc.routing.middleware.handler.contract.RouteNotMatchedHandlerContract` |
+   | `io.valkyrja.grpc.middleware.handler.RouteNotMatchedHandler`                  | `io.valkyrja.grpc.routing.middleware.handler.RouteNotMatchedHandler`                  |
+   | `io.valkyrja.grpc.middleware.contract.RouteDispatchedMiddlewareContract`      | `io.valkyrja.grpc.routing.middleware.contract.RouteDispatchedMiddlewareContract`      |
+   | `io.valkyrja.grpc.middleware.handler.contract.RouteDispatchedHandlerContract` | `io.valkyrja.grpc.routing.middleware.handler.contract.RouteDispatchedHandlerContract` |
+   | `io.valkyrja.grpc.middleware.handler.RouteDispatchedHandler`                  | `io.valkyrja.grpc.routing.middleware.handler.RouteDispatchedHandler`                  |
+   | `io.valkyrja.grpc.middleware.data.RouteMatchedResult`                         | `io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult`                         |
+
+   ```java
+   // Before
+   import io.valkyrja.grpc.middleware.contract.RouteMatchedMiddlewareContract;
+   import io.valkyrja.grpc.middleware.data.RouteMatchedResult;
+
+   // After
+   import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
+   import io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult;
+   ```
+
+2. Replace a call to `publishRouteMatchedHandler`, `publishRouteNotMatchedHandler` or
+   `publishRouteDispatchedHandler` of `GrpcMiddlewareServiceProvider` with the method of
+   the same name of `GrpcRoutingServiceProvider`. `GrpcMiddlewareServiceProvider` no
+   longer has these methods.
+3. Move an entry of `publishers()` that binds your own handler for one of these stages from
+   a subclass of `GrpcMiddlewareServiceProvider` to a subclass of
+   `GrpcRoutingServiceProvider`.
+
+   Warning: an entry that stays in the old subclass gives no error. The application then
+   uses the framework's own handler, because `GrpcRoutingServiceProvider` binds it later.
+
+4. Generate the cache again. The generated container data names the handler contracts
+   and the provider that publishes them.
+
 ### Validation
 
 #### `ValidatorContract` renames `validateRules()` to `isValid()`
