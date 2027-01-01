@@ -31,7 +31,9 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.RequestMethod;
+import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
@@ -254,6 +256,37 @@ final class WorkerHttpTest {
         assertEquals("example.com", server.get("HTTP_HOST"));
         assertEquals("text/plain", server.get("CONTENT_TYPE"));
         assertEquals("5", server.get("CONTENT_LENGTH"));
+    }
+
+    @Test
+    void handleAnswers400ToAJsonBodyThatIsNotValid() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var data = (ContainerData) app.getContainer().getData();
+        var server =
+                WorkerHttp.serverParams(
+                        "POST",
+                        "/",
+                        null,
+                        "HTTP/1.1",
+                        null,
+                        Map.of("Host", "localhost", "Content-Type", "application/json"));
+        var emitted = new AtomicReference<ResponseContract>();
+
+        WorkerHttp.handle(
+                app, data, () -> RequestFactory.jsonFromGlobals(server, "{\"a\":"), emitted::set);
+
+        assertEquals(StatusCode.BAD_REQUEST, emitted.get().getStatusCode());
+    }
+
+    @Test
+    void serverParamsKeepsEachValueOfANameInTwoCases() {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("X-Name", "a");
+        headers.put("x-name", "b");
+
+        var server = WorkerHttp.serverParams("GET", "/", null, "HTTP/1.1", null, headers);
+
+        assertEquals("a, b", server.get("HTTP_X_NAME"));
     }
 
     @Test

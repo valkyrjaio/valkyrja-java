@@ -99,10 +99,22 @@ public class NettyHttp extends WorkerHttp {
                                                                 protected void channelRead0(
                                                                         ChannelHandlerContext ctx,
                                                                         FullHttpRequest req) {
-                                                                    dispatch(
+                                                                    if (req.decoderResult()
+                                                                            .isFailure()) {
+                                                                        emit(
+                                                                                getInvalidRequestResponse(),
+                                                                                ctx);
+
+                                                                        return;
+                                                                    }
+
+                                                                    handle(
                                                                             app,
                                                                             data,
-                                                                            getRequest(ctx, req),
+                                                                            () ->
+                                                                                    getRequest(
+                                                                                            ctx,
+                                                                                            req),
                                                                             response ->
                                                                                     emit(
                                                                                             response,

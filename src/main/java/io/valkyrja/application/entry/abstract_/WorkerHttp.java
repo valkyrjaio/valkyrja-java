@@ -14,15 +14,19 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -38,8 +42,7 @@ import org.jspecify.annotations.Nullable;
  * <p>Then per-request inside the worker loop:
  *
  * <pre>{@code
- * ServerRequestContract request = WorkerHttp.getRequest();
- * WorkerHttp.dispatch(app, data, request, response -> emit(response, nativeResponse));
+ * WorkerHttp.handle(app, data, () -> getRequest(nativeRequest), response -> emit(response, nativeResponse));
  * }</pre>
  *
  * <p>{@link #bootstrap} performs the full application bootstrap and force-resolves any services
@@ -49,8 +52,8 @@ import org.jspecify.annotations.Nullable;
  * <p>Unlike the CGI {@link io.valkyrja.application.entry.Http} entry — whose {@code run()} pipeline
  * ends in {@link ResponseContract#send()}, writing the response through the ambient {@code
  * System.out} SAPI sink — a persistent worker must write the response back through the runtime's
- * own response object. {@link #dispatch} therefore splits the pipeline: it runs {@code handle} then
- * the {@code SendingResponse} middleware, hands the resulting response to the adapter's {@code
+ * own response object. {@link #dispatch} therefore splits the pipeline: it runs the request handler
+ * then the {@code SendingResponse} middleware, hands the resulting response to the adapter's {@code
  * emitter} (which writes it to the native runtime response), and only then runs {@code terminate}
  * ({@code ResponseSent}) — mirroring {@link WorkerGrpc#dispatch} and the PHP OpenSwoole /
  * RoadRunner worker entries.
@@ -72,7 +75,7 @@ public abstract class WorkerHttp extends App {
      * <p>Call this once before the worker request loop begins. The returned {@link
      * ApplicationContract} is frozen after this call — its container must not be written to again.
      * Pass it (along with the snapshot from {@code app.getContainer().getData()}) to {@link
-     * #dispatch} for every subsequent request.
+     * #handle} for every subsequent request.
      *
      * @param config the HTTP configuration
      * @return the bootstrapped, frozen application
@@ -92,7 +95,7 @@ public abstract class WorkerHttp extends App {
      * runtime's own response object.
      *
      * <p>Creates a {@link ChildContainer} scoped to this request, bootstraps its request-scoped
-     * singletons, runs {@code handle} then the {@code SendingResponse} middleware, hands the
+     * singletons, runs the request handler then the {@code SendingResponse} middleware, hands the
      * resulting response to {@code emitter} to write to the native runtime response, then runs
      * {@code terminate} ({@code ResponseSent}). The parent application and its container are never
      * mutated.
@@ -150,6 +153,41 @@ public abstract class WorkerHttp extends App {
         return container.isSingleton(ServerRequestContract.class)
                 ? container.getSingleton(ServerRequestContract.class)
                 : request;
+    }
+
+    /**
+     * Read a request and handle it, or answer 400 to a request that is not valid.
+     *
+     * @param app the frozen parent application (returned by {@link #bootstrap})
+     * @param data the container data snapshot captured after {@link #bootstrap}
+     * @param request reads the current HTTP request from the native runtime request
+     * @param emitter writes the response to the native runtime response
+     */
+    public static void handle(
+            ApplicationContract app,
+            ContainerData data,
+            Supplier<ServerRequestContract> request,
+            Consumer<ResponseContract> emitter) {
+        ServerRequestContract serverRequest;
+
+        try {
+            serverRequest = request.get();
+        } catch (HttpInvalidArgumentException e) {
+            emitter.accept(getInvalidRequestResponse());
+
+            return;
+        }
+
+        dispatch(app, data, serverRequest, emitter);
+    }
+
+    /**
+     * Get the response to a request that is not valid.
+     *
+     * @return the response
+     */
+    public static ResponseContract getInvalidRequestResponse() {
+        return Response.create("", StatusCode.BAD_REQUEST, null);
     }
 
     /**
@@ -283,7 +321,11 @@ public abstract class WorkerHttp extends App {
                 continue;
             }
 
-            server.put("HTTP_" + normalizedName, header.getValue());
+            // A native server can give one of these names in two cases, so join the values
+            server.merge(
+                    "HTTP_" + normalizedName,
+                    header.getValue(),
+                    (existing, next) -> existing + ", " + next);
         }
 
         return server;

@@ -69,10 +69,10 @@ public class JettyHttp extends WorkerHttp {
                 new Handler.Abstract() {
                     @Override
                     public boolean handle(Request request, Response response, Callback callback) {
-                        dispatch(
+                        WorkerHttp.handle(
                                 app,
                                 data,
-                                getRequest(request),
+                                () -> getRequest(request),
                                 frameworkResponse -> emit(frameworkResponse, response, callback));
                         return true;
                     }

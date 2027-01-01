@@ -72,10 +72,10 @@ public class ExchangeHttp extends WorkerHttp {
                 "/",
                 exchange -> {
                     try {
-                        dispatch(
+                        handle(
                                 app,
                                 data,
-                                getRequest(exchange),
+                                () -> getRequest(exchange),
                                 response -> emit(response, exchange));
                     } finally {
                         exchange.close();

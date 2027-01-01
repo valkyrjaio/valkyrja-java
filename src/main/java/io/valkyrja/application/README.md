@@ -284,12 +284,21 @@ that container answers for a child still changes the container, and the
 response to the emitter. The [container component](../container/README.md)
 describes the child.
 
+`WorkerHttp.handle(app, data, request, emitter)` takes a supplier that reads the
+request, and it hands the request to `dispatch()`. A request with an invalid
+method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
+the supplier. A supplier that calls `RequestFactory.jsonFromGlobals()` also
+throws one for an invalid JSON body. `handle()` then hands the response of
+`getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
+for that request. Each worker HTTP entry calls `handle()`. `NettyHttp` gives the
+same 400 before that call for a request that Netty cannot decode.
+
 ```java
 ApplicationContract app = ExchangeHttp.bootstrap(config);
 ContainerData data = (ContainerData) app.getContainer().getData();
 
 // For each request:
-ExchangeHttp.dispatch(app, data, request, emitter);
+ExchangeHttp.handle(app, data, () -> ExchangeHttp.getRequest(exchange), emitter);
 ```
 
 Capture the snapshot once, after the bootstrap. Each request reads that one

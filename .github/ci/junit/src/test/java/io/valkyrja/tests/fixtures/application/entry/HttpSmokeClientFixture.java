@@ -26,11 +26,21 @@ public final class HttpSmokeClientFixture {
      * @throws IOException if the socket cannot be opened or read
      */
     public static String get(int port) throws IOException {
+        return send(port, "GET /?probe=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+    }
+
+    /**
+     * Send a raw request to {@code localhost:port} and return the full raw HTTP response.
+     *
+     * @param port the port to connect to
+     * @param request the raw HTTP request text
+     * @return the raw HTTP response text
+     * @throws IOException if the socket cannot be opened or read
+     */
+    public static String send(int port, String request) throws IOException {
         try (Socket socket = new Socket("localhost", port)) {
             OutputStream out = socket.getOutputStream();
-            out.write(
-                    "GET /?probe=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
-                            .getBytes(StandardCharsets.US_ASCII));
+            out.write(request.getBytes(StandardCharsets.US_ASCII));
             out.flush();
 
             return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
