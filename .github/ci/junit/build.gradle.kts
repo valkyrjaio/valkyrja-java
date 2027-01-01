@@ -108,6 +108,8 @@ tasks.test {
 //    stop the floor from catching anything else.
 // Shared by jacocoTestReport and jacocoTestCoverageVerification so the gate measures exactly what
 // the report shows — scoping only one of them silently lets the other disagree.
+// Also add a class that starts a server or stops the JVM to `--excludedClasses` in
+// `.github/ci/pitest/build.gradle.kts`, because PIT runs the code that it changes.
 val coverageExclusions = listOf(
         "**/benchmark/**",
         "**/application/entry/exchange/**",
