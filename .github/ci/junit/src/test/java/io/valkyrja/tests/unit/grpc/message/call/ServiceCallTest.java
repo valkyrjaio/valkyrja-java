@@ -12,13 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.grpc.message.call.ServiceCall;
-import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
 import io.valkyrja.grpc.message.cancellation.CancellationToken;
 import io.valkyrja.grpc.message.deadline.Deadline;
 import io.valkyrja.grpc.message.enum_.AddressType;
@@ -26,8 +24,6 @@ import io.valkyrja.grpc.message.enum_.CancellationReason;
 import io.valkyrja.grpc.message.metadata.Metadata;
 import io.valkyrja.grpc.message.metadata.contract.MetadataContract;
 import io.valkyrja.grpc.message.peer.Peer;
-import io.valkyrja.grpc.routing.data.Route;
-import io.valkyrja.grpc.routing.data.contract.RouteContract;
 import io.valkyrja.grpc.throwable.exception.GrpcConcurrentSendException;
 import io.valkyrja.grpc.throwable.exception.GrpcNonStreamingSendException;
 import io.valkyrja.grpc.throwable.exception.abstract_.GrpcRuntimeException;
@@ -41,10 +37,6 @@ final class ServiceCallTest {
 
     private static final String METHOD = "/pkg.Greeter/SayHello";
 
-    private static RouteContract route() {
-        return new Route(METHOD, (container, r) -> null);
-    }
-
     @Test
     void simpleConstructorDefaults() {
         ServiceCall call = new ServiceCall(METHOD, List.of("m"));
@@ -53,8 +45,6 @@ final class ServiceCallTest {
         assertFalse(call.getDeadline().hasDeadline());
         assertFalse(call.getCancellation().isCancelled());
         assertEquals(AddressType.UNKNOWN, call.getPeer().getAddressType());
-        assertFalse(call.hasRoute());
-        assertNull(call.getRoute());
     }
 
     @Test
@@ -86,7 +76,6 @@ final class ServiceCallTest {
                         new CancellationToken(),
                         Peer.insecure("x"),
                         List.of(),
-                        null,
                         sent::add);
 
         assertTrue(call.isStreaming());
@@ -117,7 +106,6 @@ final class ServiceCallTest {
                         new CancellationToken(),
                         Peer.insecure("x"),
                         List.of(),
-                        null,
                         blockingSink);
 
         Thread first = new Thread(() -> call.send("a"));
@@ -134,26 +122,6 @@ final class ServiceCallTest {
     }
 
     @Test
-    void withRoutePreservesTheStreamingSink() {
-        List<Object> sent = new ArrayList<>();
-        ServiceCall call =
-                new ServiceCall(
-                        METHOD,
-                        new Metadata(),
-                        Deadline.none(),
-                        new CancellationToken(),
-                        Peer.insecure("x"),
-                        List.of(),
-                        null,
-                        sent::add);
-
-        ServiceCallContract routed = call.withRoute(route());
-        assertTrue(routed.isStreaming());
-        routed.send("z");
-        assertEquals(List.of("z"), sent);
-    }
-
-    @Test
     void fullConstructorExposesEverything() {
         MetadataContract metadata = new Metadata().with("k", "v");
         Deadline deadline = Deadline.fromTimeout(java.time.Duration.ofSeconds(1));
@@ -165,23 +133,12 @@ final class ServiceCallTest {
                         io.valkyrja.grpc.message.peer.AuthContext.insecure());
         List<Object> messages = List.of("a");
 
-        ServiceCall call = new ServiceCall(METHOD, metadata, deadline, token, peer, messages, null);
+        ServiceCall call = new ServiceCall(METHOD, metadata, deadline, token, peer, messages);
         assertSame(metadata, call.getMetadata());
         assertSame(deadline, call.getDeadline());
         assertSame(token, call.getCancellation());
         assertSame(peer, call.getPeer());
         assertSame(messages, call.getMessages());
-    }
-
-    @Test
-    void withRouteIsImmutable() {
-        ServiceCall call = new ServiceCall(METHOD, List.of("m"));
-        RouteContract route = route();
-        ServiceCallContract routed = call.withRoute(route);
-
-        assertTrue(routed.hasRoute());
-        assertSame(route, routed.getRoute());
-        assertFalse(call.hasRoute());
     }
 
     @Test
@@ -205,8 +162,7 @@ final class ServiceCallTest {
                         Deadline.none(),
                         token,
                         Peer.insecure("x"),
-                        List.of("a"),
-                        null);
+                        List.of("a"));
 
         // Cancelled before iteration: the drain yields nothing rather than throwing.
         Iterable<String> cancellable = call.cancellable(List.of("a", "b"));
@@ -223,8 +179,7 @@ final class ServiceCallTest {
                         Deadline.none(),
                         token,
                         Peer.insecure("x"),
-                        List.of(),
-                        null);
+                        List.of());
 
         Iterator<String> it = call.cancellable(List.of("a", "b", "c")).iterator();
         assertTrue(it.hasNext());
@@ -244,8 +199,7 @@ final class ServiceCallTest {
                         Deadline.none(),
                         token,
                         Peer.insecure("x"),
-                        List.of(),
-                        null);
+                        List.of());
 
         List<String> collected = new ArrayList<>();
         for (String item : call.cancellable(List.of("a", "b"))) {

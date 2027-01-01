@@ -60,13 +60,12 @@ publishes as `RouteCollectionContract`. The key is the full method, which reads
 1. A method that the service map does not hold returns an `UNIMPLEMENTED`
    response, and the `RouteNotMatched` stage runs.
 2. The router appends the middleware of the route to five stage handlers. It
-   then builds a copy of the call that carries the route, and it binds that copy
-   as `ServiceCallContract`.
+   then binds the route as `RouteContract`.
 3. The router runs the cancellation check. A cancelled call returns without the
    dispatch.
 4. The router runs the `RouteMatched` stage, and it then binds the route that
-   the stage returned as `RouteContract`. A middleware that returns a response
-   stops the dispatch.
+   the stage returned as `RouteContract` again. A middleware that returns a
+   response stops the dispatch.
 5. The router calls the handler of the route.
 6. The router runs the cancellation check again, and then the `RouteDispatched`
    stage.
@@ -197,14 +196,18 @@ side of one call.
 | `getMessages()`     | The inbound messages                                   |
 | `isStreaming()`     | Whether the call runs under the streaming model        |
 | `send(message)`     | Pushes one outbound message, under the streaming model |
-| `getRoute()`        | The route of the call, or `null` before the router ran |
-| `hasRoute()`        | Whether the call carries a route                       |
-| `withRoute(route)`  | A copy of the call that carries the route              |
 
-Warning: the router binds the copy, and not the call that
-`ServiceHandler.dispatchRouter` bound. A `CallReceived` middleware that keeps a
-reference reads a call with no route. Resolve `ServiceCallContract` from the
-container to read the current one.
+A call does not carry the route. Code that does not receive the route as an
+argument takes it from the container:
+
+```java
+if (container.has(RouteContract.class)) {
+    RouteContract route = container.getSingleton(RouteContract.class);
+}
+```
+
+Warning: the container holds no route when no method matched, or when the call
+failed before the router ran. `getSingleton` then throws.
 
 ## The two models
 

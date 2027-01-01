@@ -193,7 +193,6 @@ final class WorkerGrpcTest {
                         CancellationToken.never(),
                         Peer.insecure("x"),
                         inbound,
-                        null,
                         sink);
     }
 

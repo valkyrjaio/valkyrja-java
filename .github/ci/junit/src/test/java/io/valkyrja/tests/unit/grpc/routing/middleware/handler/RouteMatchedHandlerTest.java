@@ -78,13 +78,7 @@ final class RouteMatchedHandlerTest {
 
     private ServiceCallContract call(CancellationToken token) {
         return new ServiceCall(
-                "/pkg.A/M",
-                new Metadata(),
-                Deadline.none(),
-                token,
-                Peer.insecure("x"),
-                List.of(),
-                null);
+                "/pkg.A/M", new Metadata(), Deadline.none(), token, Peer.insecure("x"), List.of());
     }
 
     @SuppressWarnings("unchecked")
