@@ -451,10 +451,10 @@ so the methods of version 26 damage content that is not text, such as an image.
 
    ```java
    // Before
-   String image = file.getStream().getContents();
+   body.write(new String(image, StandardCharsets.UTF_8));
 
    // After
-   byte[] image = file.getStream().getBytes();
+   body.writeBytes(image);
    ```
 
 ### Cli
