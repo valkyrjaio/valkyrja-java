@@ -28,6 +28,9 @@ import io.valkyrja.grpc.message.metadata.Metadata;
 import io.valkyrja.grpc.message.peer.Peer;
 import io.valkyrja.grpc.message.response.ServiceResponse;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
+import io.valkyrja.grpc.middleware.contract.ResponseSentMiddlewareContract;
+import io.valkyrja.grpc.middleware.contract.SendingResponseMiddlewareContract;
+import io.valkyrja.grpc.middleware.contract.ThrowableCaughtMiddlewareContract;
 import io.valkyrja.grpc.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.grpc.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.grpc.middleware.handler.contract.ThrowableCaughtHandlerContract;
@@ -35,6 +38,8 @@ import io.valkyrja.grpc.routing.collection.RouteCollection;
 import io.valkyrja.grpc.routing.data.Route;
 import io.valkyrja.grpc.routing.data.contract.RouteContract;
 import io.valkyrja.grpc.routing.dispatcher.Router;
+import io.valkyrja.grpc.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.grpc.routing.middleware.contract.RouteMatchedMiddlewareContract;
 import io.valkyrja.grpc.routing.middleware.data.RouteMatchedResult;
 import io.valkyrja.grpc.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
 import io.valkyrja.grpc.routing.middleware.handler.contract.RouteMatchedHandlerContract;
@@ -98,6 +103,31 @@ final class RouterTest {
 
         assertSame(sentinel, result);
         verify(routeMatchedHandler, never()).routeMatched(any(), any());
+    }
+
+    @Test
+    void matchedCallAddsTheMiddlewareOfTheRouteToEachHandler() {
+        RouteContract route =
+                route((c, r) -> ServiceResponse.ok())
+                        .withRouteMatchedMiddleware(List.of(RouteMatchedMiddlewareContract.class))
+                        .withRouteDispatchedMiddleware(
+                                List.of(RouteDispatchedMiddlewareContract.class))
+                        .withThrowableCaughtMiddleware(
+                                List.of(ThrowableCaughtMiddlewareContract.class))
+                        .withSendingResponseMiddleware(
+                                List.of(SendingResponseMiddlewareContract.class))
+                        .withResponseSentMiddleware(List.of(ResponseSentMiddlewareContract.class));
+        collection.add(route);
+        when(routeMatchedHandler.routeMatched(any(), any()))
+                .thenReturn(new RouteMatchedResult(route, null));
+
+        router.dispatch(call(new CancellationToken()));
+
+        verify(routeMatchedHandler).add(RouteMatchedMiddlewareContract.class);
+        verify(routeDispatchedHandler).add(RouteDispatchedMiddlewareContract.class);
+        verify(throwableCaughtHandler).add(ThrowableCaughtMiddlewareContract.class);
+        verify(sendingResponseHandler).add(SendingResponseMiddlewareContract.class);
+        verify(responseSentHandler).add(ResponseSentMiddlewareContract.class);
     }
 
     @Test

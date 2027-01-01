@@ -36,6 +36,7 @@ final class StatusTest {
         Status status = Status.ok();
         assertTrue(status.isOk());
         assertFalse(status.isCancellation());
+        assertFalse(Status.internal(null).isOk());
     }
 
     @Test
