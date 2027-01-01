@@ -41,7 +41,7 @@ final class RequestStructTest {
         assertEquals(2, struct.getDataFromRequest(request).size());
         assertTrue(struct.determineIfRequestContainsExtraData(request));
         assertTrue(struct.getValidationRules(request).isEmpty());
-        assertTrue(struct.validate(request).validateRules());
+        assertTrue(struct.validate(request).isValid());
     }
 
     @Test
@@ -74,7 +74,7 @@ final class RequestStructTest {
         var struct = new io.valkyrja.tests.fixtures.http.struct.ValidatingStructFixture();
 
         assertFalse(struct.getValidationRules(request).isEmpty());
-        assertTrue(struct.validate(request).validateRules());
+        assertTrue(struct.validate(request).isValid());
     }
 
     @Test
@@ -87,14 +87,14 @@ final class RequestStructTest {
     }
 
     @Test
-    void validateRulesPassesWhenNoRulesDeclared() {
-        assertTrue(new QueryStructFixture().validate(new ServerRequest()).validateRules());
+    void isValidWhenNoRulesDeclared() {
+        assertTrue(new QueryStructFixture().validate(new ServerRequest()).isValid());
     }
 
     @Test
     void validateFailsWhenRulesDoNotPass() {
         var struct = new io.valkyrja.tests.fixtures.http.struct.FailingValidationStructFixture();
 
-        assertFalse(struct.validate(new ServerRequest()).validateRules());
+        assertFalse(struct.validate(new ServerRequest()).isValid());
     }
 }

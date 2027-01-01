@@ -63,3 +63,24 @@ public class AppServiceHandler extends ServiceHandler {
 
 `SendingResponseHandlerContract` and the `SendingResponse` middleware keep their
 names.
+
+### Validation
+
+#### `ValidatorContract` renames `validateRules()` to `isValid()`
+
+This change affects an application that calls `validateRules()`, or that has a class
+that implements `ValidatorContract`. A lambda for the contract changes nothing.
+
+Rename each call and each method:
+
+```java
+// Before
+if (!struct.validate(request).validateRules()) {
+    return errorResponse;
+}
+
+// After
+if (!struct.validate(request).isValid()) {
+    return errorResponse;
+}
+```

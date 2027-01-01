@@ -63,7 +63,7 @@ public class RequestStructMiddleware implements RouteMatchedMiddlewareContract {
 
     protected @Nullable ResponseContract ensureRequestIsValid(
             ServerRequestContract request, RouteContract route, RequestStructContract struct) {
-        if (!struct.validate(request).validateRules()) {
+        if (!struct.validate(request).isValid()) {
             return getValidationErrorsResponse(request, route, struct);
         }
         return null;
