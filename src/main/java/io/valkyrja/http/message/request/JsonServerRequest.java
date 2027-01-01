@@ -175,7 +175,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
     }
 
     /** Read the value of a JSON text. */
-    private static @Nullable Object readJson(String contents) {
+    protected @Nullable Object readJson(String contents) {
         try (JsonParser parser = MAPPER.createParser(contents)) {
             return readJson(parser);
         } catch (IOException e) {
@@ -184,7 +184,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
     }
 
     /** Read the value of a JSON text from its parser. */
-    private static @Nullable Object readJson(JsonParser parser) throws IOException {
+    protected @Nullable Object readJson(JsonParser parser) throws IOException {
         try {
             return MAPPER.readValue(parser, Object.class);
         } catch (StreamConstraintsException e) {
