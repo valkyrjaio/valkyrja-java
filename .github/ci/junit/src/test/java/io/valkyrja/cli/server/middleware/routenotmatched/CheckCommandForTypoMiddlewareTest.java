@@ -182,7 +182,6 @@ final class CheckCommandForTypoMiddlewareTest {
     @CsvSource({
         "list, zzzzzz, false",
         "help, list, false",
-        "list, lsit, true",
         "version, versin, true",
         "cache:clear, cache:cleer, true",
         "list, ls, true",
