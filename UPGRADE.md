@@ -353,7 +353,7 @@ Version 26 looked for the text `application/json` in the `Content-Type` header. 
 compares the media type, in any case. It now parses a body of `Application/JSON`, and it
 leaves the parsed JSON empty for another media type that holds the text, such as
 `application/json-patch+json`. Where your application reads such a body, parse the body
-yourself and pass the result to `withParsedJson()`, or override `isJson()`.
+yourself, and pass the result to `withParsedJson()`.
 
 Where your application creates the request, catch the exception and answer with the status
 code 400:
