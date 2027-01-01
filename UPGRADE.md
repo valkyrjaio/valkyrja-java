@@ -68,6 +68,10 @@ names.
 
 #### `ValidatorContract` renames `validateRules()` to `isValid()`
 
+| Version 26                          | Version 27                    |
+| :---------------------------------- | :---------------------------- |
+| `ValidatorContract.validateRules()` | `ValidatorContract.isValid()` |
+
 This change affects an application that calls `validateRules()`, or that has a class
 that implements `ValidatorContract`. A lambda for the contract changes nothing.
 
