@@ -135,9 +135,13 @@ public class Stream implements StreamContract {
             return -1;
         }
 
+        return writeBytes(string.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public int writeBytes(byte[] bytes) {
         StreamFactory.verifyWritable(this);
 
-        byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
         int size = buffer.size();
 
         if (mode == Mode.WRITE_END || mode == Mode.WRITE_READ_END) {
@@ -191,16 +195,21 @@ public class Stream implements StreamContract {
 
     @Override
     public String getContents() {
+        return new String(getBytes(), StandardCharsets.UTF_8);
+    }
+
+    @Override
+    public byte[] getBytes() {
         StreamFactory.verifyReadable(this);
 
         byte[] bytes = buffer.toByteArray();
-        int available = bytes.length - position;
-        if (available <= 0) {
-            return "";
+        if (position >= bytes.length) {
+            return new byte[0];
         }
-        String result = new String(bytes, position, available, StandardCharsets.UTF_8);
+
+        byte[] rest = Arrays.copyOfRange(bytes, position, bytes.length);
         position = bytes.length;
-        return result;
+        return rest;
     }
 
     @Override
