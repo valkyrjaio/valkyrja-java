@@ -563,6 +563,9 @@ collection.setListenersForEventById(UserRegistered.class, listener);
 collection.addListener(listener.withEventId(UserRegistered.class));
 ```
 
+Give a listener a name of its own for each event. A listener that two events share by name
+is also removed from the other event.
+
 ### Container
 
 #### `ServiceProvider` is now `ContainerServiceProvider`
