@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.request.factory.RequestBodyFactory;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link RequestBodyFactory}. */
@@ -39,6 +40,13 @@ final class RequestBodyFactoryTest {
         assertEquals("1", params.get("a"));
         assertEquals("", params.get("flag"));
         assertEquals("two words", params.get("b"));
+    }
+
+    @Test
+    void parseUrlEncodedKeepsAMalformedEscape() {
+        assertEquals(
+                Map.of("q", "100%", "%zz", "%2", "a b", "/"),
+                RequestBodyFactory.parseUrlEncoded("q=100%&%zz=%2&a+b=%2F"));
     }
 
     @Test

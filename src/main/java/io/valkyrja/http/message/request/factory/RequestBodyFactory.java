@@ -48,6 +48,9 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class RequestBodyFactory {
 
+    /** A percent sign that starts no escape; the decoder throws for one. */
+    private static final Pattern MALFORMED_ESCAPE_PATTERN = Pattern.compile("%(?![0-9A-Fa-f]{2})");
+
     private static final Pattern BOUNDARY = Pattern.compile("boundary=\"?([^\";]+)\"?");
     private static final Pattern NAME = Pattern.compile("name=\"([^\"]*)\"");
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
@@ -109,9 +112,7 @@ public abstract class RequestBodyFactory {
             String key = equals >= 0 ? pair.substring(0, equals) : pair;
             String pairValue = equals >= 0 ? pair.substring(equals + 1) : "";
 
-            params.put(
-                    URLDecoder.decode(key, StandardCharsets.UTF_8),
-                    URLDecoder.decode(pairValue, StandardCharsets.UTF_8));
+            params.put(decode(key), decode(pairValue));
         }
 
         return params;
@@ -271,5 +272,16 @@ public abstract class RequestBodyFactory {
         }
 
         return segment;
+    }
+
+    /**
+     * Decode a url encoded value. A percent sign that starts no escape stays as it is.
+     *
+     * @param value the encoded value
+     * @return the decoded value
+     */
+    protected static String decode(String value) {
+        return URLDecoder.decode(
+                MALFORMED_ESCAPE_PATTERN.matcher(value).replaceAll("%25"), StandardCharsets.UTF_8);
     }
 }

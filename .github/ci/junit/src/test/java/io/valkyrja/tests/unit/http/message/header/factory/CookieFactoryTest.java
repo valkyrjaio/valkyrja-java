@@ -28,6 +28,13 @@ final class CookieFactoryTest {
     }
 
     @Test
+    void parseCookieHeaderKeepsAMalformedEscape() {
+        var cookies = CookieFactory.parseCookieHeader("a=100%; b=%zz%2F; c=%2");
+
+        assertEquals(Map.of("a", "100%", "b", "%zz/", "c", "%2"), cookies);
+    }
+
+    @Test
     void combineKeyAndValue() {
         assertEquals("k=v", CookieFactory.combineKeyAndValue("k", "v"));
     }
