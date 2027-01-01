@@ -75,7 +75,7 @@ public abstract class WorkerHttp extends App {
      * <p>Call this once before the worker request loop begins. The returned {@link
      * ApplicationContract} is frozen after this call — its container must not be written to again.
      * Pass it (along with the snapshot from {@code app.getContainer().getData()}) to {@link
-     * #dispatch} for every subsequent request.
+     * #handle} for every subsequent request.
      *
      * @param config the HTTP configuration
      * @return the bootstrapped, frozen application
@@ -321,7 +321,7 @@ public abstract class WorkerHttp extends App {
                 continue;
             }
 
-            // A native server can give one name in two cases; the last one must not win
+            // A native server can give one of these names in two cases, so join the values
             server.merge(
                     "HTTP_" + normalizedName,
                     header.getValue(),

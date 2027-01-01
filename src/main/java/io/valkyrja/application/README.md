@@ -290,7 +290,8 @@ method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
 the supplier. A supplier that calls `RequestFactory.jsonFromGlobals()` also
 throws one for an invalid JSON body. `handle()` then hands the response of
 `getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
-for that request. Each worker HTTP entry calls `handle()` for each request.
+for that request. Each worker HTTP entry calls `handle()`. `NettyHttp` gives the
+same 400 before that call for a request that Netty cannot decode.
 
 ```java
 ApplicationContract app = ExchangeHttp.bootstrap(config);
