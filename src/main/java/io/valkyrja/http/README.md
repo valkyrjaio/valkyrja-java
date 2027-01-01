@@ -4,15 +4,15 @@
 
 The HTTP component turns a request into a response. It holds seven sub-components.
 
-| Sub-component | Holds                                                                                                        |
-| :------------ | :----------------------------------------------------------------------------------------------------------- |
-| `message`     | The request, the response, the URI, the headers, the stream, and the uploaded files                          |
-| `routing`     | The route, the collection, the collector, the processor, the matcher, the router, and the three route stages |
-| `middleware`  | The other four middleware stages and their handlers                                                          |
-| `server`      | The request handler and the middleware the framework ships                                                   |
-| `struct`      | The request struct and the response struct                                                                   |
-| `client`      | The contract of an HTTP client                                                                               |
-| `application` | The HTTP application contract and the HTTP component provider contract                                       |
+| Sub-component | Holds                                                                                                  |
+| :------------ | :----------------------------------------------------------------------------------------------------- |
+| `message`     | The request, the response, the URI, the headers, the stream, and the uploaded files                    |
+| `routing`     | The route, the collection, the collector, the processor, the matcher, the router, and the route stages |
+| `middleware`  | The other middleware stages and their handlers                                                         |
+| `server`      | The request handler and the middleware the framework ships                                             |
+| `struct`      | The request struct and the response struct                                                             |
+| `client`      | The contract of an HTTP client                                                                         |
+| `application` | The HTTP application contract and the HTTP component provider contract                                 |
 
 `io.valkyrja.application.entry.Http` and the worker entry classes start the
 component. The [application component](../application/README.md) describes them.
@@ -220,7 +220,7 @@ generated data.
 
 ## Middleware
 
-The component holds seven stages. `io.valkyrja.http.routing.middleware` holds
+The component holds these stages. `io.valkyrja.http.routing.middleware` holds
 `RouteMatched`, `RouteNotMatched` and `RouteDispatched`, and
 `io.valkyrja.http.middleware` holds the others.
 
