@@ -288,6 +288,9 @@ to stop. `RouteMatched` returns a `RouteContract` to continue, or an
 `ThrowableCaught` each return an `OutputContract`, and `ProcessExiting` returns
 nothing.
 
+An `InputReceived` middleware can return another input. Every later stage receives
+that input.
+
 Warning: a `ProcessExiting` middleware returns `void`, so it cannot change the
 output. The exit code that `InputHandler.run` reads is already fixed when the
 stage runs.
