@@ -86,6 +86,18 @@ final class JsonResponseTest {
     }
 
     @Test
+    void withoutCallbackWritesTheReplacedData() {
+        var response = response();
+        var restored =
+                response.withJsonAsBody(Map.of("key", "other"))
+                        .withCallback("cb")
+                        .withoutCallback();
+
+        assertEquals("{\"key\":\"other\"}", restored.getBody().getContents());
+        assertEquals("{\"key\":\"value\"}", response.withoutCallback().getBody().getContents());
+    }
+
+    @Test
     void defaultConstructorSerializesEmptyObject() {
         assertEquals("{}", new JsonResponse().getBody().toString());
     }
@@ -133,6 +145,24 @@ final class JsonResponseTest {
 
         assertEquals(Map.of("key", "value"), response.getBodyAsJson());
         assertEquals("{\"key\":\"value\"}", response.getBody().getContents());
+    }
+
+    @Test
+    void getBodyAsJsonReadsABodyThatWasReadBefore() {
+        var response = response();
+        response.getBody().getContents();
+
+        assertEquals(Map.of("key", "value"), response.getBodyAsJson());
+    }
+
+    @Test
+    void withCallbackWrapsABodyThatWasReadBefore() {
+        var response = response();
+        response.getBody().getContents();
+
+        assertEquals(
+                "/**/cb({\"key\":\"value\"});",
+                response.withCallback("cb").getBody().getContents());
     }
 
     @Test

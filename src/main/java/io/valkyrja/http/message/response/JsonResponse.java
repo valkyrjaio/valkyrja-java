@@ -68,6 +68,7 @@ public class JsonResponse extends Response implements JsonResponseContract {
 
     @Override
     public Map<String, Object> getBodyAsJson() {
+        stream.rewind();
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> result = MAPPER.readValue(stream.getContents(), Map.class);
@@ -80,8 +81,9 @@ public class JsonResponse extends Response implements JsonResponseContract {
 
     @Override
     public JsonResponseContract withJsonAsBody(Map<String, Object> data) {
-        Stream newBody = createBody(data);
-        return (JsonResponseContract) withBody(newBody);
+        JsonResponse copy = (JsonResponse) withBody(createBody(data));
+        copy.data = data;
+        return copy;
     }
 
     @Override
@@ -89,6 +91,7 @@ public class JsonResponse extends Response implements JsonResponseContract {
         verifyCallback(callback);
         JsonResponse copy = (JsonResponse) copy();
         copy.headers = headers.withHeader(new ContentType(ContentTypeValue.TEXT_JAVASCRIPT));
+        stream.rewind();
         String current = stream.getContents();
         stream.rewind();
         copy.stream = new Stream();
