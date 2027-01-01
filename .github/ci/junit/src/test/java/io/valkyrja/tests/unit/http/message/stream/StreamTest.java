@@ -372,4 +372,17 @@ final class StreamTest {
 
         assertArrayEquals(new byte[] {(byte) 0x89, 0x50, (byte) 0xff}, stream.getBytes());
     }
+
+    @Test
+    void copiesTheBytesThatItTakesAndGives() {
+        var bytes = new byte[] {(byte) 0x89, 0x50};
+        var stream = new Stream();
+        stream.writeBytes(bytes);
+        bytes[0] = 0;
+        stream.rewind();
+        stream.getBytes()[1] = 0;
+        stream.rewind();
+
+        assertArrayEquals(new byte[] {(byte) 0x89, 0x50}, stream.getBytes());
+    }
 }
