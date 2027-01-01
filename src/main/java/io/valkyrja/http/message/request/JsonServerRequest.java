@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
 
 public class JsonServerRequest extends ServerRequest implements JsonServerRequestContract {
 
-    private static final int MAX_DEPTH = 512;
+    protected static final int MAX_DEPTH = 512;
 
     private static final ObjectMapper MAPPER =
             new ObjectMapper(
@@ -188,13 +188,15 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
         try {
             return MAPPER.readValue(parser, Object.class);
         } catch (StreamConstraintsException e) {
-            // Jackson throws the same exception for a name or a number that is too long
-            if (parser.getParsingContext().getNestingDepth() <= MAX_DEPTH) {
-                throw e;
-            }
-
-            throw new HttpRequestInvalidJsonBodyException(
-                    "The JSON body must not nest more than " + MAX_DEPTH + " levels", e);
+            throw new HttpRequestInvalidJsonBodyException(getConstraintMessage(parser), e);
         }
+    }
+
+    /** Get the message for a JSON text that breaks a limit of its parser. */
+    protected String getConstraintMessage(JsonParser parser) {
+        // Jackson throws the same exception for a name or a number that is too long
+        return parser.getParsingContext().getNestingDepth() > MAX_DEPTH
+                ? "The JSON body must not nest more than " + MAX_DEPTH + " levels"
+                : "The body is not valid JSON";
     }
 }
