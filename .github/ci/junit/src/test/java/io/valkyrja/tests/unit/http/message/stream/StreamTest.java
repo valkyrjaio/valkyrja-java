@@ -10,6 +10,7 @@ package io.valkyrja.tests.unit.http.message.stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -193,5 +194,20 @@ final class StreamTest {
         stream.write("REPLACED");
 
         assertEquals("REPLACED", stream.toString());
+    }
+
+    @Test
+    void writeInTheMiddleKeepsTheBytesOnBothSides() {
+        var stream = new Stream();
+        stream.write("hello");
+        stream.seek(2, StreamContract.SEEK_SET);
+        stream.write("XY");
+
+        assertEquals("heXYo", stream.toString());
+    }
+
+    @Test
+    void detachReturnsTheUnderlyingHandle() {
+        assertNotNull(new Stream().detach());
     }
 }

@@ -10,9 +10,13 @@ package io.valkyrja.tests.unit.http.message.throwable.exception;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
+import io.valkyrja.http.message.response.throwable.exception.HttpRequestInvalidRedirectStatusCodeException;
 import io.valkyrja.http.message.throwable.exception.HttpRedirectResponseException;
 import io.valkyrja.http.message.uri.Uri;
 import org.junit.jupiter.api.Test;
@@ -48,5 +52,28 @@ final class HttpRedirectResponseExceptionTest {
 
         assertEquals("/", exception.getUri().getPath());
         assertEquals(StatusCode.MOVED_PERMANENTLY, exception.getStatusCode());
+    }
+
+    @Test
+    void builtResponseTakesTheGivenUriStatusCodeAndHeaders() {
+        var headers = new HeaderCollection(new Header("X-Test", "v"));
+        var exception =
+                new HttpRedirectResponseException(
+                        new Uri("/target"), StatusCode.MOVED_PERMANENTLY, headers, null);
+
+        assertSame(headers, exception.getHeaders());
+
+        var response = exception.getResponse();
+        assertNotNull(response);
+        assertEquals(StatusCode.MOVED_PERMANENTLY, response.getStatusCode());
+        assertEquals("/target", response.getHeaders().getHeaderLine("location"));
+        assertEquals("v", response.getHeaders().getHeaderLine("x-test"));
+    }
+
+    @Test
+    void rejectsAStatusCodeThatIsNoRedirect() {
+        assertThrows(
+                HttpRequestInvalidRedirectStatusCodeException.class,
+                () -> new HttpRedirectResponseException(new Uri("/"), StatusCode.OK, null, null));
     }
 }
