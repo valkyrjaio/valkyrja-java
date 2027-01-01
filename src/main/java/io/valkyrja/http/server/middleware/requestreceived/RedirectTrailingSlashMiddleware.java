@@ -14,6 +14,7 @@ import io.valkyrja.http.message.response.contract.RedirectResponseContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
+import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.middleware.contract.RequestReceivedMiddlewareContract;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
@@ -38,12 +39,13 @@ public class RedirectTrailingSlashMiddleware implements RequestReceivedMiddlewar
     }
 
     protected UriContract createBeforeRedirectUri(UriContract uri) {
+        // The address of the request can name another host, and behind a proxy another scheme
         return new Uri(
-                uri.getScheme(),
-                uri.getUsername(),
-                uri.getPassword(),
-                uri.getHost(),
-                uri.getPort(),
+                Scheme.EMPTY,
+                "",
+                "",
+                "",
+                0,
                 "/" + uri.getPath().replaceAll("^/+|/+$", ""),
                 uri.getQuery(),
                 uri.getFragment());
