@@ -33,10 +33,9 @@ import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -46,6 +45,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 public class CacheResponseMiddleware
@@ -179,6 +179,10 @@ public class CacheResponseMiddleware
      * @param response the response
      */
     protected void cacheResponse(Path path, ResponseContract response) {
+        if (Files.exists(path)) {
+            return;
+        }
+
         String json;
 
         try {
@@ -188,32 +192,27 @@ public class CacheResponseMiddleware
             return;
         }
 
+        // A rename makes the whole entry visible at once, so no reader meets a part of it
+        Path temporaryPath = Path.of(path + "." + UUID.randomUUID());
+
         try {
-            writeEntry(path, json);
-        } catch (FileAlreadyExistsException ignored) {
-            // The middleware never rewrites an entry
+            writeEntry(temporaryPath, json);
+            Files.move(temporaryPath, path, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException ignored) {
-            // A full disk can leave a part of the entry behind
-            deleteEntry(path);
+            deleteEntry(temporaryPath);
         }
     }
 
     /**
-     * Write an entry that does not exist.
+     * Write the contents of an entry to a file.
      *
-     * @param path the path of the entry
+     * @param path the path of the file
      * @param json the contents
-     * @throws IOException if the entry exists, or if the write fails
+     * @throws IOException if the write fails
      */
     protected void writeEntry(Path path, String json) throws IOException {
         Files.createDirectories(Objects.requireNonNull(path.getParent()));
-        // Two threads can store the same entry, and only one of them creates the file
-        Files.writeString(
-                path,
-                json,
-                StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE_NEW,
-                StandardOpenOption.WRITE);
+        Files.writeString(path, json, StandardCharsets.UTF_8);
     }
 
     /**
@@ -360,7 +359,7 @@ public class CacheResponseMiddleware
      * @return the path
      */
     protected String getCachePath(String key) {
-        return Path.of("/", filePath, getHash(key)).toString();
+        return Path.of("/" + filePath, getHash(key)).toString();
     }
 
     private static String getHash(String key) {

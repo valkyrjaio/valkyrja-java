@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.http.server.middleware;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -87,6 +88,28 @@ final class CacheResponseMiddlewareTest {
             super.writeEntry(path, json.substring(0, 10));
 
             throw new IOException("No space left on device");
+        }
+    }
+
+    /** Looks for the entry before its write is complete, as another thread can. */
+    private static final class ObservedWriteCache extends CacheResponseMiddleware {
+        private boolean isVisibleDuringWrite;
+        private Path entryPath = Path.of("");
+
+        ObservedWriteCache(String filePath) {
+            super(filePath);
+        }
+
+        @Override
+        protected void cacheResponse(Path path, ResponseContract response) {
+            entryPath = path;
+            super.cacheResponse(path, response);
+        }
+
+        @Override
+        protected void writeEntry(Path path, String json) throws IOException {
+            super.writeEntry(path, json);
+            isVisibleDuringWrite = Files.exists(entryPath);
         }
     }
 
@@ -567,6 +590,17 @@ final class CacheResponseMiddlewareTest {
         store(new FullDiskCache(dir.toString()), request(), response("text", StatusCode.OK));
 
         assertTrue(entries().isEmpty());
+    }
+
+    @Test
+    void anEntryIsNotVisibleBeforeItsWriteIsComplete() throws IOException {
+        var cache = new ObservedWriteCache(dir.toString());
+        store(cache, request(), response("text", StatusCode.OK));
+
+        assertFalse(cache.isVisibleDuringWrite);
+        // The entry has its own name, and no temporary file is left
+        entry();
+        assertNotNull(replay(cache, request()));
     }
 
     @Test
