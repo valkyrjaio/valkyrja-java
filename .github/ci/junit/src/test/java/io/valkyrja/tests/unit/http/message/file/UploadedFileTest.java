@@ -162,6 +162,9 @@ final class UploadedFileTest {
             assertThrows(
                     UploadedFileMoveFailureException.class, () -> file.moveTo(target.toString()));
         }
+
+        assertEquals("data", Files.readString(target));
+        assertTrue(Files.exists(source));
     }
 
     @Test
@@ -257,5 +260,31 @@ final class UploadedFileTest {
         new UploadedFile(null, streamOf(text), 6001, null, null).moveTo(target.toString());
 
         assertEquals(text, Files.readString(target));
+    }
+
+    @Test
+    void moveToReportsASourceThatCannotBeRead(@TempDir Path dir) throws IOException {
+        Path source = Files.writeString(dir.resolve("source.txt"), "data");
+        Path target = Files.writeString(dir.resolve("target.txt"), "old");
+        var file = new UploadedFile(source.toString(), null, 4, null, null);
+
+        assertTrue(source.toFile().setReadable(false));
+
+        assertThrows(
+                UploadedFileInvalidUploadedFileException.class,
+                () -> file.moveTo(target.toString()));
+        assertEquals("old", Files.readString(target));
+    }
+
+    @Test
+    void moveToTakesTheFileWhenThereIsAlsoAStream(@TempDir Path dir) throws IOException {
+        Path source = Files.writeString(dir.resolve("source.txt"), "file");
+        Path target = dir.resolve("target.txt");
+        var stream = streamOf("stream");
+
+        new UploadedFile(source.toString(), stream, 4, null, null).moveTo(target.toString());
+
+        assertEquals("file", Files.readString(target));
+        assertFalse(stream.isReadable());
     }
 }

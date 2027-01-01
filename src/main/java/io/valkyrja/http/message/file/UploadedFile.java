@@ -19,6 +19,7 @@ import io.valkyrja.http.message.stream.contract.StreamContract;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -170,10 +171,20 @@ public class UploadedFile implements UploadedFileContract {
 
     /** Write the bytes of a file to a path. */
     protected void writeFile(Path source, String path) {
-        try (FileOutputStream out = new FileOutputStream(path)) {
-            Files.copy(source, out);
+        try (InputStream in = openFile(source);
+                FileOutputStream out = new FileOutputStream(path)) {
+            in.transferTo(out);
         } catch (IOException e) {
             throw new UploadedFileUnableToWriteFileException("Unable to write to designated path");
+        }
+    }
+
+    /** Open a file to read its bytes. */
+    protected InputStream openFile(Path source) {
+        try {
+            return Files.newInputStream(source);
+        } catch (IOException e) {
+            throw new UploadedFileInvalidUploadedFileException("Unable to read file: " + source);
         }
     }
 
