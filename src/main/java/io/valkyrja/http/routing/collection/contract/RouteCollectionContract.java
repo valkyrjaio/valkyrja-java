@@ -41,8 +41,7 @@ public interface RouteCollectionContract {
     /**
      * Get the routes of the request method, keyed by the route name.
      *
-     * <p>{@link RequestMethod#ANY} returns every route. Each other method returns its static routes
-     * alone.
+     * <p>{@link RequestMethod#ANY} returns every route.
      */
     Map<String, RouteContract> getAll(RequestMethod method);
 }
