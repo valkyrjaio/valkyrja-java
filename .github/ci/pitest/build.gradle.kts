@@ -127,4 +127,9 @@ tasks.register<JavaExec>("pitest") {
             "--threads", providers.gradleProperty("threads").getOrElse("4"),
             "--timeoutConst", "10000",
     )
+
+    // PIT exits with 0 when it cannot read an option.
+    doLast {
+        check(reports.resolve("mutations.xml").isFile) { "PIT wrote no report for $component." }
+    }
 }

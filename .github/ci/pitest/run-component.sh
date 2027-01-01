@@ -31,6 +31,14 @@ if [[ ! "$component" =~ ^[a-z]+$ || ! -d "$root/src/main/java/io/valkyrja/$compo
   exit 1
 fi
 
+tests="$root/.github/ci/junit/src/test/java/io/valkyrja/tests"
+
+# A component that holds only contracts has no test, and PIT fails on a run without mutants
+if [[ ! -d "$tests/unit/$component" && ! -d "$tests/functional/$component" ]]; then
+  echo "$component has no tests, so there is nothing to mutate."
+  exit 0
+fi
+
 reports="$pitest_dir/build/$component"
 
 rm -rf "$reports"
