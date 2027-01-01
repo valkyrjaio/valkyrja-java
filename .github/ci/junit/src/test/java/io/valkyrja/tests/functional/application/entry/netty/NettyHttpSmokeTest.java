@@ -95,7 +95,9 @@ final class NettyHttpSmokeTest {
                 "PROPFIND / HTTP/1.1\r\nHost: localhost\r\n\r\n",
                 "get / HTTP/1.1\r\nHost: localhost\r\n\r\n",
                 "GET / HTTP/1.1\r\nHost: bad host\r\n\r\n",
-                "GET / HTTP/1.1\r\nHost: user@localhost\r\n\r\n"
+                "GET / HTTP/1.1\r\nHost: user@localhost\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: localhost\r\nhost: other\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: localhost\r\nBad Name: a\r\n\r\n"
             })
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();

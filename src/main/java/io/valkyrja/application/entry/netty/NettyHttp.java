@@ -99,6 +99,15 @@ public class NettyHttp extends WorkerHttp {
                                                                 protected void channelRead0(
                                                                         ChannelHandlerContext ctx,
                                                                         FullHttpRequest req) {
+                                                                    if (req.decoderResult()
+                                                                            .isFailure()) {
+                                                                        emit(
+                                                                                getInvalidRequestResponse(),
+                                                                                ctx);
+
+                                                                        return;
+                                                                    }
+
                                                                     handle(
                                                                             app,
                                                                             data,

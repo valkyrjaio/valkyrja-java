@@ -327,7 +327,11 @@ public abstract class WorkerHttp extends App {
                 continue;
             }
 
-            server.put("HTTP_" + normalizedName, header.getValue());
+            // A native server can give one name in two cases; the last one must not win
+            server.merge(
+                    "HTTP_" + normalizedName,
+                    header.getValue(),
+                    (existing, next) -> existing + ", " + next);
         }
 
         return server;

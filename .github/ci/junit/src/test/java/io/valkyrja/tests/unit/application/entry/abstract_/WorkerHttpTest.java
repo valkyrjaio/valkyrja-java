@@ -257,6 +257,17 @@ final class WorkerHttpTest {
     }
 
     @Test
+    void serverParamsKeepsEachValueOfANameInTwoCases() {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("X-Name", "a");
+        headers.put("x-name", "b");
+
+        var server = WorkerHttp.serverParams("GET", "/", null, "HTTP/1.1", null, headers);
+
+        assertEquals("a, b", server.get("HTTP_X_NAME"));
+    }
+
+    @Test
     void serverParamsOmitsBlankQueryString() {
         var server = WorkerHttp.serverParams("GET", "/", "", "HTTP/1.1", "1.2.3.4", Map.of());
 
