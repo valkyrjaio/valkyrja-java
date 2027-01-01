@@ -70,8 +70,8 @@ public abstract class RequestFactory {
      * @param server the {@code $_SERVER}-style params
      * @param body the raw request body, or {@code null}
      * @return the JSON server request
-     * @throws HttpRequestInvalidJsonBodyException if the JSON body is not valid, or is not an
-     *     object or an array
+     * @throws HttpRequestInvalidJsonBodyException if the JSON body is not valid, is not an object
+     *     or an array, or nests more than 512 levels
      */
     public static ServerRequest jsonFromGlobals(
             Map<String, String> server, byte @Nullable [] body) {

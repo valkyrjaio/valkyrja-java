@@ -8,7 +8,10 @@
 
 package io.valkyrja.http.message.request;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.StreamReadConstraints;
+import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.valkyrja.http.message.constant.ContentTypeValue;
@@ -35,14 +38,24 @@ import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public class JsonServerRequest extends ServerRequest implements JsonServerRequestContract {
 
+    protected static final int MAX_DEPTH = 512;
+
     private static final ObjectMapper MAPPER =
-            new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+            new ObjectMapper(
+                            JsonFactory.builder()
+                                    .streamReadConstraints(
+                                            StreamReadConstraints.builder()
+                                                    .maxNestingDepth(MAX_DEPTH)
+                                                    .build())
+                                    .build())
+                    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     protected boolean hadParsedBody = true;
     protected ParsedJsonParamCollectionContract parsedJson;
@@ -147,13 +160,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
     /** Parse a JSON body, which must be an object or an array. */
     @SuppressWarnings("unchecked")
     protected ParsedJsonParamCollectionContract parseBody(String contents) {
-        Object parsed;
-
-        try {
-            parsed = MAPPER.readValue(contents, Object.class);
-        } catch (JsonProcessingException e) {
-            throw new HttpRequestInvalidJsonBodyException("The body is not valid JSON", e);
-        }
+        Object parsed = readJson(contents);
 
         if (parsed instanceof Map<?, ?> map) {
             return ParsedJsonParamCollection.fromArray((Map<String, Object>) map);
@@ -165,5 +172,31 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
 
         throw new HttpRequestInvalidJsonBodyException(
                 "The JSON body must be an object or an array");
+    }
+
+    /** Read the value of a JSON text. */
+    protected @Nullable Object readJson(String contents) {
+        try (JsonParser parser = MAPPER.createParser(contents)) {
+            return readJson(parser);
+        } catch (IOException e) {
+            throw new HttpRequestInvalidJsonBodyException("The body is not valid JSON", e);
+        }
+    }
+
+    /** Read the value of a JSON text from its parser. */
+    protected @Nullable Object readJson(JsonParser parser) throws IOException {
+        try {
+            return MAPPER.readValue(parser, Object.class);
+        } catch (StreamConstraintsException e) {
+            throw new HttpRequestInvalidJsonBodyException(getConstraintMessage(parser), e);
+        }
+    }
+
+    /** Get the message for a JSON text that breaks a limit of its parser. */
+    protected String getConstraintMessage(JsonParser parser) {
+        // Jackson throws the same exception for a name or a number that is too long
+        return parser.getParsingContext().getNestingDepth() > MAX_DEPTH
+                ? "The JSON body must not nest more than " + MAX_DEPTH + " levels"
+                : "The body is not valid JSON";
     }
 }
