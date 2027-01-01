@@ -24,6 +24,8 @@ import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVe
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link RequestFactory}. */
 final class RequestFactoryTest {
@@ -106,11 +108,12 @@ final class RequestFactoryTest {
         assertTrue(request.getUploadedFiles().getAll().containsKey("file"));
     }
 
-    @Test
-    void fromGlobalsRejectsAnUnknownMethod() {
+    @ParameterizedTest
+    @ValueSource(strings = {"PROPFIND", "get"})
+    void fromGlobalsRejectsAnUnknownMethod(String method) {
         assertThrows(
                 HttpRequestInvalidMethodException.class,
-                () -> RequestFactory.fromGlobals(Map.of("REQUEST_METHOD", "PROPFIND"), null));
+                () -> RequestFactory.fromGlobals(Map.of("REQUEST_METHOD", method), null));
     }
 
     @Test
