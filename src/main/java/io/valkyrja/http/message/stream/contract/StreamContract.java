@@ -22,7 +22,7 @@ public interface StreamContract {
 
     void close();
 
-    Closeable detach();
+    @Nullable Closeable detach();
 
     int getSize();
 

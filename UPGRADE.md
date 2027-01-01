@@ -382,6 +382,47 @@ A `with` method no longer parses the body again. A copy now keeps the attributes
 keeps the parsed JSON that `withParsedJson()` set. Where your application sets a new JSON
 body with `withBody()`, also call `withParsedJson()`.
 
+#### A stream throws for an operation that its state or its mode does not allow
+
+This change affects an application that does one of these:
+
+- It uses a `Stream` after `close()` or `detach()`.
+- It gives a `Stream` a `Mode`.
+- It calls `detach()` of a `StreamContract`.
+- It gives `read()` or `seek()` a negative value.
+- It writes after a seek past the end.
+
+| Call                                                     | Version 26             | Version 27                            |
+| :------------------------------------------------------- | :--------------------- | :------------------------------------ |
+| `read()` or `getContents()` of a closed stream           | Gives an empty string  | `HttpStreamUnreadableStreamException` |
+| `read()` or `getContents()` of a write-only stream       | Gives the content      | `HttpStreamUnreadableStreamException` |
+| `write()` of a closed or a read-only stream              | Writes                 | `HttpStreamUnwritableStreamException` |
+| `seek()` or `rewind()` of a closed stream                | Moves the position     | `HttpStreamUnseekableStreamException` |
+| `withBody()` of a message with a closed stream           | Takes the stream       | `HttpStreamUnseekableStreamException` |
+| `tell()` of a closed stream                              | Gives the position     | `HttpStreamStreamTellException`       |
+| `read()` with a negative length                          | Depends on the content | `HttpStreamInvalidLengthException`    |
+| `seek()` to a negative position                          | Moves to the start     | `HttpStreamStreamSeekException`       |
+| `write()` after a seek past the end                      | Writes at the old end  | Fills the gap with zero bytes         |
+| `write()` with `Mode.WRITE_END` or `Mode.WRITE_READ_END` | Writes at the position | Writes at the end                     |
+| `getMetadata()` of a closed stream                       | Gives the metadata     | Gives an empty map                    |
+| `detach()` of a closed or a detached stream              | Gives a handle         | Gives `null`                          |
+
+1. Ask `isReadable()`, `isWritable()` or `isSeekable()` before a call on a stream that
+   other code can close.
+2. Check the result of `detach()` for `null`.
+
+```java
+// Before
+stream.detach().close();
+
+// After
+Closeable handle = stream.detach();
+
+if (handle != null) {
+    handle.close();
+}
+```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

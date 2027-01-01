@@ -10,6 +10,7 @@ package io.valkyrja.tests.unit.http.message.response;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -24,6 +25,7 @@ import io.valkyrja.http.message.header.value.Cookie;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnreadableStreamException;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -121,21 +123,25 @@ final class ResponseTest {
     }
 
     @Test
-    void sendMethodsCoverPhraseAndSeekableBranches() {
+    void sendMethodsCoverTheReasonPhrase() {
         var original = System.out;
         System.setOut(new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
         try {
             new Response().sendHttpLine();
             new Response().withReasonPhrase("Custom").sendHttpLine();
             new Response().sendBody();
-            var closed = new Stream();
-            closed.close();
-            ((io.valkyrja.http.message.response.contract.ResponseContract)
-                            new Response().withBody(closed))
-                    .sendBody();
         } finally {
             System.setOut(original);
         }
+    }
+
+    @Test
+    void sendBodyRejectsAClosedBody() {
+        var closed = new Stream();
+        closed.close();
+        var response = new Response(closed, StatusCode.OK, new HeaderCollection());
+
+        assertThrows(HttpStreamUnreadableStreamException.class, response::sendBody);
     }
 
     @Test

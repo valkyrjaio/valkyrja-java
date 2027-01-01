@@ -12,10 +12,13 @@ import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.message.stream.enum_.Mode;
 import io.valkyrja.http.message.stream.enum_.ModeTranslation;
 import io.valkyrja.http.message.stream.enum_.PhpWrapper;
+import io.valkyrja.http.message.stream.factory.StreamFactory;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamInvalidLengthException;
 import io.valkyrja.http.message.stream.throwable.exception.HttpStreamStreamSeekException;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -65,11 +68,13 @@ public class Stream implements StreamContract {
     }
 
     @Override
-    public Closeable detach() {
+    public @Nullable Closeable detach() {
+        if (closed) {
+            return null;
+        }
+
         Closeable resource = buffer::reset;
-        closed = true;
-        buffer = new ByteArrayOutputStream();
-        position = 0;
+        close();
         return resource;
     }
 
@@ -80,6 +85,8 @@ public class Stream implements StreamContract {
 
     @Override
     public int tell() {
+        StreamFactory.verifyTellResult(closed ? -1 : position);
+
         return position;
     }
 
@@ -95,19 +102,21 @@ public class Stream implements StreamContract {
 
     @Override
     public void seek(int offset, int whence) {
-        byte[] bytes = buffer.toByteArray();
-        int size = bytes.length;
+        StreamFactory.verifySeekable(this);
 
-        switch (whence) {
-            case SEEK_SET -> position = offset;
-            case SEEK_CUR -> position = position + offset;
-            case SEEK_END -> position = size + offset;
-            default -> throw new HttpStreamStreamSeekException("Invalid whence value: " + whence);
-        }
+        int result =
+                switch (whence) {
+                    case SEEK_SET -> offset;
+                    case SEEK_CUR -> position + offset;
+                    case SEEK_END -> buffer.size() + offset;
+                    default ->
+                            throw new HttpStreamStreamSeekException(
+                                    "Invalid whence value: " + whence);
+                };
 
-        if (position < 0) {
-            position = 0;
-        }
+        StreamFactory.verifySeekResult(result < 0 ? -1 : 0);
+
+        position = result;
     }
 
     @Override
@@ -125,24 +134,31 @@ public class Stream implements StreamContract {
         if (string == null) {
             return -1;
         }
-        byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
-        byte[] current = buffer.toByteArray();
-        int size = current.length;
 
-        if (position >= size) {
-            buffer.write(bytes, 0, bytes.length);
-        } else {
-            ByteArrayOutputStream newBuffer = new ByteArrayOutputStream();
-            newBuffer.write(current, 0, position);
-            newBuffer.write(bytes, 0, bytes.length);
-            int afterWrite = position + bytes.length;
-            if (afterWrite < size) {
-                newBuffer.write(current, afterWrite, size - afterWrite);
-            }
-            buffer = newBuffer;
+        StreamFactory.verifyWritable(this);
+
+        byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
+        int size = buffer.size();
+
+        if (mode == Mode.WRITE_END || mode == Mode.WRITE_READ_END) {
+            position = size;
         }
 
-        position += bytes.length;
+        int end = position + bytes.length;
+
+        if (position == size) {
+            buffer.writeBytes(bytes);
+        } else {
+            // A write past the end leaves zero bytes between the old end and the position
+            byte[] written = Arrays.copyOf(buffer.toByteArray(), Math.max(size, end));
+            System.arraycopy(bytes, 0, written, position, bytes.length);
+
+            buffer = new ByteArrayOutputStream();
+            buffer.writeBytes(written);
+        }
+
+        position = end;
+
         return bytes.length;
     }
 
@@ -153,6 +169,15 @@ public class Stream implements StreamContract {
 
     @Override
     public String read(int length) {
+        if (length < 0) {
+            throw new HttpStreamInvalidLengthException(
+                    "Invalid length of "
+                            + length
+                            + " provided. Length must be greater than or equal to 0");
+        }
+
+        StreamFactory.verifyReadable(this);
+
         byte[] bytes = buffer.toByteArray();
         int available = bytes.length - position;
         if (available <= 0) {
@@ -166,6 +191,8 @@ public class Stream implements StreamContract {
 
     @Override
     public String getContents() {
+        StreamFactory.verifyReadable(this);
+
         byte[] bytes = buffer.toByteArray();
         int available = bytes.length - position;
         if (available <= 0) {
@@ -179,6 +206,11 @@ public class Stream implements StreamContract {
     @Override
     public Map<String, Object> getMetadata() {
         Map<String, Object> meta = new HashMap<>();
+
+        if (closed) {
+            return meta;
+        }
+
         meta.put("wrapper_type", wrapper != null ? wrapper.getValue() : null);
         meta.put("stream_type", "MEMORY");
         meta.put(
