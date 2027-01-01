@@ -207,16 +207,19 @@ final class CheckCommandForTypoMiddlewareTest {
         collection.add(list);
         collection.add(last);
         var middleware = middleware();
-        when(router.dispatch(any())).thenReturn(new Output());
+        var answered = new Output();
+        var dispatched = new Output();
+        when(router.dispatch(any())).thenReturn(dispatched);
 
-        var ignoredOutput =
-                middleware.questionCallback(new Output(), new Answer("last"), List.of(list, last));
-        var ignoredResult =
+        assertSame(
+                answered,
+                middleware.questionCallback(answered, new Answer("last"), List.of(list, last)));
+        assertSame(
+                dispatched,
                 middleware.routeNotMatched(
                         new io.valkyrja.cli.interaction.input.Input().withCommandName("lst"),
                         new Output(),
-                        handler);
-
+                        handler));
         verify(router).dispatch(argThat(input -> input.getCommandName().equals("last")));
     }
 }
