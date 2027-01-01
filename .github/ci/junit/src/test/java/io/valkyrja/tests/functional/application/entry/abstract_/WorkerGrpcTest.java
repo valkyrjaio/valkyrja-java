@@ -6,15 +6,20 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.functional.grpc.application;
+package io.valkyrja.tests.functional.application.entry.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
+import io.valkyrja.application.kernel.ChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;
@@ -24,13 +29,17 @@ import io.valkyrja.grpc.message.enum_.StatusCode;
 import io.valkyrja.grpc.message.metadata.Metadata;
 import io.valkyrja.grpc.message.metadata.contract.MetadataContract;
 import io.valkyrja.grpc.message.peer.Peer;
+import io.valkyrja.grpc.message.response.ServiceResponse;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 import io.valkyrja.grpc.message.stream.InboundMessageStream;
 import io.valkyrja.grpc.message.stream.contract.OutboundStreamContract;
+import io.valkyrja.grpc.routing.collection.contract.RouteCollectionContract;
+import io.valkyrja.grpc.server.handler.contract.ServiceHandlerContract;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
 import io.valkyrja.tests.fixtures.grpc.GreeterControllerFixture;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
@@ -216,5 +225,59 @@ final class WorkerGrpcTest {
         public void close(ServiceResponseContract terminalResponse) {
             this.terminal = terminalResponse;
         }
+    }
+
+    @Test
+    void bootstrapResolvesTheRouteCollectionInTheParent() {
+        ApplicationContract app = WorkerGrpc.bootstrap(config());
+
+        assertTrue(app.getContainer().isSingletonInstance(RouteCollectionContract.class));
+    }
+
+    @Test
+    void dispatchResolvesServicesAgainstTheCallScopedApplication() {
+        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        AtomicReference<ApplicationContract> resolved = new AtomicReference<>();
+
+        WorkerGrpc.dispatch(
+                app,
+                dataResolvingTheApplication(resolved),
+                ServiceCall.unary("/pkg.Greeter/SayHello", "req"),
+                response -> {});
+
+        assertInstanceOf(ChildApplication.class, resolved.get());
+    }
+
+    @Test
+    void dispatchStreamingResolvesServicesAgainstTheCallScopedApplication() {
+        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        AtomicReference<ApplicationContract> resolved = new AtomicReference<>();
+
+        WorkerGrpc.dispatchStreaming(
+                app,
+                dataResolvingTheApplication(resolved),
+                streamingCall("/pkg.Greeter/Echo", new InboundMessageStream()),
+                new RecordingStream());
+
+        assertInstanceOf(ChildApplication.class, resolved.get());
+    }
+
+    /** Data whose service handler the child container publishes itself, as a provider does. */
+    private static ContainerData dataResolvingTheApplication(
+            AtomicReference<ApplicationContract> resolved) {
+        ServiceHandlerContract handler = mock(ServiceHandlerContract.class);
+        when(handler.handle(any())).thenReturn(ServiceResponse.ok());
+        when(handler.send(any(), any())).thenReturn(ServiceResponse.ok());
+
+        return new ContainerData(
+                Map.of(),
+                Map.of(
+                        ServiceHandlerContract.class,
+                        container -> {
+                            resolved.set(container.getSingleton(ApplicationContract.class));
+                            container.setSingleton(ServiceHandlerContract.class, handler);
+                        }),
+                Map.of(),
+                Map.of());
     }
 }

@@ -24,10 +24,12 @@ import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
 import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.support.time.Microtime;
 import java.util.List;
+import java.util.Map;
 import java.util.TimeZone;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,9 +42,13 @@ final class AppTest {
 
     /** Build a debug-mode config, overriding only the debug flag. */
     private static Config debugConfig(boolean debugMode) {
+        return config(System.getProperty("user.dir"), debugMode);
+    }
+
+    private static Config config(String dir, boolean debugMode) {
         return new Config(
                 "App",
-                System.getProperty("user.dir"),
+                dir,
                 "1.0.0",
                 "production",
                 debugMode,
@@ -180,5 +186,28 @@ final class AppTest {
         var instance = new App() {};
 
         assertInstanceOf(App.class, instance);
+    }
+
+    @Test
+    void startRecordsTheStartTimeAndSetsTheBasePath() {
+        Microtime.freeze();
+
+        App.start(config("/app/start/path", false));
+
+        assertEquals(Microtime.get(), App.getAppStart());
+        assertEquals("/app/start/path", Directory.basePath(null));
+    }
+
+    @Test
+    void loadContainerDataImportsTheBoundData() {
+        var container = new Container();
+        container.setSingleton(
+                ContainerDataContract.class,
+                new ContainerData(
+                        Map.of(CharSequence.class, String.class), Map.of(), Map.of(), Map.of()));
+
+        App.loadContainerData(container);
+
+        assertTrue(container.isAlias(CharSequence.class));
     }
 }

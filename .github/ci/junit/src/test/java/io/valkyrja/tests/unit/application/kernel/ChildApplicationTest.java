@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.Config;
 import io.valkyrja.application.kernel.ChildApplication;
@@ -21,6 +22,11 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.NativeChildContainer;
+import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.HttpRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.container.SingletonFixture;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +58,25 @@ final class ChildApplicationTest {
 
     @BeforeEach
     void setUp() {
-        var config = new Config();
+        // Every value differs from the empty default, so a getter that skips the parent fails.
+        var config =
+                new Config(
+                        "App",
+                        System.getProperty("user.dir"),
+                        "1.0.0",
+                        "production",
+                        true,
+                        "UTC",
+                        "secret_app_key",
+                        "app/provider/data",
+                        "app.provider.data",
+                        List.of(
+                                new ComponentProviderFixture(),
+                                new EventComponentProviderFixture(),
+                                new CliRouteComponentProviderFixture(),
+                                new HttpRouteComponentProviderFixture(),
+                                new GrpcRouteComponentProviderFixture()),
+                        List.of());
         var parentContainer = new Container();
         parent = new Valkyrja(parentContainer, config);
 
@@ -97,32 +121,37 @@ final class ChildApplicationTest {
 
     @Test
     void getContainerProvidersDelegatesToParent() {
-        assertEquals(parent.getContainerProviders(), child.getContainerProviders());
+        assertFalse(parent.getContainerProviders().isEmpty());
+        assertSame(parent.getContainerProviders(), child.getContainerProviders());
     }
 
     @Test
     void getEventProvidersDelegatesToParent() {
-        assertEquals(parent.getEventProviders(), child.getEventProviders());
+        assertFalse(parent.getEventProviders().isEmpty());
+        assertSame(parent.getEventProviders(), child.getEventProviders());
     }
 
     @Test
     void getCliProvidersDelegatesToParent() {
-        assertEquals(parent.getCliProviders(), child.getCliProviders());
+        assertFalse(parent.getCliProviders().isEmpty());
+        assertSame(parent.getCliProviders(), child.getCliProviders());
     }
 
     @Test
     void getHttpProvidersDelegatesToParent() {
-        assertEquals(parent.getHttpProviders(), child.getHttpProviders());
+        assertFalse(parent.getHttpProviders().isEmpty());
+        assertSame(parent.getHttpProviders(), child.getHttpProviders());
     }
 
     @Test
     void getGrpcProvidersDelegatesToParent() {
-        assertEquals(parent.getGrpcProviders(), child.getGrpcProviders());
+        assertFalse(parent.getGrpcProviders().isEmpty());
+        assertSame(parent.getGrpcProviders(), child.getGrpcProviders());
     }
 
     @Test
     void getDebugModeDelegatesToParent() {
-        assertEquals(parent.getDebugMode(), child.getDebugMode());
+        assertTrue(child.getDebugMode());
     }
 
     @Test

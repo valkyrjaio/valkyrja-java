@@ -10,6 +10,7 @@ package io.valkyrja.tests.functional.application.entry.grpc;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -47,6 +48,7 @@ import io.valkyrja.grpc.message.peer.contract.PeerContract;
 import io.valkyrja.grpc.message.response.ServiceResponse;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 import io.valkyrja.grpc.message.status.Status;
+import io.valkyrja.grpc.server.handler.contract.ServiceHandlerContract;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
 import java.io.IOException;
 import java.io.InputStream;
@@ -58,6 +60,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import javax.net.ssl.SSLSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -865,5 +868,87 @@ final class GrpcBridgeTest {
         var constructor = GrpcBridge.class.getDeclaredConstructor();
         constructor.setAccessible(true);
         assertNotNull(constructor.newInstance());
+    }
+
+    @Test
+    void handlerRequestsOneMessageAtATime() {
+        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ContainerData data = (ContainerData) app.getContainer().getData();
+        ServerCall<byte[], byte[]> call = mockCall();
+
+        ServerCall.Listener<byte[]> listener =
+                GrpcBridge.handler(app, data, "pkg.Greeter/SayHello")
+                        .startCall(call, new io.grpc.Metadata());
+        verify(call, times(1)).request(1);
+
+        listener.onMessage(new byte[] {1});
+        verify(call, times(2)).request(1);
+    }
+
+    @Test
+    @Timeout(10)
+    void onCancelCancelsTheTokenOfABufferedCall() throws InterruptedException {
+        ServiceCallContract serviceCall =
+                callSeenByTheHandler("pkg.Greeter/SayHello", ServerCall.Listener::onCancel);
+
+        assertEquals(
+                CancellationReason.CLIENT_CANCELLED, serviceCall.getCancellation().getReason());
+    }
+
+    @Test
+    @Timeout(10)
+    void onCancelCancelsTheTokenOfAStreamingCall() throws InterruptedException {
+        ServiceCallContract serviceCall =
+                callSeenByTheHandler("pkg.Greeter/Echo", ServerCall.Listener::onCancel);
+
+        assertEquals(
+                CancellationReason.CLIENT_CANCELLED, serviceCall.getCancellation().getReason());
+    }
+
+    @Test
+    @Timeout(10)
+    void aCancelledContextCancelsTheTokenWithoutTheListener() throws Exception {
+        Context.CancellableContext context = Context.current().withCancellation();
+
+        ServiceCallContract serviceCall =
+                context.call(
+                        () ->
+                                callSeenByTheHandler(
+                                        "pkg.Greeter/SayHello", listener -> context.cancel(null)));
+
+        assertEquals(
+                CancellationReason.CLIENT_CANCELLED, serviceCall.getCancellation().getReason());
+    }
+
+    /**
+     * Start a call, let a stubbed handler receive it, then run {@code afterDispatch} against the
+     * listener.
+     */
+    private ServiceCallContract callSeenByTheHandler(
+            String method, Consumer<ServerCall.Listener<byte[]>> afterDispatch)
+            throws InterruptedException {
+        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ContainerData data = (ContainerData) app.getContainer().getData();
+        ServiceHandlerContract handler = mock(ServiceHandlerContract.class);
+        when(handler.handle(any())).thenReturn(ServiceResponse.ok());
+        when(handler.send(any(), any())).thenReturn(ServiceResponse.ok());
+        app.getContainer().setSingleton(ServiceHandlerContract.class, handler);
+        ServerCall<byte[], byte[]> call =
+                mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
+        CountDownLatch closed = closeLatch(call);
+
+        ServerCall.Listener<byte[]> listener =
+                GrpcBridge.handler(app, data, method).startCall(call, new io.grpc.Metadata());
+        listener.onHalfClose();
+        assertTrue(closed.await(5, TimeUnit.SECONDS));
+
+        ArgumentCaptor<ServiceCallContract> received =
+                ArgumentCaptor.forClass(ServiceCallContract.class);
+        verify(handler).handle(received.capture());
+        assertFalse(received.getValue().getCancellation().isCancelled());
+
+        afterDispatch.accept(listener);
+
+        return received.getValue();
     }
 }
