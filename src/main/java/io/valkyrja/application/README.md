@@ -157,7 +157,7 @@ HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
 
 `loadContainerData` publishes `ContainerDataContract` when no binding holds it,
 and it merges the result into the container.
-`io.valkyrja.container.provider.ServiceProvider.publishData` performs the
+`io.valkyrja.container.provider.ContainerServiceProvider.publishData` performs the
 publication. It reads every service provider of the application, and it
 registers each one. The [container component](../container/README.md) describes
 the registration.

@@ -320,9 +320,10 @@ public class LogComponentProvider implements ComponentProviderContract {
 }
 ```
 
-`io.valkyrja.container.provider.ServiceProvider` performs the registration. Its
-`publishData` publisher reads every service provider of the application, calls
-`register` for each one, and stores the result as `ContainerDataContract`.
+`io.valkyrja.container.provider.ContainerServiceProvider` performs the
+registration. Its `publishData` publisher reads every service provider of the
+application, calls `register` for each one, and stores the result as
+`ContainerDataContract`.
 
 ## Container data
 
@@ -343,8 +344,9 @@ snapshot into the container.
 
 `App.loadContainerData` calls `setFromData` at boot, with the snapshot it
 resolves from `ContainerDataContract`. It reaches `getData()` only through
-`ServiceProvider.publishData`, which runs when no binding holds that key. A
-worker calls `getData()` itself, to capture the snapshot each child copies from.
+`ContainerServiceProvider.publishData`, which runs when no binding holds that
+key. A worker calls `getData()` itself, to capture the snapshot each child copies
+from.
 
 An application that ships a generated data class publishes it as
 `ContainerDataContract` before boot, and the container then registers no

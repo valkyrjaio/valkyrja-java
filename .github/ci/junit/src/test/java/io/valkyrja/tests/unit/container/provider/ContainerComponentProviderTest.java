@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.provider.ContainerComponentProvider;
-import io.valkyrja.container.provider.ServiceProvider;
+import io.valkyrja.container.provider.ContainerServiceProvider;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link ContainerComponentProvider}. */
@@ -34,7 +34,7 @@ final class ContainerComponentProviderTest {
         var providers = provider.getContainerProviders(app);
 
         assertEquals(1, providers.size());
-        assertInstanceOf(ServiceProvider.class, providers.get(0));
+        assertInstanceOf(ContainerServiceProvider.class, providers.get(0));
     }
 
     @Test
