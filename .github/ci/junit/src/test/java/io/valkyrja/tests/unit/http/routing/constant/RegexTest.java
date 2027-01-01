@@ -73,7 +73,10 @@ final class RegexTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 3, 4, 5, 6, 7, 8})
     void versionedUuidRejectsAnotherVersion(int version) {
-        assertFalse("66a39476-b630-2b95-8bfb-355f3d4843c5".matches(uuidRegex(version)));
+        var uuid = "66a39476-b630-2b95-8bfb-355f3d4843c5";
+
+        assertTrue(uuid.matches(Regex.UUID));
+        assertFalse(uuid.matches(uuidRegex(version)));
     }
 
     @ParameterizedTest
