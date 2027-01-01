@@ -20,13 +20,15 @@ final class PortTest {
 
     @Test
     void validPort() {
+        assertEquals(1, new Port(1).asFlatValue());
         assertEquals(8080, new Port(8080).asFlatValue());
+        assertEquals(65535, new Port(65535).asFlatValue());
     }
 
     @Test
     void rejectsOutOfRangePorts() {
         assertThrows(HttpUriInvalidPortException.class, () -> new Port(0));
-        assertThrows(HttpUriInvalidPortException.class, () -> new Port(70000));
+        assertThrows(HttpUriInvalidPortException.class, () -> new Port(65536));
     }
 
     @Test

@@ -78,7 +78,8 @@ final class UploadedFileTest {
         Path source = Files.writeString(dir.resolve("source.txt"), "file-content");
         var file = new UploadedFile(source.toString(), null, 0, null, null);
 
-        assertEquals("file-content", file.getStream().toString());
+        // Read from the position that the caller receives, because toString rewinds first.
+        assertEquals("file-content", file.getStream().getContents());
     }
 
     @Test
@@ -174,5 +175,35 @@ final class UploadedFileTest {
         file.moveTo(target.toString());
 
         assertEquals("data", Files.readString(target));
+    }
+
+    @Test
+    void moveToWritesTheWholeContentFromAnyPositionAndClosesTheStream(@TempDir Path dir)
+            throws IOException {
+        var stream = streamOf("payload");
+        stream.seek(3, Stream.SEEK_SET);
+        Path target = dir.resolve("moved.txt");
+
+        new UploadedFile(null, stream, 7, null, null).moveTo(target.toString());
+
+        assertEquals("payload", Files.readString(target));
+        assertFalse(stream.isReadable());
+    }
+
+    @Test
+    void aSecondMoveIsRejectedBeforeItTouchesTheTarget(@TempDir Path dir) {
+        var file = new UploadedFile(null, streamOf("payload"), 7, null, null);
+        Path again = dir.resolve("again.txt");
+        file.moveTo(dir.resolve("moved.txt").toString());
+
+        var move =
+                assertThrows(
+                        UploadedFileAlreadyMovedException.class,
+                        () -> file.moveTo(again.toString()));
+        var read = assertThrows(UploadedFileAlreadyMovedException.class, file::getStream);
+
+        assertFalse(Files.exists(again));
+        assertEquals("Cannot move file after it has already been moved", move.getMessage());
+        assertEquals("Cannot retrieve stream after it has already been moved", read.getMessage());
     }
 }

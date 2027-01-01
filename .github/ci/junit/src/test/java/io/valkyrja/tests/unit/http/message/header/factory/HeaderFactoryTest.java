@@ -97,4 +97,14 @@ final class HeaderFactoryTest {
     void isInstantiableBySubclass() {
         assertNotNull(new HeaderFactory() {});
     }
+
+    @Test
+    void filterValueRemovesATrailingLineBreak() {
+        assertEquals("ab", HeaderFactory.filterValue("ab\r\n"));
+    }
+
+    @Test
+    void filterValueKeepsLatin1SupplementCharacters() {
+        assertEquals("\u0080\u00fe", HeaderFactory.filterValue("\u0080\u00fe"));
+    }
 }
