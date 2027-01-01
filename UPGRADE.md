@@ -218,8 +218,9 @@ it. One entry answers every visitor.
    of the request. Override `isCacheableResponse()` too where the response has a `Vary` header,
    because the cache stores no such response.
 7. Expect a 4xx, a 206, a 304, and a response with `Set-Cookie`, or with `no-store`, `no-cache`
-   or `private` in `Cache-Control`, from the handler each time. Expect an `Age` header in a
-   replayed response.
+   or `private` in `Cache-Control`, from the handler each time. Expect the same for a body that is
+   not valid UTF-8, such as an image or a compressed page. Expect an `Age` header in a replayed
+   response.
 8. Extend `io.valkyrja.support.generator.abstract_.FileGenerator` in an application that used
    `ResponseFileGenerator` to write a response to a file, and return the text of the file from
    `generateFileContents()`. Replace `ResponseFileGeneratorContract` with
