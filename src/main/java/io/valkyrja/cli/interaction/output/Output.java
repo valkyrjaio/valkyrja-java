@@ -186,7 +186,7 @@ public class Output implements OutputContract {
         }
     }
 
-    private boolean isSuccess() {
+    protected boolean isSuccess() {
         // withExitCode() takes a plain integer as well as the enum.
         return ExitCode.SUCCESS.equals(exitCode)
                 || Integer.valueOf(ExitCode.SUCCESS.value).equals(exitCode);
