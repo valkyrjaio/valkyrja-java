@@ -415,7 +415,7 @@ singleton. It discards the return of each exit-stage report and of the exit code
 report, which no later stage reads.
 
 Two flags control the write. `isSilent` stops it. `isQuiet` stops it while the
-exit code is `ExitCode.SUCCESS`. A third flag, `isInteractive`, reaches no write
+exit code is `ExitCode.SUCCESS` or the integer `0`. A third flag, `isInteractive`, reaches no write
 path. It states whether a question reads an answer from the terminal.
 `io.valkyrja.cli.interaction.data.CliInteractionConfig` holds the defaults,
 which are interactive, and neither quiet nor silent.

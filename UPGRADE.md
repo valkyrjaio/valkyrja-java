@@ -322,10 +322,10 @@ stages. It also affects an application that calls one of their publishers.
 This change affects a script that compares the exit status of a command, and code that writes
 one of these two codes as a number. Every other code stays the same.
 
-| Case | Version 26 | Version 27 |
-| :--- | :--------- | :--------- |
-| `NO_INPUT` | 67 | 66 |
-| `NO_USER` | 68 | 67 |
+| Case       | Version 26 | Version 27 |
+| :--------- | :--------- | :--------- |
+| `NO_INPUT` | 67         | 66         |
+| `NO_USER`  | 68         | 67         |
 
 Warning: 67 means a missing input in version 26, and an unknown user in version 27. Change a
 script and the application in the same release:
