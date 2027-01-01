@@ -177,6 +177,41 @@ Response.create(body, StatusCode.UNPROCESSABLE_ENTITY, null);
 Response.create(body, StatusCode.UNPROCESSABLE_CONTENT, null);
 ```
 
+#### `RouteCollectionContract` keys `getAll()` by the route name
+
+`getAll()` of `io.valkyrja.http.routing.collection.contract.RouteCollectionContract`
+returns a map of routes. The key was the route path in version 26, and it is the
+route name in version 27. `getAll(RequestMethod.ANY)` now also returns each route when
+several routes share one path.
+
+This change affects an application that calls `getAll()` and reads the keys of the map.
+
+1. Read the path from the route instead of the key:
+
+   ```java
+   Map<String, RouteContract> routes = collection.getAll(RequestMethod.ANY);
+
+   // Before
+   routes.forEach((path, route) -> print(path));
+
+   // After
+   routes.forEach((name, route) -> print(route.getPath()));
+   ```
+
+2. Use `getByPath()` to get a route by its path:
+
+   ```java
+   // Before
+   RouteContract route = collection.getAll(RequestMethod.GET).get("/users");
+
+   // After
+   RouteContract route = collection.getByPath("/users", RequestMethod.GET);
+   ```
+
+   Warning: `getByPath()` throws `HttpRoutingInvalidRoutePathException` for a path that no
+   route holds, where the map returned `null`. Call `hasPath()` first when the path can be
+   absent.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

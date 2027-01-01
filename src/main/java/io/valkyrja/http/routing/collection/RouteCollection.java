@@ -139,10 +139,15 @@ public class RouteCollection implements RouteCollectionContract {
 
     @Override
     public Map<String, RouteContract> getAll(RequestMethod method) {
-        Map<String, String> pathMap = getPaths(method);
         Map<String, RouteContract> result = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : pathMap.entrySet()) {
-            result.put(entry.getKey(), getRouteFromName(entry.getValue()));
+        if (method != RequestMethod.ANY) {
+            addRoutesFromNames(result, getPaths(method));
+            return result;
+        }
+        // Two methods can have a different route on the same path, so read the names of each method
+        for (RequestMethod m : RequestMethod.all()) {
+            addRoutesFromNames(result, paths.getOrDefault(m.getValue(), Map.of()));
+            addRoutesFromNames(result, dynamicPaths.getOrDefault(m.getValue(), Map.of()));
         }
         return result;
     }
@@ -227,6 +232,14 @@ public class RouteCollection implements RouteCollectionContract {
             regexes.computeIfAbsent(type, k -> new LinkedHashMap<>()).put(regex, name);
         } else {
             paths.computeIfAbsent(type, k -> new LinkedHashMap<>()).put(path, name);
+        }
+    }
+
+    /** Add each route of a map of paths to route names, with the route name as the key. */
+    protected void addRoutesFromNames(
+            Map<String, RouteContract> routes, Map<String, String> pathNames) {
+        for (String name : pathNames.values()) {
+            routes.put(name, getRouteFromName(name));
         }
     }
 
