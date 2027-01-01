@@ -18,9 +18,23 @@ import org.junit.jupiter.api.Test;
 final class ExitCodeTest {
 
     @Test
-    void wellKnownCodes() {
+    void valuesMatchSysexits() {
         assertEquals(0, ExitCode.SUCCESS.value);
         assertEquals(1, ExitCode.ERROR.value);
+        assertEquals(64, ExitCode.USAGE_ERROR.value);
+        assertEquals(65, ExitCode.DATA_ERROR.value);
+        assertEquals(66, ExitCode.NO_INPUT.value);
+        assertEquals(67, ExitCode.NO_USER.value);
+        assertEquals(69, ExitCode.UNAVAILABLE.value);
+        assertEquals(70, ExitCode.SOFTWARE_ERROR.value);
+        assertEquals(71, ExitCode.OS_ERROR.value);
+        assertEquals(72, ExitCode.OS_FILE_ERROR.value);
+        assertEquals(73, ExitCode.CANT_CREATE.value);
+        assertEquals(74, ExitCode.IO_ERROR.value);
+        assertEquals(75, ExitCode.TEMP_FAIL.value);
+        assertEquals(76, ExitCode.PROTOCOL_ERROR.value);
+        assertEquals(77, ExitCode.NO_PERMISSION.value);
+        assertEquals(78, ExitCode.CONFIG_ERROR.value);
         assertEquals(255, ExitCode.AUTO_EXIT.value);
     }
 

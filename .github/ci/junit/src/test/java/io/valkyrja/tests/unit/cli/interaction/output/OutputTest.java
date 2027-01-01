@@ -140,6 +140,15 @@ final class OutputTest {
     }
 
     @Test
+    void quietOutputReadsAnIntegerExitCodeByItsValue() {
+        var quiet = new Output().withIsQuiet(true);
+        var message = new Message("hi");
+
+        assertEquals("", captureStdout(() -> quiet.withExitCode(0).writeMessage(message)));
+        assertEquals("hi", captureStdout(() -> quiet.withExitCode(3).writeMessage(message)));
+    }
+
+    @Test
     void withWritersReplacesTheWriters() {
         var writer = new QuestionWriter();
         var output = new Output().withWriters(new QuestionWriter()).withWriters(writer);

@@ -317,6 +317,45 @@ stages. It also affects an application that calls one of their publishers.
 4. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
+#### The codes for a missing input and an unknown user have their `sysexits.h` values
+
+This change affects a script that compares the exit status of a command, and code that writes
+one of these two codes as a number. Every other code stays the same.
+
+| Case       | Version 26 | Version 27 |
+| :--------- | :--------- | :--------- |
+| `NO_INPUT` | 67         | 66         |
+| `NO_USER`  | 68         | 67         |
+
+Warning: 67 means a missing input in version 26, and an unknown user in version 27. Change a
+script and the application in the same release:
+
+```bash
+# Before
+bin/app import users.csv
+[[ $? -eq 67 ]] && echo 'The file does not exist.'
+
+# After
+bin/app import users.csv
+[[ $? -eq 66 ]] && echo 'The file does not exist.'
+```
+
+#### A quiet output writes nothing when the exit code is the integer `0`
+
+This change affects an application that gives `withExitCode()` the integer `0` on a quiet
+output. The output now treats `0` as success, the same as `ExitCode.SUCCESS`, and writes no
+message. In version 26 it writes the messages.
+
+To write the messages of a successful run, turn off the quiet flag:
+
+```java
+// Before
+output.withExitCode(0).withMessages(message).writeMessages();
+
+// After
+output.withIsQuiet(false).withExitCode(0).withMessages(message).writeMessages();
+```
+
 ### Grpc
 
 #### `ServiceHandlerContract` renames `sending()` to `send()`

@@ -181,9 +181,15 @@ public class Output implements OutputContract {
 
     protected void writeMessageInternal(MessageContract message) {
         writtenMessages.add(message);
-        if (!isSilent && !(isQuiet && ExitCode.SUCCESS.equals(exitCode))) {
+        if (!isSilent && !(isQuiet && isSuccess())) {
             outputMessage(message);
         }
+    }
+
+    protected boolean isSuccess() {
+        // withExitCode() takes a plain integer as well as the enum.
+        return ExitCode.SUCCESS.equals(exitCode)
+                || Integer.valueOf(ExitCode.SUCCESS.value).equals(exitCode);
     }
 
     protected void outputMessage(MessageContract message) {
