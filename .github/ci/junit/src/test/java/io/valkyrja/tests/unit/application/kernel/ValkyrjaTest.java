@@ -86,7 +86,6 @@ final class ValkyrjaTest {
         assertEquals(config.environment(), application.getEnvironment());
         assertEquals(config.debugMode(), application.getDebugMode());
         assertEquals(config.version(), application.getVersion());
-        assertEquals(config.timezone(), TimeZone.getDefault().getID());
 
         var providers = application.getProviders();
         assertEquals(3, providers.size());
@@ -377,15 +376,17 @@ final class ValkyrjaTest {
     }
 
     @Test
-    void constructorSetsTheDefaultTimezone() {
+    void constructorDoesNotSetTheDefaultTimezone() {
         var original = TimeZone.getDefault();
 
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
 
-            new Valkyrja(new Container(), configWith(List.of(), List.of()));
+            var config = configWith(List.of(), List.of());
+            var application = new Valkyrja(new Container(), config);
 
-            assertEquals("UTC", TimeZone.getDefault().getID());
+            assertEquals(config.version(), application.getVersion());
+            assertEquals("Asia/Tokyo", TimeZone.getDefault().getID());
         } finally {
             TimeZone.setDefault(original);
         }

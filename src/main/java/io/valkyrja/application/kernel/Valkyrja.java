@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.TimeZone;
 
 public class Valkyrja implements ApplicationContract {
 
@@ -42,7 +41,6 @@ public class Valkyrja implements ApplicationContract {
     public Valkyrja(ContainerContract container, ConfigContract config) {
         this.container = container;
         this.config = config;
-        bootstrapTimezone();
     }
 
     @Override
@@ -216,9 +214,5 @@ public class Valkyrja implements ApplicationContract {
         String name = providerClass.getName();
 
         return name.substring(name.lastIndexOf('.') + 1);
-    }
-
-    protected void bootstrapTimezone() {
-        TimeZone.setDefault(TimeZone.getTimeZone(config.timezone()));
     }
 }

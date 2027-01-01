@@ -57,6 +57,33 @@ published key too. Replace it.
 Warning: the framework does not check the key. Code that encrypts or signs with an empty key
 can run without an error, so make your application fail when the key is empty.
 
+#### Only `start()` sets the default time zone
+
+This change affects code that calls `App.app()`, or that constructs `Valkyrja`, without
+`App.start()`. It also affects a kernel class of your own that overrides
+`bootstrapTimezone()`, and an application with a `timezone` that Java does not know. The
+constructor of `Valkyrja` no longer sets the default time zone of the JVM.
+
+1. Set the time zone in code that does not call `start()`:
+
+   ```java
+   // Before
+   ApplicationContract app = App.app(config);
+
+   // After
+   App.bootstrapTimezone(config.timezone());
+
+   ApplicationContract app = App.app(config);
+   ```
+
+2. Remove an override of `bootstrapTimezone()` from your kernel class. The method is now
+   public and static on `io.valkyrja.application.entry.abstract_.App`, and it takes the id.
+   A static method has no override, so call your own code from your `main()` method.
+3. Correct a `timezone` that does not exist. `start()` now throws
+   `ApplicationInvalidTimezoneIdException` for it. In version 26 the application ran in the
+   zone `GMT` without an error.
+   The ids of Java are case-sensitive, so write `UTC` and not `utc`.
+
 ### Http
 
 #### The UUID and VLID route patterns reject a value that no version generates

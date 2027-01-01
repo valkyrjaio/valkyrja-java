@@ -15,11 +15,13 @@ import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.ContainerServiceProvider;
 import io.valkyrja.support.time.Microtime;
+import java.util.TimeZone;
 
 public abstract class App {
 
@@ -36,6 +38,7 @@ public abstract class App {
 
         appStart();
         directory(config.dir());
+        bootstrapTimezone(config.timezone());
 
         return app(config);
     }
@@ -46,6 +49,23 @@ public abstract class App {
 
     public static void directory(String dir) {
         Directory.setBasePath(dir);
+    }
+
+    /**
+     * Set the default timezone of the process.
+     *
+     * @param timezone the timezone id
+     * @throws ApplicationInvalidTimezoneIdException when the timezone id does not exist
+     */
+    public static void bootstrapTimezone(String timezone) {
+        TimeZone zone = TimeZone.getTimeZone(timezone);
+
+        // getTimeZone() returns the zone GMT for an id that it does not know.
+        if (zone.getID().equals("GMT") && !timezone.equals("GMT")) {
+            throw new ApplicationInvalidTimezoneIdException(timezone);
+        }
+
+        TimeZone.setDefault(zone);
     }
 
     public static ApplicationContract app(ConfigContract config) {

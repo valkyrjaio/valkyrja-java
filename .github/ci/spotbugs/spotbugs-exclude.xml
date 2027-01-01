@@ -46,16 +46,6 @@
     </Match>
 
     <!--
-        Intentional framework design: bootstrapTimezone() is protected so subclasses can
-        override the timezone bootstrap behaviour. Calling it from the constructor is safe
-        because it only reads from the already-assigned `config` field.
-    -->
-    <Match>
-        <Class name="io.valkyrja.application.kernel.Valkyrja" />
-        <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR" />
-    </Match>
-
-    <!--
         Framework-wide: mutable fields are returned/stored by design throughout the framework.
         Adding defensive copies everywhere would contradict the framework's performance goals
         and the intentional mutability of builder/middleware patterns.

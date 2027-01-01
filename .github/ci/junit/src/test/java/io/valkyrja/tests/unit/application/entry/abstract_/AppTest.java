@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.CliConfig;
@@ -24,6 +25,7 @@ import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
 import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
@@ -34,11 +36,14 @@ import java.util.TimeZone;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link App} application entry point. */
 final class AppTest {
 
     private String originalBasePath;
+    private TimeZone originalTimezone;
 
     /** Build a debug-mode config, overriding only the debug flag. */
     private static Config debugConfig(boolean debugMode) {
@@ -46,13 +51,17 @@ final class AppTest {
     }
 
     private static Config config(String dir, boolean debugMode) {
+        return config(dir, debugMode, "UTC");
+    }
+
+    private static Config config(String dir, boolean debugMode, String timezone) {
         return new Config(
                 "App",
                 dir,
                 "1.0.0",
                 "production",
                 debugMode,
-                "UTC",
+                timezone,
                 "secret_app_key",
                 "app/provider/data",
                 "app.provider.data",
@@ -63,11 +72,13 @@ final class AppTest {
     @BeforeEach
     void captureGlobals() {
         originalBasePath = Directory.basePath(null);
+        originalTimezone = TimeZone.getDefault();
     }
 
     @AfterEach
     void restoreGlobals() {
         Directory.setBasePath(originalBasePath);
+        TimeZone.setDefault(originalTimezone);
         Microtime.unfreeze();
     }
 
@@ -85,6 +96,39 @@ final class AppTest {
         App.directory("/app/test/path");
 
         assertEquals("/app/test/path", Directory.basePath(null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"America/Denver", "UTC", "GMT"})
+    void startSetsTheDefaultTimezone(String timezone) {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+
+        App.start(config("/app/start/path", false, timezone));
+
+        assertEquals(timezone, TimeZone.getDefault().getID());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Not/AZone", ""})
+    void startThrowsForATimezoneIdThatDoesNotExist(String timezone) {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+
+        var config = config("/app/start/path", false, timezone);
+
+        var exception =
+                assertThrows(ApplicationInvalidTimezoneIdException.class, () -> App.start(config));
+
+        assertEquals("Timezone id `" + timezone + "` does not exist.", exception.getMessage());
+        assertEquals("Asia/Tokyo", TimeZone.getDefault().getID());
+    }
+
+    @Test
+    void appDoesNotSetTheDefaultTimezone() {
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Denver"));
+
+        App.app(config("/app/start/path", false, "Asia/Tokyo"));
+
+        assertEquals("America/Denver", TimeZone.getDefault().getID());
     }
 
     @Test
@@ -115,7 +159,6 @@ final class AppTest {
 
         assertSame(app, container.getSingleton(ApplicationContract.class));
         assertSame(config, container.getSingleton(ConfigContract.class));
-        assertEquals(config.timezone(), TimeZone.getDefault().getID());
         assertTrue(container.isSingleton(ContainerDataContract.class));
     }
 
