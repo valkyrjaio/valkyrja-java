@@ -11,19 +11,26 @@ package io.valkyrja.tests.unit.application.kernel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.data.Config;
 import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
+import io.valkyrja.application.throwable.exception.ApplicationProviderCycleException;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.provider.ContainerComponentProvider;
+import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.event.provider.EventComponentProvider;
 import io.valkyrja.tests.fixtures.application.provider.CliComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
+import io.valkyrja.tests.fixtures.application.provider.CycleComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.EventComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.GrpcRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.HttpComponentProviderFixture;
@@ -35,8 +42,12 @@ import io.valkyrja.tests.fixtures.http.routing.provider.HttpRouteProviderFixture
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 /** Test the {@link Valkyrja} application kernel. */
 final class ValkyrjaTest {
@@ -103,6 +114,132 @@ final class ValkyrjaTest {
 
         assertEquals(3, first.size());
         assertSame(first, application.getProviders());
+    }
+
+    @Test
+    void getProvidersKeepsARepeatedProvider() {
+        var provider = new CliComponentProviderFixture();
+
+        var application = appWith(provider, provider);
+
+        assertEquals(List.of(provider, provider), application.getProviders());
+        assertEquals(4, application.getContainerProviders().size());
+        assertEquals(2, application.getCliProviders().size());
+    }
+
+    @Test
+    void getProvidersKeepsAProviderThatTwoParentsName() {
+        var application = appWith(new ComponentProviderFixture(), new ComponentProviderFixture());
+
+        assertEquals(6, application.getProviders().size());
+    }
+
+    @Test
+    void getProvidersThrowsOnEachCallForACycle() {
+        var application =
+                appWith(new CliComponentProviderFixture(), new CycleComponentProviderFixture());
+
+        var exception =
+                assertThrows(ApplicationProviderCycleException.class, application::getProviders);
+
+        assertEquals(
+                "Component provider `CycleComponentProviderFixture` names itself through its"
+                        + " dependencies: CycleComponentProviderFixture ->"
+                        + " CycleDependencyComponentProviderFixture -> CycleComponentProviderFixture.",
+                exception.getMessage());
+
+        // The failed walk caches no partial list, so the second call reports the cycle again.
+        assertThrows(ApplicationProviderCycleException.class, application::getProviders);
+    }
+
+    @Test
+    void getProvidersNamesAnAnonymousProviderInACycle() {
+        Valkyrja application = appWith(anonymousCycleProvider());
+
+        ApplicationProviderCycleException exception =
+                assertThrows(ApplicationProviderCycleException.class, application::getProviders);
+
+        assertEquals(
+                "Component provider `ValkyrjaTest$1` names itself through its dependencies:"
+                        + " ValkyrjaTest$1 -> ValkyrjaTest$1.",
+                exception.getMessage());
+    }
+
+    private static ComponentProviderContract anonymousCycleProvider() {
+        return new ApplicationComponentProvider() {
+            @Override
+            public List<ComponentProviderContract> getComponentProviders(ApplicationContract app) {
+                return List.of(anonymousCycleProvider());
+            }
+        };
+    }
+
+    @Test
+    void getProvidersGivesTwoThreadsTheSameFullList() throws Exception {
+        var walkStarted = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var slow = mock(ComponentProviderContract.class);
+        when(slow.getComponentProviders(any()))
+                .thenAnswer(
+                        invocation -> {
+                            walkStarted.countDown();
+                            assertTrue(release.await(10, TimeUnit.SECONDS));
+
+                            return List.of(new CliComponentProviderFixture());
+                        });
+        var application = appWith(slow);
+        var first = new FutureTask<>(application::getProviders);
+        var second = new FutureTask<>(application::getProviders);
+        var secondThread = new Thread(second);
+
+        new Thread(first).start();
+        assertTrue(walkStarted.await(10, TimeUnit.SECONDS));
+        secondThread.start();
+
+        // The second call waits for the lock. Without a lock, it ends here or waits in the walk.
+        while (secondThread.getState() == Thread.State.NEW
+                || secondThread.getState() == Thread.State.RUNNABLE) {
+            Thread.onSpinWait();
+        }
+
+        release.countDown();
+
+        assertEquals(2, first.get(10, TimeUnit.SECONDS).size());
+        assertSame(first.get(), second.get(10, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void aGetterThatFailsCachesNoPartialList() {
+        var complete = mock(ComponentProviderContract.class);
+        when(complete.getContainerProviders(any()))
+                .thenReturn(List.of(mock(ServiceProviderContract.class)));
+        when(complete.getEventProviders(any())).thenReturn(List.of(new ListenerProviderFixture()));
+        when(complete.getCliProviders(any())).thenReturn(List.of(new CliRouteProviderFixture()));
+        when(complete.getHttpProviders(any())).thenReturn(List.of(new HttpRouteProviderFixture()));
+        when(complete.getGrpcProviders(any()))
+                .thenReturn(List.of(new GreeterRouteProviderFixture()));
+
+        var failing = mock(ComponentProviderContract.class);
+        var failure = new IllegalStateException("The provider failed");
+        when(failing.getContainerProviders(any())).thenThrow(failure);
+        when(failing.getEventProviders(any())).thenThrow(failure);
+        when(failing.getCliProviders(any())).thenThrow(failure);
+        when(failing.getHttpProviders(any())).thenThrow(failure);
+        when(failing.getGrpcProviders(any())).thenThrow(failure);
+
+        var application = appWith(complete, failing);
+        List<Executable> getters =
+                List.of(
+                        application::getContainerProviders,
+                        application::getEventProviders,
+                        application::getCliProviders,
+                        application::getHttpProviders,
+                        application::getGrpcProviders);
+
+        for (var getter : getters) {
+            assertThrows(IllegalStateException.class, getter);
+            assertThrows(IllegalStateException.class, getter);
+        }
     }
 
     @Test

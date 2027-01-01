@@ -220,6 +220,13 @@ public class AppComponentProvider implements ComponentProviderContract {
 }
 ```
 
+The walk adds a provider each time the tree names it, and it never removes a
+repeat. Two components that name one provider add it twice.
+
+A cycle throws `ApplicationProviderCycleException`. A cycle is a provider that
+names itself, directly or through its dependencies. The walk compares classes,
+because a provider list constructs a new instance each time it runs.
+
 The kernel caches each list after the first call, so the walk runs once.
 
 ### The component providers of the framework
@@ -357,5 +364,6 @@ the first two.
 
 The component ships `ApplicationRuntimeException` and
 `ApplicationInvalidArgumentException`. Both are abstract, and both implement
-`ApplicationThrowable`. The component throws neither one today. The
+`ApplicationThrowable`. `ApplicationProviderCycleException` extends
+`ApplicationInvalidArgumentException`. The
 [throwable component](../throwable/README.md) describes the hierarchy.
