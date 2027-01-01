@@ -24,6 +24,7 @@ import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidQueryExcep
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link UriFactory}. */
 final class UriFactoryTest {
@@ -262,11 +263,47 @@ final class UriFactoryTest {
     }
 
     @Test
-    void fromStringEmptyAndHttpsAndOpaqueBranches() {
+    void fromStringTakesAnEmptyStringAndHttps() {
         assertNotNull(UriFactory.fromString(""));
         assertNotNull(UriFactory.fromString("https://host/path"));
-        // Opaque URI has a null raw path, exercising the path null-default.
-        assertNotNull(UriFactory.fromString("http:opaque"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "http://my_host.com/, my_host.com, 0",
+        "http://user:pass@my_host.com:8080/, my_host.com, 8080",
+        "http://my_host.com:/, my_host.com, 0",
+        "http://café.com/, caf%C3%A9.com, 0",
+        "HTTPS://EXAMPLE.COM/, example.com, 0",
+        "//my_host.com/, my_host.com, 0",
+        "'http://[2001:DB8::1]:8080/', '[2001:db8::1]', 8080"
+    })
+    void fromStringReadsTheHostAndThePort(String value, String host, int port) {
+        var uri = UriFactory.fromString(value);
+
+        assertEquals(host, uri.getHost());
+        assertEquals(port, uri.getPort());
+        assertEquals("/", uri.getPath());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "https:example.com",
+                "https:/example.com",
+                "http:///example.com",
+                "httpx://example.com",
+                "https://user@/path",
+                "https://a@b@example.com",
+                "https://example.com:port",
+                "https://example.com:123456"
+            })
+    void fromStringRejectsAnInvalidSchemeOrAuthority(String uri) {
+        var exception =
+                assertThrows(
+                        HttpUriInvalidFromStringException.class, () -> UriFactory.fromString(uri));
+
+        assertEquals("Invalid uri `" + uri + "` provided", exception.getMessage());
     }
 
     @Test

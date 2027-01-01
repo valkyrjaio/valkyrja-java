@@ -25,6 +25,8 @@ import io.valkyrja.http.message.response.throwable.exception.HttpRequestInvalidR
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link RedirectResponse}. */
 final class RedirectResponseTest {
@@ -104,6 +106,20 @@ final class RedirectResponseTest {
         var response = response("/old").back(requestWithReferer(""));
 
         assertEquals("/", response.getUri().getPath());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "https:/example.com",
+                "https:example.com",
+                "httpx://example.com/",
+                "http://a b"
+            })
+    void backGoesToTheRootForAnInvalidReferer(String referer) {
+        var response = response("/old").back(requestWithReferer(referer));
+
+        assertEquals("/", response.getHeaders().getHeaderLine("Location"));
     }
 
     @Test
