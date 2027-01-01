@@ -57,7 +57,7 @@ public class RequestStructMiddleware implements RouteMatchedMiddlewareContract {
             ServerRequestContract request, RouteContract route, RequestStructContract struct) {
         return new Response(
                 new io.valkyrja.http.message.stream.Stream(),
-                StatusCode.PAYLOAD_TOO_LARGE,
+                StatusCode.CONTENT_TOO_LARGE,
                 new HeaderCollection());
     }
 

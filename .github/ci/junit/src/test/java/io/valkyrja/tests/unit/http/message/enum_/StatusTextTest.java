@@ -28,8 +28,8 @@ final class StatusTextTest {
 
     @Test
     void readsTheReasonPhrase() {
-        assertEquals("Content Too Large", StatusText.PAYLOAD_TOO_LARGE.getValue());
-        assertEquals("I'm a teapot", StatusText.I_AM_A_TEAPOT.getValue());
-        assertEquals("Unprocessable Content", StatusText.UNPROCESSABLE_ENTITY.getValue());
+        assertEquals("Content Too Large", StatusText.CONTENT_TOO_LARGE.getValue());
+        assertEquals("I'm a teapot", StatusText.IM_A_TEAPOT.getValue());
+        assertEquals("Unprocessable Content", StatusText.UNPROCESSABLE_CONTENT.getValue());
     }
 }
