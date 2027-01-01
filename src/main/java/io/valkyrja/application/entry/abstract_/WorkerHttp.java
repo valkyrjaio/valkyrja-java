@@ -15,8 +15,6 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.StatusCode;
-import io.valkyrja.http.message.header.Header;
-import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.Response;
@@ -190,10 +188,7 @@ public abstract class WorkerHttp extends App {
      * @return the response
      */
     public static ResponseContract getInvalidRequestResponse() {
-        return Response.create(
-                "",
-                StatusCode.BAD_REQUEST,
-                new HeaderCollection(new Header("Connection", "close")));
+        return Response.create("", StatusCode.BAD_REQUEST, null);
     }
 
     /**
