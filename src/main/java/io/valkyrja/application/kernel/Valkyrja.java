@@ -36,6 +36,9 @@ public class Valkyrja implements ApplicationContract {
     protected List<HttpRouteProviderContract> httpRouteProviders = List.of();
     protected List<GrpcRouteProviderContract> grpcRouteProviders = List.of();
 
+    // The classes of the providers from the config to the provider that the walk reads.
+    protected final Set<Class<?>> providerPath = new LinkedHashSet<>();
+
     public Valkyrja(ContainerContract container, ConfigContract config) {
         this.container = container;
         this.config = config;
@@ -54,96 +57,111 @@ public class Valkyrja implements ApplicationContract {
         }
     }
 
+    // Requests share one kernel, so each getter holds the lock while it fills its list.
+
     @Override
-    public List<ComponentProviderContract> getProviders() {
+    public synchronized List<ComponentProviderContract> getProviders() {
         if (!providers.isEmpty()) {
             return providers;
         }
 
-        // Requests share one kernel, so each walk fills its own list. A failed walk then caches
-        // none.
-        List<ComponentProviderContract> collected = new ArrayList<>();
+        providers = new ArrayList<>();
 
-        for (ComponentProviderContract provider : config.providers()) {
-            collectProviders(provider, collected, new LinkedHashSet<>());
+        try {
+            for (ComponentProviderContract provider : config.providers()) {
+                collectProviders(provider);
+            }
+        } catch (RuntimeException | Error throwable) {
+            // A failed walk caches no partial list, so the next call walks again.
+            providers = List.of();
+
+            throw throwable;
         }
-
-        providers = collected;
 
         return providers;
     }
 
     @Override
-    public List<ServiceProviderContract> getContainerProviders() {
+    public synchronized List<ServiceProviderContract> getContainerProviders() {
         if (!serviceProviders.isEmpty()) {
             return serviceProviders;
         }
 
-        serviceProviders = new ArrayList<>();
+        List<ServiceProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : getProviders()) {
-            serviceProviders.addAll(provider.getContainerProviders(this));
+            collected.addAll(provider.getContainerProviders(this));
         }
+
+        serviceProviders = collected;
 
         return serviceProviders;
     }
 
     @Override
-    public List<ListenerProviderContract> getEventProviders() {
+    public synchronized List<ListenerProviderContract> getEventProviders() {
         if (!eventProviders.isEmpty()) {
             return eventProviders;
         }
 
-        eventProviders = new ArrayList<>();
+        List<ListenerProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : getProviders()) {
-            eventProviders.addAll(provider.getEventProviders(this));
+            collected.addAll(provider.getEventProviders(this));
         }
+
+        eventProviders = collected;
 
         return eventProviders;
     }
 
     @Override
-    public List<CliRouteProviderContract> getCliProviders() {
+    public synchronized List<CliRouteProviderContract> getCliProviders() {
         if (!cliRouteProviders.isEmpty()) {
             return cliRouteProviders;
         }
 
-        cliRouteProviders = new ArrayList<>();
+        List<CliRouteProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : getProviders()) {
-            cliRouteProviders.addAll(provider.getCliProviders(this));
+            collected.addAll(provider.getCliProviders(this));
         }
+
+        cliRouteProviders = collected;
 
         return cliRouteProviders;
     }
 
     @Override
-    public List<HttpRouteProviderContract> getHttpProviders() {
+    public synchronized List<HttpRouteProviderContract> getHttpProviders() {
         if (!httpRouteProviders.isEmpty()) {
             return httpRouteProviders;
         }
 
-        httpRouteProviders = new ArrayList<>();
+        List<HttpRouteProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : getProviders()) {
-            httpRouteProviders.addAll(provider.getHttpProviders(this));
+            collected.addAll(provider.getHttpProviders(this));
         }
+
+        httpRouteProviders = collected;
 
         return httpRouteProviders;
     }
 
     @Override
-    public List<GrpcRouteProviderContract> getGrpcProviders() {
+    public synchronized List<GrpcRouteProviderContract> getGrpcProviders() {
         if (!grpcRouteProviders.isEmpty()) {
             return grpcRouteProviders;
         }
 
-        grpcRouteProviders = new ArrayList<>();
+        List<GrpcRouteProviderContract> collected = new ArrayList<>();
 
         for (ComponentProviderContract provider : getProviders()) {
-            grpcRouteProviders.addAll(provider.getGrpcProviders(this));
+            collected.addAll(provider.getGrpcProviders(this));
         }
+
+        grpcRouteProviders = collected;
 
         return grpcRouteProviders;
     }
@@ -163,31 +181,24 @@ public class Valkyrja implements ApplicationContract {
         return config.version();
     }
 
-    /**
-     * Collect the providers that a provider names, and then the provider.
-     *
-     * @param provider the provider to walk
-     * @param collected the list that the walk fills
-     * @param path the classes of the providers from the config to the provider
-     */
-    protected void collectProviders(
-            ComponentProviderContract provider,
-            List<ComponentProviderContract> collected,
-            Set<Class<?>> path) {
+    protected synchronized void collectProviders(ComponentProviderContract provider) {
         // A provider list constructs new instances each time it runs, so the path compares classes.
         Class<?> providerClass = provider.getClass();
 
-        if (!path.add(providerClass)) {
+        if (!providerPath.add(providerClass)) {
             throw new ApplicationProviderCycleException(
-                    providerClass.getName(), path.stream().map(Class::getName).toList());
+                    providerClass.getName(), providerPath.stream().map(Class::getName).toList());
         }
 
-        for (ComponentProviderContract nested : provider.getComponentProviders(this)) {
-            collectProviders(nested, collected, path);
+        try {
+            for (ComponentProviderContract nested : provider.getComponentProviders(this)) {
+                collectProviders(nested);
+            }
+        } finally {
+            providerPath.remove(providerClass);
         }
 
-        path.remove(providerClass);
-        collected.add(provider);
+        providers.add(provider);
     }
 
     protected void bootstrapTimezone() {
