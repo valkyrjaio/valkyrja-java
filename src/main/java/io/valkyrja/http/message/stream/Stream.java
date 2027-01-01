@@ -138,8 +138,7 @@ public class Stream implements StreamContract {
         StreamFactory.verifyWritable(this);
 
         byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
-        byte[] current = buffer.toByteArray();
-        int size = current.length;
+        int size = buffer.size();
 
         if (mode == Mode.WRITE_END || mode == Mode.WRITE_READ_END) {
             position = size;
@@ -147,12 +146,17 @@ public class Stream implements StreamContract {
 
         int end = position + bytes.length;
 
-        // A write past the end leaves zero bytes between the old end and the position
-        byte[] written = Arrays.copyOf(current, Math.max(size, end));
-        System.arraycopy(bytes, 0, written, position, bytes.length);
+        if (position == size) {
+            buffer.writeBytes(bytes);
+        } else {
+            // A write past the end leaves zero bytes between the old end and the position
+            byte[] written = Arrays.copyOf(buffer.toByteArray(), Math.max(size, end));
+            System.arraycopy(bytes, 0, written, position, bytes.length);
 
-        buffer = new ByteArrayOutputStream();
-        buffer.writeBytes(written);
+            buffer = new ByteArrayOutputStream();
+            buffer.writeBytes(written);
+        }
+
         position = end;
 
         return bytes.length;
