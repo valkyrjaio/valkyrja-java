@@ -21,6 +21,8 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderInvalidValu
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link HeaderFactory}. */
 final class HeaderFactoryTest {
@@ -31,8 +33,15 @@ final class HeaderFactoryTest {
     }
 
     @Test
-    void filterValuePreservesObsoleteLineFolding() {
-        assertEquals("a\r\n\tb", HeaderFactory.filterValue("a\r\n\tb"));
+    void filterValueRemovesEachLineBreak() {
+        assertEquals("a\tb c", HeaderFactory.filterValue("a\r\n\tb\r\n c"));
+        assertEquals("abc", HeaderFactory.filterValue("a\nb\rc"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a\r\n b", "a\r\n\tb", "a\nb", "a\rb", "a\n"})
+    void isValidValueRejectsALineBreak(String value) {
+        assertFalse(HeaderFactory.isValidValue(value));
     }
 
     @Test
