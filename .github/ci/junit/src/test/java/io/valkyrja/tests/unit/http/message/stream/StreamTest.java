@@ -20,8 +20,16 @@ import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.message.stream.enum_.Mode;
 import io.valkyrja.http.message.stream.enum_.ModeTranslation;
 import io.valkyrja.http.message.stream.enum_.PhpWrapper;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamInvalidLengthException;
 import io.valkyrja.http.message.stream.throwable.exception.HttpStreamStreamSeekException;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamStreamTellException;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnreadableStreamException;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnseekableStreamException;
+import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnwritableStreamException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the in-memory {@link Stream}. */
 final class StreamTest {
@@ -55,8 +63,6 @@ final class StreamTest {
         assertEquals(3, stream.tell());
         stream.seek(-1, StreamContract.SEEK_END);
         assertEquals(4, stream.tell());
-        stream.seek(-100, StreamContract.SEEK_SET);
-        assertEquals(0, stream.tell());
 
         assertThrows(HttpStreamStreamSeekException.class, () -> stream.seek(0, 99));
     }
@@ -110,6 +116,95 @@ final class StreamTest {
         assertFalse(stream.isReadable());
         assertFalse(stream.isWritable());
         assertEquals("", stream.toString());
+        assertEquals(0, stream.getSize());
+        assertTrue(stream.eof());
+        assertTrue(stream.getMetadata().isEmpty());
+        assertNull(stream.getMetadataItem("seekable"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aClosedOrDetachedStreamRejectsEachOperation(boolean detach) {
+        var stream = new Stream();
+        stream.write("hello");
+
+        if (detach) {
+            stream.detach();
+        } else {
+            stream.close();
+        }
+
+        assertThrows(HttpStreamUnreadableStreamException.class, () -> stream.read(1));
+        assertThrows(HttpStreamUnreadableStreamException.class, stream::getContents);
+        assertThrows(HttpStreamUnwritableStreamException.class, () -> stream.write("a"));
+        assertThrows(HttpStreamUnseekableStreamException.class, () -> stream.seek(0, 0));
+        assertThrows(HttpStreamUnseekableStreamException.class, stream::rewind);
+        assertThrows(HttpStreamStreamTellException.class, stream::tell);
+        assertNull(stream.detach());
+    }
+
+    @Test
+    void aStreamRejectsWhatItsModeDoesNotAllow() {
+        var readOnly = new Stream(PhpWrapper.memory, Mode.READ, ModeTranslation.BINARY_SAFE);
+        var writeOnly = new Stream(PhpWrapper.memory, Mode.WRITE, ModeTranslation.BINARY_SAFE);
+
+        assertThrows(HttpStreamUnwritableStreamException.class, () -> readOnly.write("a"));
+        assertThrows(HttpStreamUnreadableStreamException.class, () -> writeOnly.read(1));
+        assertThrows(HttpStreamUnreadableStreamException.class, writeOnly::getContents);
+    }
+
+    @Test
+    void readRejectsANegativeLength() {
+        var stream = new Stream();
+        stream.write("hello");
+        stream.rewind();
+
+        assertThrows(HttpStreamInvalidLengthException.class, () -> stream.read(-1));
+        assertEquals("", stream.read(0));
+        assertEquals(0, stream.tell());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1, 0", "-6, 1", "-6, 2"})
+    void seekRejectsANegativePositionAndKeepsThePosition(int offset, int whence) {
+        var stream = new Stream();
+        stream.write("hello");
+
+        assertThrows(HttpStreamStreamSeekException.class, () -> stream.seek(offset, whence));
+        assertEquals(5, stream.tell());
+    }
+
+    @Test
+    void writePastTheEndFillsTheGapWithZeroBytes() {
+        var stream = new Stream();
+        stream.write("abc");
+        stream.seek(5, StreamContract.SEEK_SET);
+
+        assertEquals(5, stream.tell());
+        assertEquals(3, stream.getSize());
+        assertEquals("", stream.getContents());
+
+        stream.write("Z");
+
+        assertEquals("abc\u0000\u0000Z", stream.toString());
+    }
+
+    @Test
+    void writeInAnAppendModeWritesAtTheEnd() {
+        var stream =
+                new Stream(PhpWrapper.memory, Mode.WRITE_READ_END, ModeTranslation.BINARY_SAFE);
+        stream.write("hello");
+        stream.rewind();
+        stream.write("X");
+
+        assertEquals("helloX", stream.toString());
+
+        var writeOnly = new Stream(PhpWrapper.memory, Mode.WRITE_END, ModeTranslation.BINARY_SAFE);
+        writeOnly.write("hello");
+        writeOnly.rewind();
+        writeOnly.write("X");
+
+        assertEquals(6, writeOnly.getSize());
     }
 
     @Test
