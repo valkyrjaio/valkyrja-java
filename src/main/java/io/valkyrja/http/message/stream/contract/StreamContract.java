@@ -41,11 +41,11 @@ public interface StreamContract {
     int write(String string);
 
     /**
-     * Write a copy of the bytes to the place where {@code write} writes, and move the position to
-     * their end.
+     * Write a copy of the bytes to the place where {@code write} writes, move the position to their
+     * end, and get the number of bytes written.
      *
      * @param bytes the bytes
-     * @return the number of the bytes written
+     * @return the number of bytes written
      */
     int writeBytes(byte[] bytes);
 
