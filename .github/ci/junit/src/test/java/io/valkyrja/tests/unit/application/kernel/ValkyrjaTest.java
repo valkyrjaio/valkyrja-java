@@ -238,4 +238,19 @@ final class ValkyrjaTest {
 
         assertTrue(application.getProviders().isEmpty());
     }
+
+    @Test
+    void constructorSetsTheDefaultTimezone() {
+        var original = TimeZone.getDefault();
+
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+
+            new Valkyrja(new Container(), configWith(List.of(), List.of()));
+
+            assertEquals("UTC", TimeZone.getDefault().getID());
+        } finally {
+            TimeZone.setDefault(original);
+        }
+    }
 }

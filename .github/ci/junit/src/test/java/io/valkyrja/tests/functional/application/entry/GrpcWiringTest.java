@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.functional.grpc.application;
+package io.valkyrja.tests.functional.application.entry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,6 +17,7 @@ import io.valkyrja.grpc.message.call.ServiceCall;
 import io.valkyrja.grpc.message.enum_.StatusCode;
 import io.valkyrja.grpc.message.response.contract.ServiceResponseContract;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
+import io.valkyrja.tests.fixtures.grpc.GreeterControllerFixture;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -74,5 +75,14 @@ final class GrpcWiringTest {
                 Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
 
         assertTrue(response.getStatus().isOk());
+    }
+
+    @Test
+    void handleRunsTheResponseSentStage() {
+        GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);
+
+        Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
+
+        assertEquals(1, GreeterControllerFixture.ResponseSentMiddleware.calls.get());
     }
 }

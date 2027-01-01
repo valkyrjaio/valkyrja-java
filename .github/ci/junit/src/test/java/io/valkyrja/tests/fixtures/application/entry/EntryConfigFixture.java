@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.fixtures.application.entry;
 
+import io.valkyrja.application.data.CliConfig;
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
@@ -80,5 +81,37 @@ public final class EntryConfigFixture {
                 base.throwableCaughtMiddleware(),
                 base.sendingResponseMiddleware(),
                 base.responseSentMiddleware());
+    }
+
+    /**
+     * A {@link CliConfig} with the framework defaults that runs {@code onBootstrap} against the
+     * application during bootstrap, and that names the application and its default command.
+     */
+    public static CliConfig cli(
+            String applicationName,
+            String defaultCommandName,
+            Consumer<ApplicationContract> onBootstrap) {
+        CliConfig base = new CliConfig();
+
+        return new CliConfig(
+                base.namespace(),
+                base.dir(),
+                base.version(),
+                base.environment(),
+                base.debugMode(),
+                base.timezone(),
+                base.key(),
+                base.dataPath(),
+                base.dataNamespace(),
+                applicationName,
+                defaultCommandName,
+                base.inputReceivedMiddleware(),
+                base.routeMatchedMiddleware(),
+                base.routeNotMatchedMiddleware(),
+                base.routeDispatchedMiddleware(),
+                base.throwableCaughtMiddleware(),
+                base.processExitingMiddleware(),
+                base.providers(),
+                List.of(onBootstrap));
     }
 }

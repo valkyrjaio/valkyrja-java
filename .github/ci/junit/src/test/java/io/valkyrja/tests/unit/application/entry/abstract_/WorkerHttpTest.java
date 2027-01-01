@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -223,5 +224,35 @@ final class WorkerHttpTest {
         var instance = new WorkerHttp() {};
 
         assertInstanceOf(WorkerHttp.class, instance);
+    }
+
+    @Test
+    void dispatchResolvesServicesAgainstTheRequestScopedApplication() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var handler = mock(RequestHandlerContract.class);
+        when(handler.handle(any())).thenReturn(mock(ResponseContract.class));
+        var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
+        when(sendingResponseHandler.sendingResponse(any(), any()))
+                .thenReturn(mock(ResponseContract.class));
+        app.getContainer()
+                .setSingleton(SendingResponseHandlerContract.class, sendingResponseHandler);
+
+        AtomicReference<ApplicationContract> resolved = new AtomicReference<>();
+        // The child container publishes the request handler itself, as it does for a provider.
+        var data =
+                new ContainerData(
+                        Map.of(),
+                        Map.of(
+                                RequestHandlerContract.class,
+                                container -> {
+                                    resolved.set(container.getSingleton(ApplicationContract.class));
+                                    container.setSingleton(RequestHandlerContract.class, handler);
+                                }),
+                        Map.of(),
+                        Map.of());
+
+        WorkerHttp.dispatch(app, data, mock(ServerRequestContract.class), response -> {});
+
+        assertInstanceOf(ChildApplication.class, resolved.get());
     }
 }
