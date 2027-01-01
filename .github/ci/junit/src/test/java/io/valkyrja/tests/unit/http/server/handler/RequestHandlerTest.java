@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -169,5 +170,40 @@ final class RequestHandlerTest {
         verify(responseSentHandler).responseSent(any(), any());
 
         assertDoesNotThrow(() -> handler.run(request));
+    }
+
+    @Test
+    void theDefaultErrorResponsesStartAtTheirFirstByte() {
+        when(router.dispatch(any()))
+                .thenThrow(new IllegalStateException("boom"))
+                .thenThrow(
+                        new HttpResponseException(
+                                StatusCode.NOT_FOUND, "nf", new HeaderCollection(), null));
+        var handler = handler(false);
+
+        assertEquals(
+                "Unknown Server Error Occurred", handler.handle(request).getBody().getContents());
+        assertEquals(
+                "Unknown Server Error Occurred - nf",
+                handler.handle(request).getBody().getContents());
+    }
+
+    @Test
+    void runSendsTheResponseAndThenRunsTheResponseSentStage() {
+        var response = mock(ResponseContract.class);
+        when(router.dispatch(any())).thenReturn(response);
+
+        handler(false).run(request);
+
+        var order = inOrder(response, responseSentHandler);
+        order.verify(response).send();
+        order.verify(responseSentHandler).responseSent(request, response);
+    }
+
+    @Test
+    void sendReturnsTheHandler() {
+        var handler = handler(false);
+
+        assertSame(handler, handler.send(mock(ResponseContract.class)));
     }
 }

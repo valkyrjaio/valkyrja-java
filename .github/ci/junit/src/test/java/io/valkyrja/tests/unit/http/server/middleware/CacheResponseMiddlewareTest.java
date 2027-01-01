@@ -236,4 +236,18 @@ final class CacheResponseMiddlewareTest {
                 result,
                 new CacheResponseMiddleware(dir.toString()).requestReceived(request(), handler));
     }
+
+    @Test
+    void requestReceivedInDebugModeKeepsTheStoredResponse(@TempDir Path dir) throws IOException {
+        var request = request();
+        var cacheFile = new File(new ExposedCache(dir.toString()).pathFor(request));
+        writeCacheFile(cacheFile.getPath());
+        assertTrue(cacheFile.setLastModified(System.currentTimeMillis() - 3_600_000L));
+
+        var ignored =
+                new CacheResponseMiddleware(dir.toString(), true)
+                        .requestReceived(request, receivedHandler());
+
+        assertTrue(cacheFile.exists());
+    }
 }
