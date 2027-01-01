@@ -10,9 +10,12 @@ package io.valkyrja.tests.unit.http.message.param;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.param.ParsedJsonParamCollection;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -34,5 +37,24 @@ final class ParsedJsonParamCollectionTest {
         assertTrue(collection.with(Map.of("x", "y")).has("x"));
         assertTrue(collection.withAdded(Map.of("z", "w")).has("a"));
         assertTrue(ParsedJsonParamCollection.fromArray(Map.of("q", "x")).has("q"));
+    }
+
+    @Test
+    void holdsANestedCollection() {
+        var nested = new ParsedJsonParamCollection(Map.of("b", 1));
+        var collection = new ParsedJsonParamCollection(Map.of("a", nested));
+
+        assertSame(nested, collection.get("a"));
+        assertSame(nested, collection.with(Map.of("c", nested)).get("c"));
+    }
+
+    @Test
+    void rejectsARawMapAndARawList() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ParsedJsonParamCollection(Map.of("a", Map.of("b", 1))));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new ParsedJsonParamCollection(Map.of("a", List.of(1))));
     }
 }

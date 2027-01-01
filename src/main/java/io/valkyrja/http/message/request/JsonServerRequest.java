@@ -8,7 +8,8 @@
 
 package io.valkyrja.http.message.request;
 
-import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.valkyrja.http.message.constant.ContentTypeValue;
 import io.valkyrja.http.message.constant.HeaderName;
@@ -29,16 +30,19 @@ import io.valkyrja.http.message.param.contract.ParsedJsonParamCollectionContract
 import io.valkyrja.http.message.param.contract.QueryParamCollectionContract;
 import io.valkyrja.http.message.param.contract.ServerParamCollectionContract;
 import io.valkyrja.http.message.request.contract.JsonServerRequestContract;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidJsonBodyException;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public class JsonServerRequest extends ServerRequest implements JsonServerRequestContract {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER =
+            new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     protected boolean hadParsedBody = true;
     protected ParsedJsonParamCollectionContract parsedJson;
@@ -90,20 +94,31 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
         if (contentType.contains(ContentTypeValue.APPLICATION_JSON)) {
             String bodyContents = stream.toString();
             if (!bodyContents.isEmpty()) {
-                try {
-                    Map<String, Object> jsonData =
-                            MAPPER.readValue(
-                                    bodyContents, new TypeReference<Map<String, Object>>() {});
-                    this.parsedJson =
-                            ParsedJsonParamCollection.fromArray(flattenToStringObjectMap(jsonData));
-                } catch (Exception e) {
-                    // malformed JSON — leave parsedJson as-is
-                }
+                this.parsedJson = parseBody(bodyContents);
                 if (parsedBody.getAll().isEmpty()) {
                     this.hadParsedBody = false;
                 }
             }
         }
+    }
+
+    /** Copy a request without a new parse of its body. */
+    protected JsonServerRequest(JsonServerRequest request) {
+        super(
+                request.uri,
+                request.method,
+                request.stream,
+                request.headers,
+                request.protocolVersion,
+                request.server,
+                request.cookies,
+                request.query,
+                request.parsedBody,
+                request.files,
+                request.attributes);
+        this.requestTarget = request.requestTarget;
+        this.parsedJson = request.parsedJson;
+        this.hadParsedBody = request.hadParsedBody;
     }
 
     @Override
@@ -120,29 +135,29 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
 
     @Override
     protected JsonServerRequest copy() {
-        JsonServerRequest copy =
-                new JsonServerRequest(
-                        uri,
-                        method,
-                        stream,
-                        headers,
-                        protocolVersion,
-                        server,
-                        cookies,
-                        query,
-                        parsedBody,
-                        parsedJson,
-                        files);
-        copy.requestTarget = requestTarget;
-        copy.hadParsedBody = hadParsedBody;
-        return copy;
+        return new JsonServerRequest(this);
     }
 
-    private static Map<String, Object> flattenToStringObjectMap(Map<?, ?> source) {
-        java.util.LinkedHashMap<String, Object> result = new java.util.LinkedHashMap<>();
-        for (Map.Entry<?, ?> entry : source.entrySet()) {
-            result.put(String.valueOf(entry.getKey()), entry.getValue());
+    /** Parse a JSON body, which must be an object or an array. */
+    @SuppressWarnings("unchecked")
+    private static ParsedJsonParamCollection parseBody(String contents) {
+        Object parsed;
+
+        try {
+            parsed = MAPPER.readValue(contents, Object.class);
+        } catch (JsonProcessingException e) {
+            throw new HttpRequestInvalidJsonBodyException("The body is not valid JSON", e);
         }
-        return result;
+
+        if (parsed instanceof Map<?, ?> map) {
+            return ParsedJsonParamCollection.fromArray((Map<String, Object>) map);
+        }
+
+        if (parsed instanceof List<?> list) {
+            return ParsedJsonParamCollection.fromArray((List<Object>) list);
+        }
+
+        throw new HttpRequestInvalidJsonBodyException(
+                "The JSON body must be an object or an array");
     }
 }

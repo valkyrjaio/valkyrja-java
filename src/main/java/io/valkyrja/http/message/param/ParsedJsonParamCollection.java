@@ -9,7 +9,11 @@
 package io.valkyrja.http.message.param;
 
 import io.valkyrja.http.message.param.abstract_.ParamCollection;
+import io.valkyrja.http.message.param.contract.ParamCollectionContract;
 import io.valkyrja.http.message.param.contract.ParsedJsonParamCollectionContract;
+import java.math.BigInteger;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -20,8 +24,20 @@ public class ParsedJsonParamCollection extends ParamCollection
         super(params);
     }
 
+    /** Create a collection from a JSON object, with a nested collection for a nested value. */
     public static ParsedJsonParamCollection fromArray(Map<String, Object> data) {
-        return (ParsedJsonParamCollection) fromArrayInternal(data, ParsedJsonParamCollection::new);
+        Map<String, Object> params = new LinkedHashMap<>();
+        data.forEach((name, value) -> params.put(name, nest(value)));
+
+        return new ParsedJsonParamCollection(params);
+    }
+
+    /** Create a collection from a JSON array, with the position of each element as its name. */
+    public static ParsedJsonParamCollection fromArray(List<Object> data) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        data.forEach(value -> params.put(String.valueOf(params.size()), value));
+
+        return fromArray(params);
     }
 
     @Override
@@ -32,5 +48,27 @@ public class ParsedJsonParamCollection extends ParamCollection
     @Override
     protected ParsedJsonParamCollection copy() {
         return new ParsedJsonParamCollection(params);
+    }
+
+    @Override
+    protected void validateParams(Map<String, Object> params) {
+        for (Object param : params.values()) {
+            if (!(param instanceof ParamCollectionContract)) {
+                validateParam(param);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object nest(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            return fromArray((Map<String, Object>) map);
+        }
+
+        if (value instanceof List<?> list) {
+            return fromArray((List<Object>) list);
+        }
+
+        return value instanceof BigInteger number ? number.doubleValue() : value;
     }
 }

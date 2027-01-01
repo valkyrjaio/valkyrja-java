@@ -443,6 +443,25 @@ six live in the `param` package, and the uploaded file collection lives in the
 `file` package. The `param` package also holds `ParsedJsonParamCollection`,
 which `JsonServerRequestContract.getParsedJson` returns.
 
+`JsonServerRequest` parses a body with the JSON content type. `get` returns a
+nested collection for an object and for an array. The names of an array are the
+positions of its elements, so the first name is `"0"`.
+
+```java
+// {"user":{"name":"Ada"},"tags":["new"]}
+ParsedJsonParamCollectionContract json = request.getParsedJson();
+
+ParamCollectionContract user = (ParamCollectionContract) json.get("user");
+ParamCollectionContract tags = (ParamCollectionContract) json.get("tags");
+
+user.get("name"); // "Ada"
+tags.get("0"); // "new"
+```
+
+Warning: the constructor throws `HttpRequestInvalidJsonBodyException` for a body
+that is not valid JSON, and for a body that is not an object or an array, such
+as `null` or `5`. An empty body gives an empty collection.
+
 Each message is immutable. A `with` method returns a new message.
 
 ```java

@@ -333,6 +333,35 @@ This change affects an application that calls `RequestMethod.from()`,
    }
    ```
 
+#### `JsonServerRequest` reports a JSON body that it cannot read
+
+This change affects an application that builds a `JsonServerRequest`, for example with
+`RequestFactory.jsonFromGlobals()`. Version 26 gives an empty parsed JSON collection for each
+body in this table:
+
+| Body                                       | Version 27                                   |
+| :----------------------------------------- | :------------------------------------------- |
+| Not valid JSON                             | Throws `HttpRequestInvalidJsonBodyException` |
+| `null`, a number, a string, or a boolean   | Throws `HttpRequestInvalidJsonBodyException` |
+| An array                                   | A collection with the positions as its names |
+| An object that holds an object or an array | A collection that holds a nested collection  |
+
+Where your application creates the request, catch the exception and answer with the status
+code 400:
+
+```java
+// Before
+ServerRequestContract request = RequestFactory.jsonFromGlobals(server, body);
+
+// After
+try {
+    ServerRequestContract request = RequestFactory.jsonFromGlobals(server, body);
+    // Dispatch the request
+} catch (HttpRequestInvalidJsonBodyException exception) {
+    // Answer with the status code 400
+}
+```
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
