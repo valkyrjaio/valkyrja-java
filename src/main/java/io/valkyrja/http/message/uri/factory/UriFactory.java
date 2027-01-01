@@ -35,11 +35,16 @@ public abstract class UriFactory {
         try {
             URI parsed = new URI(uri);
 
+            // A browser reads `https:/host` as a uri with a host, so a scheme needs a host here
+            if (parsed.getScheme() != null && parsed.getHost() == null) {
+                throw new HttpUriInvalidFromStringException("Invalid uri `" + uri + "` provided");
+            }
+
             String scheme = parsed.getScheme() != null ? parsed.getScheme() : "";
             String userInfo = parsed.getRawUserInfo() != null ? parsed.getRawUserInfo() : "";
             String host = parsed.getHost() != null ? parsed.getHost() : "";
             int port = parsed.getPort() != -1 ? parsed.getPort() : 0;
-            String path = parsed.getRawPath() != null ? parsed.getRawPath() : "";
+            String path = parsed.getRawPath();
             String query = parsed.getRawQuery() != null ? parsed.getRawQuery() : "";
             String fragment = parsed.getRawFragment() != null ? parsed.getRawFragment() : "";
 

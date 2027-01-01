@@ -23,6 +23,7 @@ import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPortExcept
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidQueryException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** Test the {@link UriFactory}. */
@@ -262,11 +263,19 @@ final class UriFactoryTest {
     }
 
     @Test
-    void fromStringEmptyAndHttpsAndOpaqueBranches() {
+    void fromStringTakesAnEmptyStringAndHttps() {
         assertNotNull(UriFactory.fromString(""));
         assertNotNull(UriFactory.fromString("https://host/path"));
-        // Opaque URI has a null raw path, exercising the path null-default.
-        assertNotNull(UriFactory.fromString("http:opaque"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https:example.com", "https:/example.com", "http:///example.com"})
+    void fromStringRejectsASchemeWithNoHost(String uri) {
+        var exception =
+                assertThrows(
+                        HttpUriInvalidFromStringException.class, () -> UriFactory.fromString(uri));
+
+        assertEquals("Invalid uri `" + uri + "` provided", exception.getMessage());
     }
 
     @Test

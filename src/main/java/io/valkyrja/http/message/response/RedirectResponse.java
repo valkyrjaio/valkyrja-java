@@ -21,6 +21,7 @@ import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.message.uri.factory.UriFactory;
+import io.valkyrja.http.message.uri.throwable.exception.abstract_.HttpUriInvalidArgumentException;
 import org.jspecify.annotations.Nullable;
 
 public class RedirectResponse extends Response implements RedirectResponseContract {
@@ -85,7 +86,16 @@ public class RedirectResponse extends Response implements RedirectResponseContra
         if (refererLine == null || refererLine.isEmpty()) {
             refererLine = "/";
         }
-        UriContract refererUri = UriFactory.fromString(refererLine);
+
+        UriContract refererUri;
+
+        try {
+            refererUri = UriFactory.fromString(refererLine);
+        } catch (HttpUriInvalidArgumentException e) {
+            // A client writes the header, so an invalid one is no error of the application
+            return withUri(new Uri("/"));
+        }
+
         UriContract finalUri = isInternalUri(request, refererUri) ? refererUri : new Uri("/");
         return withUri(finalUri);
     }
