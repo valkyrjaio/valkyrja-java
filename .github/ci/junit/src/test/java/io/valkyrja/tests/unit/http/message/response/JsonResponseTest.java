@@ -148,6 +148,24 @@ final class JsonResponseTest {
     }
 
     @Test
+    void getBodyAsJsonReadsABodyThatWasReadBefore() {
+        var response = response();
+        response.getBody().getContents();
+
+        assertEquals(Map.of("key", "value"), response.getBodyAsJson());
+    }
+
+    @Test
+    void withCallbackWrapsABodyThatWasReadBefore() {
+        var response = response();
+        response.getBody().getContents();
+
+        assertEquals(
+                "/**/cb({\"key\":\"value\"});",
+                response.withCallback("cb").getBody().getContents());
+    }
+
+    @Test
     void withCallbackLeavesBothBodiesReadable() {
         var response = response();
         var jsonp = response.withCallback("cb");
