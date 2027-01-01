@@ -81,7 +81,9 @@ public class RequestHandler implements RequestHandlerContract {
 
             try {
                 // A middleware runs here, so the stage belongs under a guard of its own.
-                response = throwableCaughtHandler.throwableCaught(request, response, throwable);
+                response =
+                        throwableCaughtHandler.throwableCaught(
+                                getDispatchedRequest(request), response, throwable);
             } catch (Throwable ignored) {
                 // The error response stands, because the assignment above never ran.
             }
@@ -100,18 +102,32 @@ public class RequestHandler implements RequestHandlerContract {
 
     @Override
     public void terminate(ServerRequestContract request, ResponseContract response) {
-        responseSentHandler.responseSent(request, response);
+        responseSentHandler.responseSent(getDispatchedRequest(request), response);
     }
 
     @Override
     public void run(ServerRequestContract request) {
         ResponseContract response = handle(request);
-        response = sendingResponseHandler.sendingResponse(request, response);
+        response = sendingResponseHandler.sendingResponse(getDispatchedRequest(request), response);
 
         container.setSingleton(ResponseContract.class, response);
 
         send(response);
         terminate(request, response);
+    }
+
+    /**
+     * Get the request that was dispatched.
+     *
+     * @param request the request that arrived
+     * @return the dispatched request
+     */
+    protected ServerRequestContract getDispatchedRequest(ServerRequestContract request) {
+        // RequestReceived middleware can replace the request, and the container holds the one the
+        // router got.
+        return container.isSingleton(ServerRequestContract.class)
+                ? container.getSingleton(ServerRequestContract.class)
+                : request;
     }
 
     protected ResponseContract dispatchRouter(ServerRequestContract request) {

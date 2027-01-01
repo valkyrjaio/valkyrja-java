@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -32,7 +33,11 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.http.middleware.data.RequestReceivedResult;
+import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
+import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
+import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -122,6 +127,33 @@ final class WorkerHttpTest {
         order.verify(handler).terminate(request, sent);
         // The parent application is never replaced by the request-scoped child.
         assertSame(app, app.getContainer().getSingleton(ApplicationContract.class));
+    }
+
+    @Test
+    void dispatchGivesTheSendingResponseStageTheRequestThatWasDispatched() {
+        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var requestReceivedHandler = mock(RequestReceivedHandlerContract.class);
+        var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
+        var responseSentHandler = mock(ResponseSentHandlerContract.class);
+        var router = mock(RouterContract.class);
+        var request = mock(ServerRequestContract.class);
+        var replaced = mock(ServerRequestContract.class);
+        var response = mock(ResponseContract.class);
+        when(requestReceivedHandler.requestReceived(request))
+                .thenReturn(new RequestReceivedResult(replaced, null));
+        when(router.dispatch(replaced)).thenReturn(response);
+        when(sendingResponseHandler.sendingResponse(any(), any())).thenReturn(response);
+        var container = app.getContainer();
+        container.setSingleton(RequestReceivedHandlerContract.class, requestReceivedHandler);
+        container.setSingleton(SendingResponseHandlerContract.class, sendingResponseHandler);
+        container.setSingleton(ResponseSentHandlerContract.class, responseSentHandler);
+        container.setSingleton(RouterContract.class, router);
+        var data = (ContainerData) container.getData();
+
+        WorkerHttp.dispatch(app, data, request, emitted -> {});
+
+        verify(sendingResponseHandler).sendingResponse(same(replaced), any());
+        verify(responseSentHandler).responseSent(same(replaced), any());
     }
 
     @Test

@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -208,5 +209,51 @@ final class RequestHandlerTest {
         var handler = handler(false);
 
         assertSame(handler, handler.send(mock(ResponseContract.class)));
+    }
+
+    @Test
+    void theLaterStagesGetTheRequestThatWasDispatched() {
+        var replaced = mock(ServerRequestContract.class);
+        when(requestReceivedHandler.requestReceived(any()))
+                .thenReturn(new RequestReceivedResult(replaced, null));
+        when(router.dispatch(any())).thenReturn(new EmptyResponse());
+
+        handler(false).run(request);
+
+        verify(sendingResponseHandler).sendingResponse(same(replaced), any());
+        verify(responseSentHandler).responseSent(same(replaced), any());
+    }
+
+    @Test
+    void theThrowableCaughtStageGetsTheRequestThatWasDispatched() {
+        var replaced = mock(ServerRequestContract.class);
+        when(requestReceivedHandler.requestReceived(any()))
+                .thenReturn(new RequestReceivedResult(replaced, null));
+        when(router.dispatch(any())).thenThrow(new IllegalStateException("boom"));
+
+        handler(false).run(request);
+
+        verify(throwableCaughtHandler).throwableCaught(same(replaced), any(), any());
+        verify(sendingResponseHandler).sendingResponse(same(replaced), any());
+        verify(responseSentHandler).responseSent(same(replaced), any());
+    }
+
+    @Test
+    void theLaterStagesGetTheRequestThatArrivedWhenNothingWasDispatched() {
+        var replaced = mock(ServerRequestContract.class);
+        when(requestReceivedHandler.requestReceived(any()))
+                .thenReturn(new RequestReceivedResult(replaced, new EmptyResponse()));
+
+        handler(false).run(request);
+
+        verify(sendingResponseHandler).sendingResponse(same(request), any());
+        verify(responseSentHandler).responseSent(same(request), any());
+    }
+
+    @Test
+    void terminateWithoutHandleGetsTheGivenRequest() {
+        handler(false).terminate(request, new EmptyResponse());
+
+        verify(responseSentHandler).responseSent(same(request), any());
     }
 }

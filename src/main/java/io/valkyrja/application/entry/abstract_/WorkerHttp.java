@@ -122,7 +122,9 @@ public abstract class WorkerHttp extends App {
 
         SendingResponseHandlerContract sendingResponseHandler =
                 childContainer.getSingleton(SendingResponseHandlerContract.class);
-        response = sendingResponseHandler.sendingResponse(request, response);
+        response =
+                sendingResponseHandler.sendingResponse(
+                        getDispatchedRequest(childContainer, request), response);
 
         childContainer.setSingleton(ResponseContract.class, response);
 
@@ -133,6 +135,22 @@ public abstract class WorkerHttp extends App {
             // are released and observers still see the request complete.
             handler.terminate(request, response);
         }
+    }
+
+    /**
+     * Get the request that was dispatched.
+     *
+     * @param container the child container of the request
+     * @param request the request that arrived
+     * @return the dispatched request
+     */
+    public static ServerRequestContract getDispatchedRequest(
+            ContainerContract container, ServerRequestContract request) {
+        // RequestReceived middleware can replace the request, and the container holds the one the
+        // router got.
+        return container.isSingleton(ServerRequestContract.class)
+                ? container.getSingleton(ServerRequestContract.class)
+                : request;
     }
 
     /**

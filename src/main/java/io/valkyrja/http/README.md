@@ -30,6 +30,10 @@ steps.
 3. `send(response)` writes the status line, the headers, and the body.
 4. `terminate(request, response)` runs the `ResponseSent` stage.
 
+A `RequestReceived` middleware can return another request for the router. Every
+later stage then receives that request. When the middleware returns a response,
+the later stages receive the request that arrived.
+
 `handle` catches every `Throwable`.
 
 Warning: the debug branch runs first, and it ends the request. When `debugMode`
