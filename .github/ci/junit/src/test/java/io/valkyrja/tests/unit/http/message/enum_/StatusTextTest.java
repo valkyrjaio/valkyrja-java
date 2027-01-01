@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.enum_;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -23,5 +24,12 @@ final class StatusTextTest {
             assertNotNull(text.getValue());
             assertSame(text, StatusText.valueOf(text.name()));
         }
+    }
+
+    @Test
+    void readsTheReasonPhrase() {
+        assertEquals("Content Too Large", StatusText.PAYLOAD_TOO_LARGE.getValue());
+        assertEquals("I'm a teapot", StatusText.I_AM_A_TEAPOT.getValue());
+        assertEquals("Unprocessable Content", StatusText.UNPROCESSABLE_ENTITY.getValue());
     }
 }
