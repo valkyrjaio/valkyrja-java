@@ -216,15 +216,15 @@ public class CacheResponseMiddleware
     }
 
     /**
-     * Delete an entry, if it exists.
+     * Delete a file of the cache, if it exists.
      *
-     * @param path the path of the entry
+     * @param path the path of the file
      */
     protected void deleteEntry(Path path) {
         try {
             Files.deleteIfExists(path);
         } catch (IOException ignored) {
-            // The next read tries again
+            // The cache works without the delete
         }
     }
 
