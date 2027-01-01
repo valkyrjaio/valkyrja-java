@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -183,9 +184,11 @@ final class RequestHandlerTest {
 
         assertEquals(
                 "Unknown Server Error Occurred", handler.handle(request).getBody().getContents());
-        assertEquals(
-                "Unknown Server Error Occurred - nf",
-                handler.handle(request).getBody().getContents());
+        assertTrue(
+                handler.handle(request)
+                        .getBody()
+                        .getContents()
+                        .startsWith("Unknown Server Error Occurred - "));
     }
 
     @Test

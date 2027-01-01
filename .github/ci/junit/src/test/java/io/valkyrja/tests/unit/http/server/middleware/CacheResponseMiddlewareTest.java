@@ -190,11 +190,14 @@ final class CacheResponseMiddlewareTest {
     }
 
     @Test
-    void freshCacheWithZeroTimestampIsNotExpired(@TempDir Path dir) throws IOException {
+    void freshCacheWithZeroTimestampIsNotExpired(@TempDir Path dir) {
         var cache = new ExposedCache(dir.toString());
         var request = request();
         var file = new java.io.File(cache.pathFor(request));
-        writeCacheFile(file.getPath());
+        cache.responseSent(
+                request,
+                Response.create("body", StatusCode.OK, new HeaderCollection()),
+                mock(ResponseSentHandlerContract.class));
         assertTrue(file.setLastModified(0L));
 
         cache.requestReceived(request, receivedHandler());
