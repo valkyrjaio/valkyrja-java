@@ -29,6 +29,7 @@ import io.valkyrja.http.message.stream.throwable.exception.HttpStreamUnreadableS
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
@@ -114,6 +115,27 @@ final class ResponseTest {
         assertTrue(output.contains("HTTP/"));
         assertTrue(output.contains("X-Test: v"));
         assertTrue(output.contains("payload"));
+    }
+
+    @Test
+    void sendHeadersPrintsEachCookieOnALineOfItsOwn() {
+        var response =
+                Response.create(
+                                "",
+                                StatusCode.OK,
+                                new HeaderCollection(
+                                        new Header("SET-COOKIE", "c=3"),
+                                        new Header("X-Test", "v", "w")))
+                        .withCookie(new Cookie("a", "1"))
+                        .withCookie(new Cookie("b", "2"));
+
+        assertEquals(
+                List.of(
+                        "SET-COOKIE: c=3",
+                        "SET-COOKIE: " + new Cookie("a", "1"),
+                        "SET-COOKIE: " + new Cookie("b", "2"),
+                        response.getHeaders().get("X-Test").toString()),
+                captureStdout(response::sendHeaders).lines().toList());
     }
 
     @Test

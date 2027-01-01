@@ -101,6 +101,15 @@ public class Response extends Message implements ResponseContract {
     @Override
     public ResponseContract sendHeaders() {
         for (var header : headers.getAll().values()) {
+            // A browser does not split a Set-Cookie line, so each cookie needs its own
+            if (header.getNormalizedName().equals("set-cookie")) {
+                for (Object value : header.getValues()) {
+                    System.out.println(header.withValues(value).toString());
+                }
+
+                continue;
+            }
+
             System.out.println(header.toString());
         }
         return this;
