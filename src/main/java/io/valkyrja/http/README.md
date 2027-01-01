@@ -278,15 +278,15 @@ middleware class needs a binding. The
 
 ### The middleware the framework ships
 
-| Class                             | Stage                             | Does                                                                        |
-| :-------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------- |
-| `LogThrowableCaughtMiddleware`    | `ThrowableCaught`                 | Logs the throwable through `LoggerContract`                                 |
-| `RequestStructMiddleware`         | `RouteMatched`                    | Validates the request against the struct of the route                       |
-| `ResponseStructMiddleware`        | `RouteDispatched`                 | Builds the body of the response from the response struct of the route       |
-| `RedirectTrailingSlashMiddleware` | `RequestReceived`                 | Returns a redirect for a path that ends in a slash                          |
-| `NoCacheResponseMiddleware`       | `SendingResponse`                 | Adds the `Expires`, `Cache-Control`, and `Pragma` headers that stop a cache |
-| `ViewRouteNotMatchedMiddleware`   | `RouteNotMatched`                 | Renders an error template into the body of the response                     |
-| `CacheResponseMiddleware`         | `RequestReceived`, `ResponseSent` | Writes the response to a cache file                                         |
+| Class                             | Stage                             | Does                                                                              |
+| :-------------------------------- | :-------------------------------- | :-------------------------------------------------------------------------------- |
+| `LogThrowableCaughtMiddleware`    | `ThrowableCaught`                 | Logs the throwable through `LoggerContract`                                       |
+| `RequestStructMiddleware`         | `RouteMatched`                    | Validates the request against the struct of the route                             |
+| `ResponseStructMiddleware`        | `RouteDispatched`                 | Builds the body of the response from the response struct of the route             |
+| `RedirectTrailingSlashMiddleware` | `RequestReceived`                 | Returns a redirect for a path that ends in a slash                                |
+| `NoCacheResponseMiddleware`       | `SendingResponse`                 | Adds the `Expires`, `Cache-Control`, and `Pragma` headers that stop a cache       |
+| `ViewRouteNotMatchedMiddleware`   | `RouteNotMatched`                 | Renders an error template into the body of the response                           |
+| `CacheResponseMiddleware`         | `RequestReceived`, `ResponseSent` | Stores a response on disk, and replays it ([response caching](#response-caching)) |
 
 `HttpConfig` lists `LogThrowableCaughtMiddleware` in its
 `throwableCaughtMiddleware`, and it lists no other middleware. An application
@@ -303,9 +303,84 @@ application publishes a binding for it as well. `ViewRouteNotMatchedMiddleware`
 takes the renderer as its one constructor argument, and the application supplies
 it.
 
-Warning: `CacheResponseMiddleware` writes a cache file, and it deletes a file
-that is older than its 1800-second lifetime. It returns no cached response, so a
-cached file serves no request today.
+## Response caching
+
+`CacheResponseMiddleware` stores a whole response on disk and replays it. It implements
+two contracts, and a config lists it for both: the `RequestReceived` side reads the
+cache, and the `ResponseSent` side writes it. `HttpServerServiceProvider` passes the
+directory `response/` of the framework's storage cache, and the debug mode of the
+application.
+
+List `CacheResponseMiddleware` after each `RequestReceived` middleware that changes or
+refuses a request. The cache reads the request that the earlier middleware returned,
+and a replay answers at once. No later middleware of the stage runs then, and no stage
+of the route runs. A check there refuses nobody.
+
+### What the cache stores
+
+One entry answers every visitor, so a response that belongs to one visitor must stay out
+of the cache. Three protected methods decide, and an application can override each one:
+
+| Method                  | Default                                                                                                                                                           |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getCacheKey()`         | The method, the scheme, the host with its port, the path, and the query                                                                                           |
+| `isCacheableRequest()`  | `GET` or `HEAD`, with no `Authorization` header and with no cookie                                                                                                |
+| `isCacheableResponse()` | A status below 400 that is not 206 or 304, with no `Set-Cookie` header, no `Vary` header, and no `no-store`, `no-cache` or `private` directive in `Cache-Control` |
+
+The key holds no attribute, no request header and no body. A response that depends on one
+goes to every visitor, such as a page in the language that a middleware put in an
+attribute, or a `GET` route that answers from the body of the request. Add the value to
+the key:
+
+```java
+import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.server.middleware.CacheResponseMiddleware;
+
+public class AppCacheResponseMiddleware extends CacheResponseMiddleware {
+
+    public AppCacheResponseMiddleware(String filePath, boolean debug) {
+        super(filePath, debug);
+    }
+
+    @Override
+    protected String getCacheKey(ServerRequestContract request) {
+        return super.getCacheKey(request) + "\n" + request.getAttributes().get("locale");
+    }
+
+    @Override
+    protected boolean isCacheableRequest(ServerRequestContract request) {
+        // A middleware of this route checks the visitor, and a replay skips it
+        return !request.getUri().getPath().equals("/account")
+                && super.isCacheableRequest(request);
+    }
+}
+```
+
+`HttpServerServiceProvider` covers only `CacheResponseMiddleware` itself. Publish a binding
+for the subclass, and list the subclass for both stages in place of the parent.
+
+The write side stores only the response to a request that the read side passed on. The read
+side adds the key to the attributes of that request, as `valkyrja.http.responseCacheKey`.
+The write side stores nothing when a later middleware changed a part of the key, or when a
+`RequestReceived` middleware answered the request.
+
+### How an entry lives
+
+- Each entry is one JSON file with the status, the reason phrase, the headers and the body.
+  A replay is a plain `Response`, and not the class of the response that was stored.
+- A response with text that UTF-8 cannot hold is sent and not stored.
+- An entry expires after 1800 seconds, which the protected field `ttl` holds. The next read
+  deletes an expired entry, an entry that it cannot read, and an entry that
+  `isCacheableResponse()` refuses.
+- The middleware never rewrites an entry that exists.
+- A replayed response has an `Age` header with the seconds since the middleware stored it. A
+  request with a `Range` or an `If-None-Match` header gets the whole response.
+- In debug mode the middleware still writes the cache, but it never reads it.
+- A replay returns before route matching, so only the `SendingResponse` and `ResponseSent`
+  stages still run.
+
+`NoCacheResponseMiddleware` keeps a response out of the browser's cache and out of this
+cache, because its `Cache-Control` holds `no-store`.
 
 ## Structs
 

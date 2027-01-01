@@ -215,9 +215,9 @@
     <!--
         Intentional design: JsonServerRequest silently ignores malformed JSON in the
         constructor — invalid JSON leaves parsedJson as the empty default rather than
-        crashing the request. CacheResponseMiddleware silently ignores IOException when
-        deleting an expired cache file — deletion is best-effort and failure is
-        non-critical.
+        crashing the request. CacheResponseMiddleware silently ignores an IOException when it
+        writes, reads or deletes an entry — the cache is best-effort, and a failure only
+        means that the handler answers again.
     -->
     <Match>
         <Class name="io.valkyrja.http.message.request.JsonServerRequest" />
