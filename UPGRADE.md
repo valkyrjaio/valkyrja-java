@@ -82,6 +82,7 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
 3. Correct a `timezone` that does not exist. `start()` now throws
    `ApplicationInvalidTimezoneIdException` for it. In version 26 the application ran in the
    zone `GMT` without an error.
+   The ids of Java are case-sensitive, so write `UTC` and not `utc`.
 
 ### Http
 
