@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
@@ -63,6 +64,21 @@ final class RedirectTrailingSlashMiddlewareTest {
 
         assertNotNull(result.response());
         assertEquals(location, result.response().getHeaders().getHeaderLine("location"));
+    }
+
+    @Test
+    void redirectsToOneLeadingSlashForAnyUriContract() {
+        var uri = mock(UriContract.class);
+        when(uri.getPath()).thenReturn("//evil.example/");
+        when(uri.getQuery()).thenReturn("");
+        when(uri.getFragment()).thenReturn("");
+        var request = mock(ServerRequestContract.class);
+        when(request.getUri()).thenReturn(uri);
+
+        var result = middleware.requestReceived(request, passThroughHandler());
+
+        assertNotNull(result.response());
+        assertEquals("/evil.example", result.response().getHeaders().getHeaderLine("location"));
     }
 
     @Test
