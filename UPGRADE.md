@@ -624,7 +624,8 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 
 This change affects an application that receives a request body above 8 MiB, that has its own
 implementation of `io.valkyrja.application.data.contract.HttpConfigContract`, that calls the
-constructor of `HttpConfig` with every argument, or that calls or overrides one of these methods:
+constructor of `HttpConfig` with every argument, that calls `WorkerHttp.handle()` in an entry of
+its own, or that calls or overrides one of these methods:
 
 - `getRequest()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
 - `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
@@ -652,6 +653,11 @@ status code 413.
    // After
    ServerRequestContract request = ExchangeHttp.getRequest(exchange, config.requestBodyLimit());
    ```
+
+3. In an entry of your own, keep no more than the limit. Throw
+   `HttpRequestBodyTooLargeException` for a larger body, and `HttpRequestIncompleteBodyException`
+   where the client breaks off. `handle()` answers 413 to the first and throws the second on, so
+   catch it and close the connection.
 
 ### Cli
 
