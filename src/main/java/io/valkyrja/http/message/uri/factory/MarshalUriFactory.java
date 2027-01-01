@@ -29,7 +29,7 @@ public abstract class MarshalUriFactory {
      */
     private static final Pattern HOST_PATTERN =
             Pattern.compile(
-                    "(\\[[0-9A-Za-z:._~!$&'()*+,;=-]+\\]|[0-9A-Za-z._~!$&'()*+,;=%-]+)(?::([0-9]{0,5}))?");
+                    "(?!.*%(?![0-9A-Fa-f]{2}))(\\[[0-9A-Za-z:._~!$&'()*+,;=-]+\\]|[0-9A-Za-z._~!$&'()*+,;=%-]+)(?::(\\d{0,5}))?");
 
     public static UriContract marshalUriFromServer(
             Map<String, String> server, Map<String, HeaderContract> headers) {

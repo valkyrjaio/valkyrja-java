@@ -111,9 +111,11 @@ final class RequestFactoryTest {
     @ParameterizedTest
     @ValueSource(strings = {"PROPFIND", "get", "ANY"})
     void fromGlobalsRejectsAnUnknownMethod(String method) {
+        Map<String, String> server = Map.of("REQUEST_METHOD", method);
+
         assertThrows(
                 HttpRequestInvalidMethodException.class,
-                () -> RequestFactory.fromGlobals(Map.of("REQUEST_METHOD", method), null));
+                () -> RequestFactory.fromGlobals(server, null));
     }
 
     @Test

@@ -204,6 +204,7 @@ final class MarshalUriFactoryTest {
         "example.com, example.com, 0",
         "example.com:, example.com, 0",
         "my_host:8080, my_host, 8080",
+        "a%41:8080, a%41, 8080",
         "[::1], [::1], 0",
         "[::1]:8080, [::1], 8080"
     })
@@ -220,6 +221,8 @@ final class MarshalUriFactoryTest {
     @ValueSource(
             strings = {
                 "bad host",
+                "a%zz",
+                "a%4",
                 "user@example.com",
                 "example.com/path",
                 "a, b",
