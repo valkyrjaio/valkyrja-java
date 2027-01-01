@@ -345,6 +345,9 @@ body in this table:
 | `null`, a number, a string, or a boolean   | Throws `HttpRequestInvalidJsonBodyException` |
 | An array                                   | A collection with the positions as its names |
 | An object that holds an object or an array | A collection that holds a nested collection  |
+| An object with an integer above a `long`   | A collection that holds a `double`           |
+
+Version 26 ignored text after a valid JSON value. Version 27 throws for such a body.
 
 Where your application creates the request, catch the exception and answer with the status
 code 400:
@@ -361,6 +364,10 @@ try {
     // Answer with the status code 400
 }
 ```
+
+A `with` method no longer parses the body again. A copy now keeps the attributes, and it
+keeps the parsed JSON that `withParsedJson()` set. Where your application sets a new JSON
+body with `withBody()`, also call `withParsedJson()`.
 
 ### Cli
 

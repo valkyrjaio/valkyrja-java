@@ -451,8 +451,8 @@ positions of its elements, so the first name is `"0"`.
 // {"user":{"name":"Ada"},"tags":["new"]}
 ParsedJsonParamCollectionContract json = request.getParsedJson();
 
-ParamCollectionContract user = (ParamCollectionContract) json.get("user");
-ParamCollectionContract tags = (ParamCollectionContract) json.get("tags");
+var user = (ParsedJsonParamCollectionContract) json.get("user");
+var tags = (ParsedJsonParamCollectionContract) json.get("tags");
 
 user.get("name"); // "Ada"
 tags.get("0"); // "new"
@@ -461,6 +461,9 @@ tags.get("0"); // "new"
 Warning: the constructor throws `HttpRequestInvalidJsonBodyException` for a body
 that is not valid JSON, and for a body that is not an object or an array, such
 as `null` or `5`. An empty body gives an empty collection.
+
+Warning: only the constructor parses the body. `withBody` and `withHeaders` keep the
+parsed JSON of the request. Call `withParsedJson` to replace it.
 
 Each message is immutable. A `with` method returns a new message.
 

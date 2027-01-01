@@ -9,7 +9,6 @@
 package io.valkyrja.http.message.param;
 
 import io.valkyrja.http.message.param.abstract_.ParamCollection;
-import io.valkyrja.http.message.param.contract.ParamCollectionContract;
 import io.valkyrja.http.message.param.contract.ParsedJsonParamCollectionContract;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
@@ -53,8 +52,9 @@ public class ParsedJsonParamCollection extends ParamCollection
     @Override
     protected void validateParams(Map<String, Object> params) {
         for (Object param : params.values()) {
-            if (!(param instanceof ParamCollectionContract)) {
-                validateParam(param);
+            if (!(param instanceof ParsedJsonParamCollectionContract) && !isValidParam(param)) {
+                throw new IllegalArgumentException(
+                        "Param must be scalar, null, or a parsed JSON collection");
             }
         }
     }

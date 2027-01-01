@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.param.ParsedJsonParamCollection;
+import io.valkyrja.http.message.param.QueryParamCollection;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -49,12 +50,18 @@ final class ParsedJsonParamCollectionTest {
     }
 
     @Test
-    void rejectsARawMapAndARawList() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new ParsedJsonParamCollection(Map.of("a", Map.of("b", 1))));
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> new ParsedJsonParamCollection(Map.of("a", List.of(1))));
+    void rejectsAValueThatIsNotScalarAndNotParsedJson() {
+        var values = List.of(Map.of("b", 1), List.of(1), new QueryParamCollection(Map.of()));
+
+        for (Object value : values) {
+            var exception =
+                    assertThrows(
+                            IllegalArgumentException.class,
+                            () -> new ParsedJsonParamCollection(Map.of("a", value)));
+
+            assertEquals(
+                    "Param must be scalar, null, or a parsed JSON collection",
+                    exception.getMessage());
+        }
     }
 }
