@@ -21,7 +21,7 @@ public interface RequestHandlerContract {
      * Run the response sent middleware with the request that was dispatched, or with the given
      * request when nothing was dispatched.
      *
-     * @param request the request that arrived
+     * @param request the given request
      * @param response the response that was sent
      */
     void terminate(ServerRequestContract request, ResponseContract response);

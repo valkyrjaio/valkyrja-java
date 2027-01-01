@@ -42,6 +42,7 @@ import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
@@ -162,26 +163,31 @@ final class WorkerHttpTest {
         var handler = mock(RequestHandlerContract.class);
         var request = mock(ServerRequestContract.class);
         var replaced = mock(ServerRequestContract.class);
+        // A publish callback runs in the child container, so the parent stays as it is.
+        Consumer<ContainerContract> publish =
+                child -> {
+                    when(handler.handle(request))
+                            .thenAnswer(
+                                    invocation -> {
+                                        child.setSingleton(ServerRequestContract.class, replaced);
+
+                                        return mock(ResponseContract.class);
+                                    });
+                    child.setSingleton(RequestHandlerContract.class, handler);
+                };
         app.getContainer()
-                .bindSingleton(
-                        RequestHandlerContract.class,
-                        (child, arguments) -> {
-                            when(handler.handle(request))
-                                    .thenAnswer(
-                                            invocation -> {
-                                                child.setSingleton(
-                                                        ServerRequestContract.class, replaced);
-
-                                                return mock(ResponseContract.class);
-                                            });
-
-                            return handler;
-                        });
+                .setFromData(
+                        new ContainerData(
+                                Map.of(),
+                                Map.of(RequestHandlerContract.class, publish),
+                                Map.of(),
+                                Map.of()));
         var data = (ContainerData) app.getContainer().getData();
 
         WorkerHttp.dispatch(app, data, request, emitted -> {});
 
         verify(handler).terminate(same(replaced), any());
+        assertFalse(app.getContainer().isSingleton(ServerRequestContract.class));
     }
 
     @Test
