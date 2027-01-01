@@ -8,12 +8,10 @@
 
 package io.valkyrja.cli.routing.provider;
 
+import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.cli.routing.caster.Caster;
 import io.valkyrja.cli.routing.caster.contract.CasterContract;
@@ -23,6 +21,12 @@ import io.valkyrja.cli.routing.collector.contract.RouteCollectorContract;
 import io.valkyrja.cli.routing.data.contract.RouteContract;
 import io.valkyrja.cli.routing.dispatcher.Router;
 import io.valkyrja.cli.routing.dispatcher.contract.RouterContract;
+import io.valkyrja.cli.routing.middleware.handler.RouteDispatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.RouteMatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.RouteNotMatchedHandler;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteDispatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteMatchedHandlerContract;
+import io.valkyrja.cli.routing.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
@@ -31,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class CliRoutingServiceProvider implements ServiceProviderContract {
 
     @Override
@@ -41,7 +46,13 @@ public class CliRoutingServiceProvider implements ServiceProviderContract {
                 RouteCollectionContract.class,
                 CliRoutingServiceProvider::publishRouteCollection,
                 CasterContract.class,
-                CliRoutingServiceProvider::publishCaster);
+                CliRoutingServiceProvider::publishCaster,
+                RouteMatchedHandlerContract.class,
+                CliRoutingServiceProvider::publishRouteMatchedHandler,
+                RouteNotMatchedHandlerContract.class,
+                CliRoutingServiceProvider::publishRouteNotMatchedHandler,
+                RouteDispatchedHandlerContract.class,
+                CliRoutingServiceProvider::publishRouteDispatchedHandler);
     }
 
     public static void publishCaster(ContainerContract container) {
@@ -85,5 +96,29 @@ public class CliRoutingServiceProvider implements ServiceProviderContract {
         }
 
         collection.add(routes.toArray(new RouteContract[0]));
+    }
+
+    public static void publishRouteMatchedHandler(ContainerContract container) {
+        CliConfigContract config = container.getSingleton(CliConfigContract.class);
+        container.setSingleton(
+                RouteMatchedHandlerContract.class,
+                new RouteMatchedHandler(
+                        container, config.routeMatchedMiddleware().toArray(new Class[0])));
+    }
+
+    public static void publishRouteNotMatchedHandler(ContainerContract container) {
+        CliConfigContract config = container.getSingleton(CliConfigContract.class);
+        container.setSingleton(
+                RouteNotMatchedHandlerContract.class,
+                new RouteNotMatchedHandler(
+                        container, config.routeNotMatchedMiddleware().toArray(new Class[0])));
+    }
+
+    public static void publishRouteDispatchedHandler(ContainerContract container) {
+        CliConfigContract config = container.getSingleton(CliConfigContract.class);
+        container.setSingleton(
+                RouteDispatchedHandlerContract.class,
+                new RouteDispatchedHandler(
+                        container, config.routeDispatchedMiddleware().toArray(new Class[0])));
     }
 }

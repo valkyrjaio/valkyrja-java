@@ -5,13 +5,13 @@
 The CLI component runs a command from the arguments of the process. It holds
 five sub-components.
 
-| Sub-component | Holds                                                                |
-| :------------ | :------------------------------------------------------------------- |
-| `interaction` | The input, the output, the messages, and the formatters              |
-| `routing`     | The route, the collection, the collector, the caster, and the router |
-| `middleware`  | The six middleware stages and their handlers                         |
-| `server`      | The input handler, the built-in commands, and the exiter             |
-| `application` | The CLI application contract and the CLI component provider contract |
+| Sub-component | Holds                                                                                  |
+| :------------ | :------------------------------------------------------------------------------------- |
+| `interaction` | The input, the output, the messages, and the formatters                                |
+| `routing`     | The route, the collection, the collector, the caster, the router, and the route stages |
+| `middleware`  | The other middleware stages and their handlers                                         |
+| `server`      | The input handler, the built-in commands, and the exiter                               |
+| `application` | The CLI application contract and the CLI component provider contract                   |
 
 `io.valkyrja.application.entry.Cli` starts the component. The
 [application component](../application/README.md) describes the entry classes
@@ -268,8 +268,10 @@ Register a cast type with `bind`. See [the type component](../type/README.md).
 
 ## Middleware
 
-The component holds six stages. A stage has a contract, and a handler that runs
-the middleware of that stage in order.
+The component holds these stages. A stage has a contract, and a handler that runs
+the middleware of that stage in order. `io.valkyrja.cli.routing.middleware` holds
+`RouteMatched`, `RouteNotMatched` and `RouteDispatched`, and
+`io.valkyrja.cli.middleware` holds the others.
 
 | Stage             | Contract                            | Runs                                        |
 | :---------------- | :---------------------------------- | :------------------------------------------ |
@@ -460,14 +462,14 @@ names the throwable it caught and names the command whenever the input reads.
 | `CliInteractionConfigContract`   | `CliInteractionServiceProvider` | The application config when it implements the contract, and a `CliInteractionConfig` otherwise |
 | `OutputFactoryContract`          | `CliInteractionServiceProvider` | `OutputFactory`                                                                                |
 | `InputReceivedHandlerContract`   | `CliMiddlewareServiceProvider`  | `InputReceivedHandler`                                                                         |
-| `RouteMatchedHandlerContract`    | `CliMiddlewareServiceProvider`  | `RouteMatchedHandler`                                                                          |
-| `RouteNotMatchedHandlerContract` | `CliMiddlewareServiceProvider`  | `RouteNotMatchedHandler`                                                                       |
-| `RouteDispatchedHandlerContract` | `CliMiddlewareServiceProvider`  | `RouteDispatchedHandler`                                                                       |
 | `ThrowableCaughtHandlerContract` | `CliMiddlewareServiceProvider`  | `ThrowableCaughtHandler`                                                                       |
 | `ProcessExitingHandlerContract`  | `CliMiddlewareServiceProvider`  | `ProcessExitingHandler`                                                                        |
 | `RouterContract`                 | `CliRoutingServiceProvider`     | `Router`                                                                                       |
 | `RouteCollectionContract`        | `CliRoutingServiceProvider`     | `RouteCollection`, filled from the route providers                                             |
 | `CasterContract`                 | `CliRoutingServiceProvider`     | `Caster`, which applies a parameter cast                                                       |
+| `RouteMatchedHandlerContract`    | `CliRoutingServiceProvider`     | `RouteMatchedHandler`                                                                          |
+| `RouteNotMatchedHandlerContract` | `CliRoutingServiceProvider`     | `RouteNotMatchedHandler`                                                                       |
+| `RouteDispatchedHandlerContract` | `CliRoutingServiceProvider`     | `RouteDispatchedHandler`                                                                       |
 | `InputHandlerContract`           | `CliServerServiceProvider`      | `InputHandler`                                                                                 |
 
 Each middleware handler reads its list from `CliConfigContract`, so the config

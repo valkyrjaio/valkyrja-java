@@ -10,10 +10,10 @@ package io.valkyrja.application.data.contract;
 
 import io.valkyrja.cli.middleware.contract.InputReceivedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ProcessExitingMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ThrowableCaughtMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
 import java.util.List;
 
 public interface CliConfigContract extends ConfigContract {

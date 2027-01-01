@@ -11,15 +11,9 @@ package io.valkyrja.cli.middleware.provider;
 import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.cli.middleware.handler.InputReceivedHandler;
 import io.valkyrja.cli.middleware.handler.ProcessExitingHandler;
-import io.valkyrja.cli.middleware.handler.RouteDispatchedHandler;
-import io.valkyrja.cli.middleware.handler.RouteMatchedHandler;
-import io.valkyrja.cli.middleware.handler.RouteNotMatchedHandler;
 import io.valkyrja.cli.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.cli.middleware.handler.contract.InputReceivedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteDispatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteMatchedHandlerContract;
-import io.valkyrja.cli.middleware.handler.contract.RouteNotMatchedHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
@@ -36,12 +30,6 @@ public class CliMiddlewareServiceProvider implements ServiceProviderContract {
                         CliMiddlewareServiceProvider::publishInputReceivedHandler,
                 ThrowableCaughtHandlerContract.class,
                         CliMiddlewareServiceProvider::publishThrowableCaughtHandler,
-                RouteMatchedHandlerContract.class,
-                        CliMiddlewareServiceProvider::publishRouteMatchedHandler,
-                RouteNotMatchedHandlerContract.class,
-                        CliMiddlewareServiceProvider::publishRouteNotMatchedHandler,
-                RouteDispatchedHandlerContract.class,
-                        CliMiddlewareServiceProvider::publishRouteDispatchedHandler,
                 ProcessExitingHandlerContract.class,
                         CliMiddlewareServiceProvider::publishProcessExitingHandler);
     }
@@ -60,30 +48,6 @@ public class CliMiddlewareServiceProvider implements ServiceProviderContract {
                 ThrowableCaughtHandlerContract.class,
                 new ThrowableCaughtHandler(
                         container, config.throwableCaughtMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteMatchedHandler(ContainerContract container) {
-        CliConfigContract config = container.getSingleton(CliConfigContract.class);
-        container.setSingleton(
-                RouteMatchedHandlerContract.class,
-                new RouteMatchedHandler(
-                        container, config.routeMatchedMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteNotMatchedHandler(ContainerContract container) {
-        CliConfigContract config = container.getSingleton(CliConfigContract.class);
-        container.setSingleton(
-                RouteNotMatchedHandlerContract.class,
-                new RouteNotMatchedHandler(
-                        container, config.routeNotMatchedMiddleware().toArray(new Class[0])));
-    }
-
-    public static void publishRouteDispatchedHandler(ContainerContract container) {
-        CliConfigContract config = container.getSingleton(CliConfigContract.class);
-        container.setSingleton(
-                RouteDispatchedHandlerContract.class,
-                new RouteDispatchedHandler(
-                        container, config.routeDispatchedMiddleware().toArray(new Class[0])));
     }
 
     public static void publishProcessExitingHandler(ContainerContract container) {

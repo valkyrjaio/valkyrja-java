@@ -14,10 +14,10 @@ import io.valkyrja.application.provider.CliWithHttpApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
 import io.valkyrja.cli.middleware.contract.InputReceivedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ProcessExitingMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteDispatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteMatchedMiddlewareContract;
-import io.valkyrja.cli.middleware.contract.RouteNotMatchedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ThrowableCaughtMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteDispatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteMatchedMiddlewareContract;
+import io.valkyrja.cli.routing.middleware.contract.RouteNotMatchedMiddlewareContract;
 import java.util.List;
 import java.util.function.Consumer;
 
