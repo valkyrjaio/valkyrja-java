@@ -66,8 +66,10 @@ dispatches the route.
 1. The router decodes the path of the request URI, and it asks the matcher for a
    route.
 2. A path that matches no route of that request method, and that matches a route
-   of `RequestMethod.ANY`, returns a 405 response. A path that matches nothing
-   returns a 404 response. Each one runs the `RouteNotMatched` stage.
+   of `RequestMethod.ANY`, returns a 405 response. The 405 response carries an
+   `Allow` header that lists each request method the path matches. A path that
+   matches nothing returns a 404 response. Each one runs the `RouteNotMatched`
+   stage. A middleware that replaces a 405 response keeps the `Allow` header.
 3. The router appends the middleware of the route to five stage handlers, and it
    binds the route as `RouteContract`.
 4. The router runs the `RouteMatched` stage. A middleware that returns a

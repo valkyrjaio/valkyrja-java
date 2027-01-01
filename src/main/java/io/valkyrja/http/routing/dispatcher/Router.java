@@ -10,8 +10,11 @@ package io.valkyrja.http.routing.dispatcher;
 
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
+import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.response.factory.ResponseFactory;
@@ -36,6 +39,8 @@ import io.valkyrja.http.routing.matcher.Matcher;
 import io.valkyrja.http.routing.matcher.contract.MatcherContract;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Router implements RouterContract {
 
@@ -129,10 +134,34 @@ public class Router implements RouterContract {
         }
 
         if (matcher.match(requestPath, RequestMethod.ANY) != null) {
-            return responseFactory.createResponse(null, StatusCode.METHOD_NOT_ALLOWED, null);
+            return responseFactory.createResponse(
+                    null,
+                    StatusCode.METHOD_NOT_ALLOWED,
+                    new HeaderCollection(
+                            new Header(
+                                    HeaderName.ALLOW,
+                                    getAllowedRequestMethods(requestPath).toArray())));
         }
 
         return responseFactory.createResponse(null, StatusCode.NOT_FOUND, null);
+    }
+
+    /**
+     * Get the request methods that a path matches a route under.
+     *
+     * @param path the path
+     * @return the value of each request method
+     */
+    protected List<String> getAllowedRequestMethods(String path) {
+        List<String> allowedMethods = new ArrayList<>();
+
+        for (RequestMethod requestMethod : RequestMethod.all()) {
+            if (matcher.match(path, requestMethod) != null) {
+                allowedMethods.add(requestMethod.getValue());
+            }
+        }
+
+        return allowedMethods;
     }
 
     @SuppressWarnings("unchecked")

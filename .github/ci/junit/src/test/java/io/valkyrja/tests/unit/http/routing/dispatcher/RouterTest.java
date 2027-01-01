@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.http.routing.dispatcher;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
@@ -33,10 +35,15 @@ import io.valkyrja.http.middleware.handler.SendingResponseHandler;
 import io.valkyrja.http.middleware.handler.ThrowableCaughtHandler;
 import io.valkyrja.http.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.routing.collection.RouteCollection;
+import io.valkyrja.http.routing.constant.Regex;
+import io.valkyrja.http.routing.data.DynamicRoute;
+import io.valkyrja.http.routing.data.Parameter;
 import io.valkyrja.http.routing.data.Route;
 import io.valkyrja.http.routing.data.contract.RouteContract;
 import io.valkyrja.http.routing.dispatcher.Router;
 import io.valkyrja.http.routing.matcher.Matcher;
+import io.valkyrja.http.routing.processor.Processor;
+import java.util.List;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.Test;
 
@@ -79,6 +86,7 @@ final class RouterTest {
         var response = router.dispatch(request("/missing", RequestMethod.GET));
 
         assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
+        assertFalse(response.getHeaders().has(HeaderName.ALLOW));
     }
 
     @Test
@@ -101,6 +109,31 @@ final class RouterTest {
         var response = router.dispatch(request("/users", RequestMethod.POST));
 
         assertEquals(StatusCode.METHOD_NOT_ALLOWED, response.getStatusCode());
+        assertEquals("GET, HEAD", response.getHeaders().getHeaderLine(HeaderName.ALLOW));
+    }
+
+    @Test
+    void methodNotAllowedListsEveryMatchingMethod() {
+        var collection = new RouteCollection();
+        collection.add(
+                new Route("/users/5", "static", HANDLER).withRequestMethods(RequestMethod.PATCH));
+        collection.add(
+                new Processor()
+                        .route(
+                                new DynamicRoute(
+                                                "/users/{id}",
+                                                "dynamic",
+                                                "",
+                                                List.of(new Parameter("id", Regex.NUM)),
+                                                HANDLER)
+                                        .withRequestMethods(
+                                                RequestMethod.DELETE, RequestMethod.GET)));
+        var router = routerFor(new Matcher(collection, new Container()));
+
+        var response = router.dispatch(request("/users/5", RequestMethod.POST));
+
+        assertEquals(StatusCode.METHOD_NOT_ALLOWED, response.getStatusCode());
+        assertEquals("GET, DELETE, PATCH", response.getHeaders().getHeaderLine(HeaderName.ALLOW));
     }
 
     @Test
