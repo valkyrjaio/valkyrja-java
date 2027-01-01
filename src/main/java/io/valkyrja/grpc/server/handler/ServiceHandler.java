@@ -70,9 +70,15 @@ public class ServiceHandler implements ServiceHandlerContract {
             response = dispatchRouter(call);
         } catch (Throwable throwable) {
             response = getResponseFromThrowable(throwable);
-            response =
-                    throwableCaughtHandler.throwableCaught(
-                            getDispatchedCall(call), response, throwable);
+
+            try {
+                // A middleware runs here, so the stage belongs under a guard of its own.
+                response =
+                        throwableCaughtHandler.throwableCaught(
+                                getDispatchedCall(call), response, throwable);
+            } catch (Throwable ignored) {
+                // The mapped response stands, because the assignment above never ran.
+            }
         }
 
         container.setSingleton(ServiceResponseContract.class, response);

@@ -49,6 +49,10 @@ Outside debug mode a `CancelledException` returns a cancelled response, and
 every other throwable returns a response with the `INTERNAL` status. The
 `ThrowableCaught` stage then runs with that response.
 
+A middleware of this stage can itself throw. The handler then keeps the response
+that it built before the stage ran. It does not report the second throwable, so
+catch and report a failure inside the middleware when you need a record of it.
+
 ## The router
 
 `io.valkyrja.grpc.routing.dispatcher.Router` looks the method of the call up in

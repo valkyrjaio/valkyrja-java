@@ -142,6 +142,23 @@ final class ServiceHandlerTest {
     }
 
     @Test
+    void handleKeepsTheMappedResponseWhenTheThrowableCaughtStageThrows() {
+        ServiceCallContract call = call(new CancellationToken());
+        when(callReceivedHandler.callReceived(any()))
+                .thenReturn(new CallReceivedResult(call, null));
+        when(router.dispatch(any()))
+                .thenThrow(new CancelledException("stop", CancellationReason.CLIENT_CANCELLED));
+        when(throwableCaughtHandler.throwableCaught(any(), any(), any()))
+                .thenThrow(new IllegalStateException("the recovery itself failed"));
+
+        ServiceResponseContract result = handler(false).handle(call);
+
+        assertEquals(StatusCode.CANCELLED, result.getStatus().getCode());
+        assertSame(result, container.getSingleton(ServiceResponseContract.class));
+        verify(throwableCaughtHandler).throwableCaught(any(), any(), any());
+    }
+
+    @Test
     void debugModeRethrowsInsteadOfMapping() {
         ServiceCallContract call = call(new CancellationToken());
         when(callReceivedHandler.callReceived(any()))
