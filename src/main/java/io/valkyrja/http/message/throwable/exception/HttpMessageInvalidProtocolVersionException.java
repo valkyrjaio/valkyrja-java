@@ -10,7 +10,8 @@ package io.valkyrja.http.message.throwable.exception;
 
 import io.valkyrja.http.message.throwable.exception.abstract_.HttpMessageInvalidArgumentException;
 
-public class HttpMessageInvalidProtocolVersionException extends HttpMessageInvalidArgumentException {
+public class HttpMessageInvalidProtocolVersionException
+        extends HttpMessageInvalidArgumentException {
 
     public HttpMessageInvalidProtocolVersionException(String message) {
         super(message);

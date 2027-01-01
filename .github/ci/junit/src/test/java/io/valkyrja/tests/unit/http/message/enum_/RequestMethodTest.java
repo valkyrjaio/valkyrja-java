@@ -34,10 +34,8 @@ final class RequestMethodTest {
     @Test
     void fromIsCaseSensitiveAndRejectsUnknown() {
         assertSame(RequestMethod.POST, RequestMethod.from("POST"));
-        assertThrows(
-                HttpRequestInvalidMethodException.class, () -> RequestMethod.from("post"));
-        assertThrows(
-                HttpRequestInvalidMethodException.class, () -> RequestMethod.from("FETCH"));
+        assertThrows(HttpRequestInvalidMethodException.class, () -> RequestMethod.from("post"));
+        assertThrows(HttpRequestInvalidMethodException.class, () -> RequestMethod.from("FETCH"));
     }
 
     @Test

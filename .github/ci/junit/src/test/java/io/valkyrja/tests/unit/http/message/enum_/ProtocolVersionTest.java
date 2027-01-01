@@ -27,7 +27,8 @@ final class ProtocolVersionTest {
     @Test
     void fromResolvesAndRejects() {
         assertSame(ProtocolVersion.V2, ProtocolVersion.from("2"));
-        assertThrows(HttpMessageInvalidProtocolVersionException.class, () -> ProtocolVersion.from("9"));
+        assertThrows(
+                HttpMessageInvalidProtocolVersionException.class, () -> ProtocolVersion.from("9"));
     }
 
     @Test
