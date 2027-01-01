@@ -47,7 +47,14 @@ stages. It also affects an application that calls one of their publishers.
    `publishRouteDispatchedHandler` of `HttpMiddlewareServiceProvider` with the method of
    the same name of `HttpRoutingServiceProvider`. `HttpMiddlewareServiceProvider` no
    longer has these methods.
-3. Generate the cache again. The generated container data names the handler contracts
+3. Move an entry of `publishers()` that binds your own handler for one of these stages from
+   a subclass of `HttpMiddlewareServiceProvider` to a subclass of
+   `HttpRoutingServiceProvider`.
+
+   Warning: an entry that stays in the old subclass gives no error. The application then
+   uses the framework's own handler, because `HttpRoutingServiceProvider` binds it later.
+
+4. Generate the cache again. The generated container data names the handler contracts
    and the provider that publishes them.
 
 ### Grpc
