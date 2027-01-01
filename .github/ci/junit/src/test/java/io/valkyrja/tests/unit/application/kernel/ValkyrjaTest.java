@@ -382,8 +382,10 @@ final class ValkyrjaTest {
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
 
-            new Valkyrja(new Container(), configWith(List.of(), List.of()));
+            var config = configWith(List.of(), List.of());
+            var application = new Valkyrja(new Container(), config);
 
+            assertEquals(config.version(), application.getVersion());
             assertEquals("Asia/Tokyo", TimeZone.getDefault().getID());
         } finally {
             TimeZone.setDefault(original);
