@@ -197,7 +197,6 @@ final class UriTest {
         assertEquals("https://user:p%40ss@example.com/a%20b?q=1%202#f%20g", uri.toString());
     }
 
-    /** The constructor and the wither reject the same ports. */
     @Test
     void rejectsAPortOutsideTheTcpRange() {
         assertThrows(
@@ -208,5 +207,6 @@ final class UriTest {
                 () -> new Uri(Scheme.HTTP, "", "", "example.com", -1, "", "", ""));
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(65536));
         assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(0));
+        assertThrows(HttpUriInvalidPortException.class, () -> new Uri().withPort(-1));
     }
 }

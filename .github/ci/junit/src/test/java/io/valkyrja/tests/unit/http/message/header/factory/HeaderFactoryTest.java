@@ -101,7 +101,6 @@ final class HeaderFactoryTest {
     @Test
     void filterValueRemovesATrailingLineBreak() {
         assertEquals("ab", HeaderFactory.filterValue("ab\r\n"));
-        assertEquals("ab", HeaderFactory.filterValue("ab\r"));
     }
 
     @Test

@@ -127,12 +127,15 @@ final class CookieTest {
     }
 
     @Test
-    void aDeletedCookieExpiresInThePast() {
+    void aDeletedCookieExpiresOneYearAndOneSecondAgo() {
+        long before = Instant.now().getEpochSecond();
         var rendered = new Cookie("session", "abc").delete().toString();
+        long after = Instant.now().getEpochSecond();
         var matcher = Pattern.compile("expires=([^;]+)").matcher(rendered);
 
         assertTrue(matcher.find());
         var expires = ZonedDateTime.parse(matcher.group(1), DateTimeFormatter.RFC_1123_DATE_TIME);
-        assertTrue(expires.toInstant().isBefore(Instant.now()));
+        long expected = expires.toEpochSecond() + 31536001;
+        assertTrue(before <= expected && expected <= after);
     }
 }
