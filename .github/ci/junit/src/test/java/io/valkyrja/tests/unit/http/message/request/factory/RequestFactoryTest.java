@@ -19,6 +19,8 @@ import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.JsonServerRequest;
 import io.valkyrja.http.message.request.contract.JsonServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
+import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -105,12 +107,20 @@ final class RequestFactoryTest {
     }
 
     @Test
+    void fromGlobalsRejectsAnUnknownMethod() {
+        assertThrows(
+                HttpRequestInvalidMethodException.class,
+                () -> RequestFactory.fromGlobals(Map.of("REQUEST_METHOD", "PROPFIND"), null));
+    }
+
+    @Test
     void fromGlobalsRejectsInvalidProtocol() {
         Map<String, String> server = new LinkedHashMap<>();
         server.put("SERVER_PROTOCOL", "garbage");
 
         assertThrows(
-                IllegalArgumentException.class, () -> RequestFactory.fromGlobals(server, null));
+                HttpMessageInvalidProtocolVersionException.class,
+                () -> RequestFactory.fromGlobals(server, null));
     }
 
     @Test

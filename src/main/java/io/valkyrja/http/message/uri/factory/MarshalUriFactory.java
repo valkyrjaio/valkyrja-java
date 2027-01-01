@@ -13,6 +13,7 @@ import io.valkyrja.http.message.uri.Uri;
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.data.HostPortAccumulator;
 import io.valkyrja.http.message.uri.enum_.Scheme;
+import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidFromStringException;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -20,6 +21,15 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 public abstract class MarshalUriFactory {
+
+    /**
+     * An IP literal or a reg-name, and a port.
+     *
+     * @see <a href="https://tools.ietf.org/html/rfc9110#section-7.2">RFC 9110 section 7.2</a>
+     */
+    private static final Pattern HOST_PATTERN =
+            Pattern.compile(
+                    "(\\[[0-9A-Za-z:._~!$&'()*+,;=-]+\\]|[0-9A-Za-z._~!$&'()*+,;=%-]+)(?::([0-9]{0,5}))?");
 
     public static UriContract marshalUriFromServer(
             Map<String, String> server, Map<String, HeaderContract> headers) {
@@ -224,18 +234,16 @@ public abstract class MarshalUriFactory {
 
     protected static void marshalHostAndPortFromHeader(
             HostPortAccumulator accumulator, String host) {
-        accumulator.host = host;
-        accumulator.port = 0;
+        Matcher matcher = HOST_PATTERN.matcher(host);
 
-        Pattern pattern = Pattern.compile(":(\\d+)$");
-        Matcher matcher = pattern.matcher(accumulator.host);
-
-        if (matcher.find()) {
-            String portStr = matcher.group(1);
-            accumulator.host =
-                    accumulator.host.substring(0, accumulator.host.length() - portStr.length() - 1);
-            accumulator.port = Integer.parseInt(portStr);
+        if (!matcher.matches()) {
+            throw new HttpUriInvalidFromStringException("Invalid host `" + host + "` provided");
         }
+
+        String port = matcher.group(2);
+
+        accumulator.host = matcher.group(1);
+        accumulator.port = port != null && !port.isEmpty() ? Integer.parseInt(port) : 0;
     }
 
     protected static void marshalIpv6HostAndPort(

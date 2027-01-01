@@ -24,6 +24,7 @@ import io.valkyrja.http.message.request.JsonServerRequest;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.stream.Stream;
+import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVersionException;
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.factory.MarshalUriFactory;
 import java.util.LinkedHashMap;
@@ -148,7 +149,7 @@ public abstract class RequestFactory {
         Matcher matcher = PROTOCOL_PATTERN.matcher(serverProtocol);
 
         if (!matcher.matches()) {
-            throw new IllegalArgumentException(
+            throw new HttpMessageInvalidProtocolVersionException(
                     "Unrecognized protocol version (" + serverProtocol + ")");
         }
 

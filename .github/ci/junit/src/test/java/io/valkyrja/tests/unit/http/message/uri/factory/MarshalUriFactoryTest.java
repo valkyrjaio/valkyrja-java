@@ -10,15 +10,20 @@ package io.valkyrja.tests.unit.http.message.uri.factory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.uri.data.HostPortAccumulator;
 import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.message.uri.factory.MarshalUriFactory;
+import io.valkyrja.http.message.uri.throwable.exception.abstract_.HttpUriInvalidArgumentException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link MarshalUriFactory}. */
 final class MarshalUriFactoryTest {
@@ -192,6 +197,44 @@ final class MarshalUriFactoryTest {
 
         assertEquals("/path", uri.getPath());
         assertEquals("section", uri.getFragment());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "example.com, example.com, 0",
+        "example.com:, example.com, 0",
+        "my_host:8080, my_host, 8080",
+        "[::1], [::1], 0",
+        "[::1]:8080, [::1], 8080"
+    })
+    void theHostHeaderGivesTheHostAndThePort(String header, String host, int port) {
+        var uri =
+                MarshalUriFactory.marshalUriFromServer(
+                        Map.of(), Map.of("Host", new Header("Host", header)));
+
+        assertEquals(host, uri.getHost());
+        assertEquals(port, uri.getPort());
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "bad host",
+                "user@example.com",
+                "example.com/path",
+                "a, b",
+                "::1",
+                "[::1",
+                "example.com:port",
+                "example.com:99999",
+                "example.com:9999999999"
+            })
+    void anInvalidHostHeaderIsRejected(String header) {
+        Map<String, HeaderContract> headers = Map.of("Host", new Header("Host", header));
+
+        assertThrows(
+                HttpUriInvalidArgumentException.class,
+                () -> MarshalUriFactory.marshalUriFromServer(Map.of(), headers));
     }
 
     @Test

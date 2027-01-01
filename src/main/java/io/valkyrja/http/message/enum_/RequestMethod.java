@@ -8,6 +8,7 @@
 
 package io.valkyrja.http.message.enum_;
 
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import java.util.List;
 
 /**
@@ -80,10 +81,10 @@ public enum RequestMethod {
 
     public static RequestMethod from(String value) {
         for (RequestMethod method : values()) {
-            if (method.value.equalsIgnoreCase(value)) {
+            if (method.value.equals(value)) {
                 return method;
             }
         }
-        throw new IllegalArgumentException("Unknown request method: " + value);
+        throw new HttpRequestInvalidMethodException("Unknown request method: " + value);
     }
 }

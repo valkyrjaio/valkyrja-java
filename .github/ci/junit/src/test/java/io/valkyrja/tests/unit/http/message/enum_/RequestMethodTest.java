@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.enum_.RequestMethod;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link RequestMethod} enum. */
@@ -31,9 +32,12 @@ final class RequestMethodTest {
     }
 
     @Test
-    void fromIsCaseInsensitiveAndRejectsUnknown() {
-        assertSame(RequestMethod.POST, RequestMethod.from("post"));
-        assertThrows(IllegalArgumentException.class, () -> RequestMethod.from("FETCH"));
+    void fromIsCaseSensitiveAndRejectsUnknown() {
+        assertSame(RequestMethod.POST, RequestMethod.from("POST"));
+        assertThrows(
+                HttpRequestInvalidMethodException.class, () -> RequestMethod.from("post"));
+        assertThrows(
+                HttpRequestInvalidMethodException.class, () -> RequestMethod.from("FETCH"));
     }
 
     @Test
