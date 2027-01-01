@@ -73,7 +73,7 @@ public enum StatusText {
     VARIANT_ALSO_NEGOTIATES("Variant Also Negotiates"),
     INSUFFICIENT_STORAGE("Insufficient Storage"),
     LOOP_DETECTED("Loop Detected"),
-    NOT_EXTENDED_OBSOLETED("Not Extended"),
+    NOT_EXTENDED("Not Extended"),
     NETWORK_AUTHENTICATION_REQUIRED("Network Authentication Required");
 
     private final String value;
