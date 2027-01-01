@@ -19,7 +19,7 @@ import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidPortException;
 import org.junit.jupiter.api.Test;
 
-/** Test the {@link Uri}. */
+/** Tests the {@link Uri}. */
 final class UriTest {
 
     private static Uri full() {
