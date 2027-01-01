@@ -12,6 +12,35 @@ from that release.
 
 ### Http
 
+#### The UUID and VLID route patterns reject a value that no version generates
+
+This change affects an application with a route parameter that uses the `UUID` pattern or a
+`VLID` pattern of `io.valkyrja.http.routing.constant.Regex`. Such a route no longer matches
+these values, and the request gets a 404 when no other route matches the path:
+
+- For `UUID`, a UUID with a version digit outside `1` to `8`. The nil UUID and the max UUID
+  are two of them.
+- For `UUID`, a UUID with a fourth group that does not start with `8`, `9`, `a` or `b`.
+- For each `VLID` pattern, a value with the letter `I`, `L`, `O` or `U`, or with a first
+  character outside `0` to `7`.
+- For each `VLID` pattern, a value without the version digit at the fourteenth character,
+  or with a length that does not belong to that version. Version 1 has 26 characters,
+  version 2 has 30, version 3 has 22, and version 4 has 18. In version 26, each pattern
+  accepts 26 characters only, so `VLID_V2`, `VLID_V3` and `VLID_V4` match no value that
+  they matched before.
+
+Where a route must match one of these values, give the parameter a pattern of your own:
+
+```java
+// Before
+new Parameter("id", Regex.UUID);
+
+// After
+new Parameter("id", "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+```
+
+For a value that a `VLID` pattern of version 26 accepts, use `[0-9A-Z]{26}`.
+
 #### The route stages of the middleware move to `io.valkyrja.http.routing.middleware`
 
 This change affects an application that has middleware for `RouteMatched`,
