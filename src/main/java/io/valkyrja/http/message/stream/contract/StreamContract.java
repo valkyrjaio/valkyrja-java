@@ -41,7 +41,8 @@ public interface StreamContract {
     int write(String string);
 
     /**
-     * Write bytes to the place where {@code write} writes.
+     * Write a copy of the bytes to the place where {@code write} writes, and move the position to
+     * their end.
      *
      * @param bytes the bytes
      * @return the number of the bytes written
@@ -55,7 +56,7 @@ public interface StreamContract {
     String getContents();
 
     /**
-     * Get a copy of the bytes from the position to the end.
+     * Get a copy of the bytes from the position to the end, and move the position to the end.
      *
      * @return the bytes
      */

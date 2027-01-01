@@ -433,7 +433,9 @@ so the methods of version 26 damage content that is not text, such as an image.
 
 1. Add both methods to the class. `getBytes()` returns a copy of the bytes from the position to the end,
    and moves the position to the end. `writeBytes()` writes where `write()` writes, moves the position
-   to the end of the written bytes, and returns their number:
+   to the end of the written bytes, and returns their number.
+   `getBytes()` throws where `getContents()` throws, and `writeBytes()` throws where `write()`
+   throws:
 
    ```java
    // After

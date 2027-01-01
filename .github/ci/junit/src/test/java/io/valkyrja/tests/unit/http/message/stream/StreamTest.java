@@ -135,6 +135,9 @@ final class StreamTest {
             stream.close();
         }
 
+        assertThrows(HttpStreamUnreadableStreamException.class, stream::getBytes);
+        assertThrows(
+                HttpStreamUnwritableStreamException.class, () -> stream.writeBytes(new byte[] {1}));
         assertThrows(HttpStreamUnreadableStreamException.class, () -> stream.read(1));
         assertThrows(HttpStreamUnreadableStreamException.class, stream::getContents);
         assertThrows(HttpStreamUnwritableStreamException.class, () -> stream.write("a"));
@@ -352,7 +355,7 @@ final class StreamTest {
     }
 
     @Test
-    void bytesFollowTheStateAndTheMode() {
+    void bytesFollowTheMode() {
         var bytes = new byte[] {(byte) 0xff};
         var writeOnly = new Stream(PhpWrapper.memory, Mode.WRITE, ModeTranslation.BINARY_SAFE);
         var readOnly = new Stream(PhpWrapper.memory, Mode.READ, ModeTranslation.BINARY_SAFE);
