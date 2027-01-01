@@ -564,7 +564,8 @@ collection.addListener(listener.withEventId(UserRegistered.class));
 ```
 
 Give a listener a name of its own for each event. When two events share a listener
-by name, the other event no longer runs it.
+by name and you replace the listeners of one event, the other event no longer runs the old
+listener.
 
 ### Container
 
