@@ -114,6 +114,8 @@ public class ListenerCollection implements ListenerCollectionContract {
 
     @Override
     public void setListenersForEventById(Class<?> eventId, ListenerContract... listeners) {
+        removeListenersForEventById(eventId);
+
         for (ListenerContract listener : listeners) {
             addListener((ListenerContract) listener.withEventId(eventId));
         }
