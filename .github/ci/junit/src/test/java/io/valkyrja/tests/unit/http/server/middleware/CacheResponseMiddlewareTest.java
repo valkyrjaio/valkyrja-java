@@ -124,7 +124,7 @@ final class CacheResponseMiddlewareTest {
         // Mark the cache file as older than the TTL (1800s).
         assertTrue(cacheFile.setLastModified(System.currentTimeMillis() - 3_600_000L));
 
-        cache.requestReceived(request, receivedHandler());
+        assertNotNull(cache.requestReceived(request, receivedHandler()));
 
         assertFalse(cacheFile.exists());
     }
@@ -203,15 +203,17 @@ final class CacheResponseMiddlewareTest {
     }
 
     @Test
-    void requestReceivedKeepsACacheFileThatIsNotExpired(@TempDir Path dir) throws IOException {
+    void requestReceivedKeepsACacheFileThatIsNotExpired(@TempDir Path dir) {
         var cache = new ExposedCache(dir.toString());
         var request = request();
-        var cacheFile = new File(cache.pathFor(request));
-        writeCacheFile(cacheFile.getPath());
+        cache.responseSent(
+                request,
+                Response.create("body", StatusCode.OK, new HeaderCollection()),
+                mock(ResponseSentHandlerContract.class));
 
         cache.requestReceived(request, receivedHandler());
 
-        assertTrue(cacheFile.exists());
+        assertTrue(new File(cache.pathFor(request)).exists());
     }
 
     @Test
