@@ -29,6 +29,13 @@ these values, and the request gets a 404 when no other route matches the path:
   accepts 26 characters only, so `VLID_V2`, `VLID_V3` and `VLID_V4` match no value that
   they matched before.
 
+The pattern of one UUID version, such as `UUID_V4`, rejects these UUIDs in version 26
+already, so such a route loses no match.
+
+Each UUID, ULID and VLID pattern now accepts both letter cases. Version 26 accepts only
+lowercase in a UUID, and only uppercase in a ULID or a VLID. Where your code compares such
+an id as text, convert it to one case first.
+
 Where a route must match one of these values, give the parameter a pattern of your own:
 
 ```java
@@ -36,10 +43,10 @@ Where a route must match one of these values, give the parameter a pattern of yo
 new Parameter("id", Regex.UUID);
 
 // After
-new Parameter("id", "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+new Parameter("id", "[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}");
 ```
 
-For a value that a `VLID` pattern of version 26 accepts, use `[0-9A-Z]{26}`.
+For a value that a `VLID` pattern of version 26 accepts, use `[0-9A-Za-z]{26}`.
 
 #### The route stages of the middleware move to `io.valkyrja.http.routing.middleware`
 
