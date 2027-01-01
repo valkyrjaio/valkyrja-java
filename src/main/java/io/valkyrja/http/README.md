@@ -368,9 +368,8 @@ The write side stores nothing when a later middleware changed a part of the key,
 
 - Each entry is one JSON file with the status, the reason phrase, the headers and the body.
   A replay is a plain `Response`, and not the class of the response that was stored.
-- A response is sent and not stored when UTF-8 cannot hold the text of its body, or when
-  the body cannot be read again. A `Header` and a `Stream` of the framework hold valid
-  UTF-8 already, so this rule is for a stream of the application.
+- A response is sent and not stored when its body is not valid UTF-8, such as an image or a
+  compressed page, or when the body cannot be read again.
 - An entry expires after 1800 seconds, which the protected field `ttl` holds. The next read
   deletes an expired entry, an entry that it cannot read, and an entry that
   `isCacheableResponse()` refuses.
