@@ -14,15 +14,21 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.enum_.StatusCode;
+import io.valkyrja.http.message.header.Header;
+import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -150,6 +156,44 @@ public abstract class WorkerHttp extends App {
         return container.isSingleton(ServerRequestContract.class)
                 ? container.getSingleton(ServerRequestContract.class)
                 : request;
+    }
+
+    /**
+     * Read a request and handle it, or answer 400 to a request that is not valid.
+     *
+     * @param app the frozen parent application (returned by {@link #bootstrap})
+     * @param data the container data snapshot captured after {@link #bootstrap}
+     * @param request reads the current HTTP request from the native runtime request
+     * @param emitter writes the response to the native runtime response
+     */
+    public static void handle(
+            ApplicationContract app,
+            ContainerData data,
+            Supplier<ServerRequestContract> request,
+            Consumer<ResponseContract> emitter) {
+        ServerRequestContract serverRequest;
+
+        try {
+            serverRequest = request.get();
+        } catch (HttpInvalidArgumentException e) {
+            emitter.accept(getInvalidRequestResponse());
+
+            return;
+        }
+
+        dispatch(app, data, serverRequest, emitter);
+    }
+
+    /**
+     * Get the response to a request that is not valid.
+     *
+     * @return the response
+     */
+    public static ResponseContract getInvalidRequestResponse() {
+        return Response.create(
+                "",
+                StatusCode.BAD_REQUEST,
+                new HeaderCollection(new Header("Connection", "close")));
     }
 
     /**

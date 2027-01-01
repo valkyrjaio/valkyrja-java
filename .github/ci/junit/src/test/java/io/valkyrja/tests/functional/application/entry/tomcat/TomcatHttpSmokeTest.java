@@ -10,6 +10,7 @@ package io.valkyrja.tests.functional.application.entry.tomcat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.entry.tomcat.TomcatHttp;
@@ -23,6 +24,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.apache.catalina.startup.Tomcat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Smoke test for the {@link TomcatHttp} adapter over a real embedded Tomcat server.
@@ -58,6 +61,36 @@ final class TomcatHttpSmokeTest {
             assertEquals(RequestMethod.GET, request.getMethod());
             assertEquals("/", request.getUri().getPath());
             assertEquals("1", request.getQueryParams().get("probe"));
+        } finally {
+            tomcat.stop();
+            tomcat.destroy();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "PROPFIND / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                "get / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: bad host\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: user@localhost\r\n\r\n"
+            })
+    void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = tomcat.getConnector().getLocalPort();
+
+            String response = HttpSmokeClientFixture.send(port, request);
+
+            assertTrue(response.startsWith("HTTP/1.1 400 "), response);
+            assertNull(probe.capturedRequest(), "the adapter dispatched an invalid request");
+
+            String next = HttpSmokeClientFixture.get(port);
+
+            assertTrue(next.contains(" " + WorkerHttpProbeFixture.STATUS + " "), next);
         } finally {
             tomcat.stop();
             tomcat.destroy();

@@ -75,7 +75,7 @@ public class TomcatHttp extends WorkerHttp {
                 new HttpServlet() {
                     @Override
                     protected void service(HttpServletRequest req, HttpServletResponse resp) {
-                        dispatch(app, data, getRequest(req), response -> emit(response, resp));
+                        handle(app, data, () -> getRequest(req), response -> emit(response, resp));
                     }
                 });
         ctx.addServletMappingDecoded("/*", "valkyrja");

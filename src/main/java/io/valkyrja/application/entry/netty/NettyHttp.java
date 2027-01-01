@@ -99,10 +99,13 @@ public class NettyHttp extends WorkerHttp {
                                                                 protected void channelRead0(
                                                                         ChannelHandlerContext ctx,
                                                                         FullHttpRequest req) {
-                                                                    dispatch(
+                                                                    handle(
                                                                             app,
                                                                             data,
-                                                                            getRequest(ctx, req),
+                                                                            () ->
+                                                                                    getRequest(
+                                                                                            ctx,
+                                                                                            req),
                                                                             response ->
                                                                                     emit(
                                                                                             response,

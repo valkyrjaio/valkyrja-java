@@ -10,6 +10,7 @@ package io.valkyrja.tests.functional.application.entry.exchange;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
@@ -23,6 +24,8 @@ import io.valkyrja.tests.fixtures.application.entry.WorkerHttpProbeFixture;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Smoke test for the {@link ExchangeHttp} adapter over a real JDK {@link HttpServer}.
@@ -54,6 +57,35 @@ final class ExchangeHttpSmokeTest {
             assertEquals(RequestMethod.GET, request.getMethod());
             assertEquals("/", request.getUri().getPath());
             assertEquals("1", request.getQueryParams().get("probe"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "PROPFIND / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                "get / HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: bad host\r\n\r\n",
+                "GET / HTTP/1.1\r\nHost: user@localhost\r\n\r\n"
+            })
+    void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        HttpServer server = ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = server.getAddress().getPort();
+
+            String response = HttpSmokeClientFixture.send(port, request);
+
+            assertTrue(response.startsWith("HTTP/1.1 400 "), response);
+            assertNull(probe.capturedRequest(), "the adapter dispatched an invalid request");
+
+            String next = HttpSmokeClientFixture.get(port);
+
+            assertTrue(next.contains(" " + WorkerHttpProbeFixture.STATUS + " "), next);
         } finally {
             server.stop(0);
         }
