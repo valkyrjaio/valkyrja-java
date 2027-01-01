@@ -184,7 +184,8 @@ returns a map of routes. The key was the route path in version 26, and it is the
 route name in version 27. `getAll(RequestMethod.ANY)` now also returns each route when
 several routes share one path.
 
-This change affects an application that calls `getAll()` and reads the keys of the map.
+This change affects an application that calls `getAll()` and reads the keys of the map,
+or that implements this contract.
 
 1. Read the path from the route instead of the key:
 
@@ -211,6 +212,8 @@ This change affects an application that calls `getAll()` and reads the keys of t
    Warning: `getByPath()` throws `HttpRoutingInvalidRoutePathException` for a path that no
    route holds, where the map returned `null`. Call `hasPath()` first when the path can be
    absent.
+
+3. Return the route name as the key from `getAll()` of your own implementation.
 
 ### Cli
 
