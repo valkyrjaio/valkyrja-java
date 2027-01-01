@@ -32,6 +32,12 @@ published key too. Replace it.
    new Config();
 
    // After
+   String key = System.getenv("APP_KEY");
+
+   if (key == null || key.isEmpty()) {
+       throw new IllegalStateException("APP_KEY is not set.");
+   }
+
    new Config(
            "App",
            System.getProperty("user.dir"),
@@ -39,7 +45,7 @@ published key too. Replace it.
            "production",
            false,
            "UTC",
-           Objects.requireNonNull(System.getenv("APP_KEY")),
+           key,
            "app/provider/data",
            "app.provider.data",
            List.of(new ApplicationComponentProvider()),
