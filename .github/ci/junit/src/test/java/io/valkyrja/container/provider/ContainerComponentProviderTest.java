@@ -28,7 +28,8 @@ final class ContainerComponentProviderTest {
 
     @Test
     void getContainerProvidersReturnsServiceProvider() {
-        assertInstanceOf(ServiceProvider.class, provider.getContainerProviders(app).get(0));
+        assertInstanceOf(
+                ContainerServiceProvider.class, provider.getContainerProviders(app).get(0));
     }
 
     @Test

@@ -16,11 +16,11 @@ import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class ServiceProvider implements ServiceProviderContract {
+public class ContainerServiceProvider implements ServiceProviderContract {
 
     @Override
     public Map<Class<?>, Consumer<ContainerContract>> publishers() {
-        return Map.of(ContainerDataContract.class, ServiceProvider::publishData);
+        return Map.of(ContainerDataContract.class, ContainerServiceProvider::publishData);
     }
 
     @Provides(ContainerDataContract.class)

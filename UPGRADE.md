@@ -303,6 +303,32 @@ the container holds it.
 5. Bind `ServiceCallContract` yourself before you call `dispatch()` on the router directly.
    Only the service handler binds the call.
 
+### Container
+
+#### `ServiceProvider` is now `ContainerServiceProvider`
+
+| Version 26                                       | Version 27                                                |
+| :----------------------------------------------- | :-------------------------------------------------------- |
+| `io.valkyrja.container.provider.ServiceProvider` | `io.valkyrja.container.provider.ContainerServiceProvider` |
+
+This change affects an application that names, extends or calls this class.
+
+1. Rename the class in each import and each use:
+
+   ```java
+   // Before
+   import io.valkyrja.container.provider.ServiceProvider;
+
+   ServiceProvider.publishData(container);
+
+   // After
+   import io.valkyrja.container.provider.ContainerServiceProvider;
+
+   ContainerServiceProvider.publishData(container);
+   ```
+
+2. Generate the cache again. The generated container data names the provider.
+
 ### Validation
 
 #### `ValidatorContract` renames `validateRules()` to `isValid()`

@@ -20,11 +20,14 @@ import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-final class ServiceProviderTest {
+final class ContainerServiceProviderTest {
 
     @Test
     void publishersContainsContainerData() {
-        assertTrue(new ServiceProvider().publishers().containsKey(ContainerDataContract.class));
+        assertTrue(
+                new ContainerServiceProvider()
+                        .publishers()
+                        .containsKey(ContainerDataContract.class));
     }
 
     @Test
@@ -38,7 +41,7 @@ final class ServiceProviderTest {
         when(app.getContainerProviders()).thenReturn(List.of(nestedProvider));
         when(container.getData()).thenReturn(data);
 
-        ServiceProvider.publishData(container);
+        ContainerServiceProvider.publishData(container);
 
         verify(container).register(nestedProvider);
         verify(container).setSingleton(ContainerDataContract.class, data);

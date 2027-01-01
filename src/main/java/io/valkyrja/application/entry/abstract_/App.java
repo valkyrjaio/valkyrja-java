@@ -18,7 +18,7 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
-import io.valkyrja.container.provider.ServiceProvider;
+import io.valkyrja.container.provider.ContainerServiceProvider;
 import io.valkyrja.support.time.Microtime;
 
 public abstract class App {
@@ -99,7 +99,7 @@ public abstract class App {
     }
 
     public static void publishContainerData(ContainerContract container) {
-        ServiceProvider.publishData(container);
+        ContainerServiceProvider.publishData(container);
     }
 
     /**

@@ -26,7 +26,7 @@ public class ContainerComponentProvider implements ComponentProviderContract {
 
     @Override
     public List<ServiceProviderContract> getContainerProviders(ApplicationContract app) {
-        return List.of(new ServiceProvider());
+        return List.of(new ContainerServiceProvider());
     }
 
     @Override
