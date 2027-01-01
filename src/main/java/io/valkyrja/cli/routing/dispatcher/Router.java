@@ -9,7 +9,10 @@
 package io.valkyrja.cli.routing.dispatcher;
 
 import io.valkyrja.cli.interaction.argument.contract.ArgumentContract;
+import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.input.contract.InputContract;
+import io.valkyrja.cli.interaction.message.Banner;
+import io.valkyrja.cli.interaction.message.ErrorMessage;
 import io.valkyrja.cli.interaction.option.contract.OptionContract;
 import io.valkyrja.cli.interaction.output.contract.OutputContract;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
@@ -65,7 +68,12 @@ public class Router implements RouterContract {
         String commandName = input.getCommandName();
 
         if (!collection.has(commandName)) {
-            OutputContract notFoundOutput = outputFactory.createOutput();
+            OutputContract notFoundOutput =
+                    outputFactory.createOutput(
+                            ExitCode.ERROR,
+                            new Banner(
+                                    new ErrorMessage(
+                                            "Command `" + commandName + "` was not found.")));
             return routeNotMatchedHandler.routeNotMatched(input, notFoundOutput);
         }
 

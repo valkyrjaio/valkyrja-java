@@ -12,15 +12,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.cli.interaction.argument.Argument;
+import io.valkyrja.cli.interaction.enum_.ExitCode;
 import io.valkyrja.cli.interaction.enum_.OptionType;
 import io.valkyrja.cli.interaction.input.Input;
+import io.valkyrja.cli.interaction.message.Banner;
+import io.valkyrja.cli.interaction.message.ErrorMessage;
 import io.valkyrja.cli.interaction.option.Option;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
+import io.valkyrja.cli.interaction.output.factory.OutputFactory;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;
 import io.valkyrja.cli.middleware.handler.contract.ThrowableCaughtHandlerContract;
@@ -45,6 +50,8 @@ import io.valkyrja.tests.fixtures.cli.middleware.PassThroughMiddlewareFixture;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the cli {@link Router}. */
 final class RouterTest {
@@ -91,15 +98,44 @@ final class RouterTest {
         return container.get(RouteContract.class);
     }
 
-    @Test
-    void dispatchUnmatchedCommandUsesNotMatchedHandler() {
-        var input = new Input().withCommandName("missing");
-        var notFound = new EmptyOutput();
-        var result = new EmptyOutput();
-        when(outputFactory.createOutput()).thenReturn(notFound);
-        when(routeNotMatchedHandler.routeNotMatched(input, notFound)).thenReturn(result);
+    private Router routerWithARealOutput() {
+        return new Router(
+                container,
+                collection,
+                new OutputFactory(),
+                throwableCaughtHandler,
+                routeMatchedHandler,
+                routeNotMatchedHandler,
+                routeDispatchedHandler,
+                processExitingHandler);
+    }
 
-        assertSame(result, router.dispatch(input));
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "LIST"})
+    void anUnknownCommandGivesTheErrorCodeAndSaysSo(String commandName) {
+        collection.add(new Route("list", "List", (c, r) -> new EmptyOutput()));
+        when(routeNotMatchedHandler.routeNotMatched(any(), any()))
+                .thenAnswer(call -> call.getArgument(1));
+
+        var output = routerWithARealOutput().dispatch(new Input().withCommandName(commandName));
+
+        assertEquals(ExitCode.ERROR, output.getExitCode());
+        assertEquals(1, output.getUnwrittenMessages().size());
+
+        String text = output.getUnwrittenMessages().get(0).getText();
+        assertEquals("Command `" + commandName + "` was not found.", text.strip());
+        assertEquals(
+                new Banner(new ErrorMessage(text.strip())).getFormattedText(),
+                output.getUnwrittenMessages().get(0).getFormattedText());
+    }
+
+    @Test
+    void theNotMatchedHandlerDecidesTheOutputOfAnUnknownCommand() {
+        var input = new Input().withCommandName("missing");
+        var result = new EmptyOutput();
+        when(routeNotMatchedHandler.routeNotMatched(same(input), any())).thenReturn(result);
+
+        assertSame(result, routerWithARealOutput().dispatch(input));
     }
 
     @Test
