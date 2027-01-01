@@ -20,7 +20,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -70,8 +69,7 @@ public class UploadedFile implements UploadedFileContract {
         this.stream = new Stream();
 
         try {
-            byte[] bytes = Files.readAllBytes(Paths.get(file));
-            this.stream.write(new String(bytes, StandardCharsets.UTF_8));
+            this.stream.writeBytes(Files.readAllBytes(Paths.get(file)));
             this.stream.rewind();
         } catch (IOException e) {
             throw new UploadedFileInvalidUploadedFileException("Unable to read file: " + file);
@@ -192,9 +190,7 @@ public class UploadedFile implements UploadedFileContract {
         try (FileOutputStream out = new FileOutputStream(path)) {
             StreamContract s = getStream();
             s.rewind();
-
-            // A read of a fixed length can split a character, so take the content in one read.
-            out.write(s.getContents().getBytes(StandardCharsets.UTF_8));
+            out.write(s.getBytes());
         } catch (IOException e) {
             throw new UploadedFileUnableToWriteFileException("Unable to write to designated path");
         }

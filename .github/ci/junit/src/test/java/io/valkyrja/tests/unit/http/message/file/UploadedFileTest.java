@@ -85,6 +85,15 @@ final class UploadedFileTest {
     }
 
     @Test
+    void getStreamGivesEveryByteOfAFileThatIsNotText(@TempDir Path dir) throws IOException {
+        byte[] image = {(byte) 0x89, 'P', 'N', 'G', 0, (byte) 0xFF};
+        Path source = Files.write(dir.resolve("source.png"), image);
+        var file = new UploadedFile(source.toString(), null, image.length, null, null);
+
+        assertArrayEquals(image, file.getStream().getBytes());
+    }
+
+    @Test
     void getStreamThrowsForUnreadableFile(@TempDir Path dir) {
         var file = new UploadedFile(dir.resolve("missing.txt").toString(), null, 0, null, null);
 
@@ -250,6 +259,18 @@ final class UploadedFileTest {
 
         assertArrayEquals(image, Files.readAllBytes(target));
         assertFalse(stream.isReadable());
+    }
+
+    @Test
+    void moveToWritesEveryByteOfAStreamThatIsNotText(@TempDir Path dir) throws IOException {
+        byte[] image = {(byte) 0x89, 'P', 'N', 'G', 0, (byte) 0xFF};
+        var stream = new Stream();
+        stream.writeBytes(image);
+        Path target = dir.resolve("target.png");
+
+        new UploadedFile(null, stream, image.length, null, null).moveTo(target.toString());
+
+        assertArrayEquals(image, Files.readAllBytes(target));
     }
 
     @Test
