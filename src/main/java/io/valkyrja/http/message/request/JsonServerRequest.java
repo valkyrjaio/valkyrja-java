@@ -138,7 +138,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
     }
 
     /** Determine whether the media type of a content type is JSON. */
-    private static boolean isJson(String contentType) {
+    protected boolean isJson(String contentType) {
         String mediaType = contentType.split(";", 2)[0].trim();
 
         return mediaType.equalsIgnoreCase(ContentTypeValue.APPLICATION_JSON);
@@ -146,7 +146,7 @@ public class JsonServerRequest extends ServerRequest implements JsonServerReques
 
     /** Parse a JSON body, which must be an object or an array. */
     @SuppressWarnings("unchecked")
-    private static ParsedJsonParamCollection parseBody(String contents) {
+    protected ParsedJsonParamCollectionContract parseBody(String contents) {
         Object parsed;
 
         try {

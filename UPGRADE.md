@@ -350,9 +350,10 @@ body in this table:
 Version 26 ignored text after a valid JSON value. Version 27 throws for such a body.
 
 Version 26 looked for the text `application/json` in the `Content-Type` header. Version 27
-compares the media type, in any case. It now parses a body of `Application/JSON`, and it no
-longer parses a body of `application/json-patch+json`. Where your application reads such a
-body, parse the body yourself, and pass the result to `withParsedJson()`.
+compares the media type, in any case. It now parses a body of `Application/JSON`, and it
+leaves the parsed JSON empty for another media type that holds the text, such as
+`application/json-patch+json`. Where your application reads such a body, parse the body
+yourself and pass the result to `withParsedJson()`, or override `isJson()`.
 
 Where your application creates the request, catch the exception and answer with the status
 code 400:

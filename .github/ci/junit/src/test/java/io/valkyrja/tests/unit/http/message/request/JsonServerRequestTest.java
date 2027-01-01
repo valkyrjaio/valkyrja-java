@@ -212,4 +212,31 @@ final class JsonServerRequestTest {
 
         assertEquals("bob", request.getParsedJson().getAll().get("name"));
     }
+
+    @Test
+    void aSubclassCanParseAnotherMediaType() {
+        var stream = new Stream();
+        stream.write("{\"name\":\"bob\"}");
+        var request =
+                new JsonServerRequest(
+                        new Uri(),
+                        RequestMethod.POST,
+                        stream,
+                        new HeaderCollection(
+                                new Header(HeaderName.CONTENT_TYPE, "application/vnd.api+json")),
+                        ProtocolVersion.V1_1,
+                        new ServerParamCollection(Map.of()),
+                        new CookieParamCollection(Map.of()),
+                        new QueryParamCollection(Map.of()),
+                        new ParsedBodyParamCollection(Map.of()),
+                        null,
+                        new UploadedFileCollection(Map.of())) {
+                    @Override
+                    protected boolean isJson(String contentType) {
+                        return contentType.endsWith("+json");
+                    }
+                };
+
+        assertEquals("bob", request.getParsedJson().get("name"));
+    }
 }
