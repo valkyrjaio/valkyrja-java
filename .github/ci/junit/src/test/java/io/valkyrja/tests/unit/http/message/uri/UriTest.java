@@ -151,6 +151,16 @@ final class UriTest {
     }
 
     @Test
+    void withSchemeReplacesTheDefaultPortOfTheOldScheme() {
+        var http = new Uri(Scheme.HTTP, "", "", "example.com", 0, "", "", "");
+        var https = new Uri(Scheme.HTTPS, "", "", "example.com", 0, "", "", "");
+
+        assertEquals("https://example.com", http.withScheme(Scheme.HTTPS).toString());
+        assertEquals("http://example.com", https.withScheme(Scheme.HTTP).toString());
+        assertEquals("example.com", https.withScheme(Scheme.EMPTY).getHostPort());
+    }
+
+    @Test
     void withUserInfoKeepsProvidedPassword() {
         assertTrue(new Uri().withUserInfo("user", "secret").getUserInfo().contains("secret"));
     }
