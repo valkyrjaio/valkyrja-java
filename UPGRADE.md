@@ -446,6 +446,7 @@ so the methods of version 26 damage content that is not text, such as an image.
    @Override
    public int writeBytes(byte[] bytes) { /* ... */ }
    ```
+
 2. Where your code writes content that is not text to a response, such as an image, call `writeBytes()`.
    `write()` still damages such content:
 
@@ -456,6 +457,7 @@ so the methods of version 26 damage content that is not text, such as an image.
    // After
    body.writeBytes(image);
    ```
+
 3. Where your own entry point sends a response, send the bytes of the body:
 
    ```java
