@@ -48,14 +48,14 @@ final class RequestStructMiddlewareTest {
     }
 
     @Test
-    void rejectsExtraDataWithPayloadTooLarge() {
+    void rejectsExtraDataWithContentTooLarge() {
         var struct = mock(RequestStructContract.class);
         when(struct.determineIfRequestContainsExtraData(any())).thenReturn(true);
         var route = baseRoute.withRequestStruct(struct);
 
         var result = middleware.routeMatched(request, route, passThroughHandler());
 
-        assertEquals(StatusCode.PAYLOAD_TOO_LARGE, result.response().getStatusCode());
+        assertEquals(StatusCode.CONTENT_TOO_LARGE, result.response().getStatusCode());
     }
 
     @Test

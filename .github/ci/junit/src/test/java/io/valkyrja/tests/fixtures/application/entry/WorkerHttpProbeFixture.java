@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class WorkerHttpProbeFixture {
 
     /** The distinctive status the stubbed handler responds with (HTTP 418). */
-    public static final int STATUS = StatusCode.I_AM_A_TEAPOT.getValue();
+    public static final int STATUS = StatusCode.IM_A_TEAPOT.getValue();
 
     /** The distinctive body the stubbed handler responds with. */
     public static final String BODY = "Hello from the Valkyrja worker!";
@@ -46,7 +46,7 @@ public final class WorkerHttpProbeFixture {
     public static WorkerHttpProbeFixture bind(ApplicationContract app) {
         WorkerHttpProbeFixture probe = new WorkerHttpProbeFixture();
 
-        ResponseContract response = Response.create(BODY, StatusCode.I_AM_A_TEAPOT, null);
+        ResponseContract response = Response.create(BODY, StatusCode.IM_A_TEAPOT, null);
 
         RequestHandlerContract handler = mock(RequestHandlerContract.class);
         when(handler.handle(any()))
