@@ -143,7 +143,7 @@ final class ResponseTest {
                                 StatusCode.OK,
                                 new HeaderCollection(
                                         new Header("SET-COOKIE", "c=3"),
-                                        new Header("X-Test", "v", "w")))
+                                        new Header("Cache-Control", "no-cache", "no-store")))
                         .withCookie(new Cookie("a", "1"))
                         .withCookie(new Cookie("b", "2"));
 
@@ -152,12 +152,12 @@ final class ResponseTest {
                         "SET-COOKIE: c=3",
                         "SET-COOKIE: " + new Cookie("a", "1"),
                         "SET-COOKIE: " + new Cookie("b", "2"),
-                        response.getHeaders().get("X-Test").toString()),
+                        "Cache-Control: no-cache, no-store"),
                 captureStdout(response::sendHeaders).lines().toList());
     }
 
     @Test
-    void aSubclassReplacesTheStepThatSendsOneHeader() {
+    void aSubclassReplacesEachStepThatSendsTheHeaders() {
         var sent = new ArrayList<String>();
         var response =
                 new Response(
@@ -168,12 +168,17 @@ final class ResponseTest {
                                 new Header("Set-Cookie", "a=1", "b=2"))) {
                     @Override
                     protected void sendHeader(HeaderContract header) {
-                        sent.add(header.toString());
+                        sent.addAll(getHeaderLines(header));
+                    }
+
+                    @Override
+                    protected List<String> getHeaderLines(HeaderContract header) {
+                        return List.of(String.join(" | ", super.getHeaderLines(header)));
                     }
                 };
 
         assertEquals("", captureStdout(response::sendHeaders));
-        assertEquals(List.of("X-Test: v", "Set-Cookie: a=1", "Set-Cookie: b=2"), sent);
+        assertEquals(List.of("X-Test: v", "Set-Cookie: a=1 | Set-Cookie: b=2"), sent);
     }
 
     @Test

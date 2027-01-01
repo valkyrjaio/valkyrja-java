@@ -18,6 +18,7 @@ import io.valkyrja.http.message.header.value.contract.CookieContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public class Response extends Message implements ResponseContract {
@@ -102,31 +103,31 @@ public class Response extends Message implements ResponseContract {
     @Override
     public ResponseContract sendHeaders() {
         for (var header : headers.getAll().values()) {
-            if (header.getNormalizedName().equals("set-cookie")) {
-                sendCookies(header);
-            } else {
-                sendHeader(header);
-            }
+            sendHeader(header);
         }
         return this;
     }
 
-    /** Send each value of a Set-Cookie header. */
-    protected void sendCookies(HeaderContract header) {
-        // A browser does not split a Set-Cookie line, so each cookie needs its own
-        for (Object value : header.getValues()) {
-            sendHeader(header.withValues(value));
+    /** Send one header. */
+    protected void sendHeader(HeaderContract header) {
+        for (String line : getHeaderLines(header)) {
+            // An empty line ends the headers
+            if (!line.isEmpty()) {
+                System.out.println(line);
+            }
         }
     }
 
-    /** Send one header. */
-    protected void sendHeader(HeaderContract header) {
-        String line = header.toString();
-
-        // An empty line ends the headers
-        if (!line.isEmpty()) {
-            System.out.println(line);
+    /** Get the lines that send a header. */
+    protected List<String> getHeaderLines(HeaderContract header) {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        if (header.getNormalizedName().equals("set-cookie")) {
+            return header.getValues().stream()
+                    .map(value -> header.withValues(value).toString())
+                    .toList();
         }
+
+        return List.of(header.toString());
     }
 
     @Override
