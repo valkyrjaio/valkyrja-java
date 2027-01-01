@@ -36,6 +36,7 @@ final class HeaderFactoryTest {
     void filterValueRemovesEachLineBreak() {
         assertEquals("a\tb c", HeaderFactory.filterValue("a\r\n\tb\r\n c"));
         assertEquals("abc", HeaderFactory.filterValue("a\nb\rc"));
+        assertEquals("ab", HeaderFactory.filterValue("ab\r\n"));
     }
 
     @ParameterizedTest
@@ -105,11 +106,6 @@ final class HeaderFactoryTest {
     @Test
     void isInstantiableBySubclass() {
         assertNotNull(new HeaderFactory() {});
-    }
-
-    @Test
-    void filterValueRemovesATrailingLineBreak() {
-        assertEquals("ab", HeaderFactory.filterValue("ab\r\n"));
     }
 
     @Test
