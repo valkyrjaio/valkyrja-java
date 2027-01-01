@@ -125,7 +125,7 @@ public class ExchangeHttp extends WorkerHttp {
     public static void emit(ResponseContract response, HttpExchange exchange) {
         sendHeaders(response, exchange.getResponseHeaders()::add);
 
-        byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
+        byte[] body = getBodyBytes(response);
 
         try {
             // A body length of -1 tells the Sun server there is no response body.

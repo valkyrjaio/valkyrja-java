@@ -184,7 +184,7 @@ public class NettyHttp extends WorkerHttp {
      * @param ctx the Netty channel handler context to write through
      */
     public static void emit(ResponseContract response, ChannelHandlerContext ctx) {
-        byte[] body = response.getBody().getContents().getBytes(StandardCharsets.UTF_8);
+        byte[] body = getBodyBytes(response);
 
         FullHttpResponse nettyResponse =
                 new DefaultFullHttpResponse(

@@ -309,6 +309,13 @@ gives each cookie a line of its own, because a browser does not split a
 WorkerHttp.sendHeaders(response, nativeResponse::addHeader);
 ```
 
+It takes the body from `getBodyBytes()`. A middleware can read the body of a
+response, and `getBodyBytes()` still gives all of it:
+
+```java
+nativeResponse.getOutputStream().write(WorkerHttp.getBodyBytes(response));
+```
+
 Capture the snapshot once, after the bootstrap. Each request reads that one
 snapshot, and each child copies from it.
 

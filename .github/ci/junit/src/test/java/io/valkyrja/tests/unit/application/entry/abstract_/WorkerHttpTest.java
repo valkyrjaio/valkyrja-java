@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.application.entry.abstract_;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -20,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,15 +35,19 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.Header;
+import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
+import io.valkyrja.http.message.stream.contract.StreamContract;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -288,6 +294,30 @@ final class WorkerHttpTest {
         assertEquals(
                 List.of("no-cache, no-store"),
                 WorkerHttp.getHeaderLines(new Header("Cache-Control", "no-cache", "no-store")));
+    }
+
+    @Test
+    void getBodyBytesGivesTheWholeBodyAfterARead() {
+        var response = Response.create("Café", StatusCode.OK, new HeaderCollection());
+        response.getBody().getContents();
+
+        assertArrayEquals(
+                "Café".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
+        assertArrayEquals(
+                "Café".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
+    }
+
+    @Test
+    void getBodyBytesDoesNotRewindABodyThatCannotSeek() {
+        var body = mock(StreamContract.class);
+        when(body.isSeekable()).thenReturn(false);
+        when(body.getContents()).thenReturn("rest");
+        var response = mock(ResponseContract.class);
+        when(response.getBody()).thenReturn(body);
+
+        assertArrayEquals(
+                "rest".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
+        verify(body, never()).rewind();
     }
 
     @Test
