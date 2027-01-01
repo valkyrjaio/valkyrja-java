@@ -75,19 +75,19 @@ the one runtime that it uses, and no other.
 `io.valkyrja.application.data.contract.ConfigContract` holds the settings of
 every application.
 
-| Property        | Holds                                                        |
-| :-------------- | :----------------------------------------------------------- |
-| `namespace`     | The root package of the application                          |
-| `dir`           | The base directory                                           |
-| `version`       | The version of the application                               |
-| `environment`   | The name of the environment                                  |
-| `debugMode`     | Whether the application runs in debug mode                   |
-| `timezone`      | The default time zone, which the kernel sets at construction |
-| `key`           | The application key, which has no default                    |
-| `dataPath`      | The directory of the generated data classes                  |
-| `dataNamespace` | The package of the generated data classes                    |
-| `providers`     | The component providers of the application                   |
-| `callbacks`     | A callback that runs against the application at boot         |
+| Property        | Holds                                                |
+| :-------------- | :--------------------------------------------------- |
+| `namespace`     | The root package of the application                  |
+| `dir`           | The base directory                                   |
+| `version`       | The version of the application                       |
+| `environment`   | The name of the environment                          |
+| `debugMode`     | Whether the application runs in debug mode           |
+| `timezone`      | The default time zone, which `App.start` sets        |
+| `key`           | The application key, which has no default            |
+| `dataPath`      | The directory of the generated data classes          |
+| `dataNamespace` | The package of the generated data classes            |
+| `providers`     | The component providers of the application           |
+| `callbacks`     | A callback that runs against the application at boot |
 
 Three contracts extend it, one for each protocol.
 
@@ -143,16 +143,18 @@ HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
 
 ## The bootstrap sequence
 
-`App.start(config)` runs six steps.
+`App.start(config)` runs seven steps.
 
 1. `defaultExceptionHandler()` runs when `debugMode` is `true`.
 2. `appStart()` records the start value from `Microtime.get()`. The
    [support component](../support/README.md) describes the time source.
 3. `directory(config.dir())` sets the base path of `Directory`.
-4. `getContainer()` builds a `Container`.
-5. `getApplication(container, config)` builds a `Valkyrja` kernel, whose
-   constructor sets the default time zone from `config.timezone()`.
-6. `bootstrapServices(app, container, config)` binds the application and the
+4. `bootstrapTimezone(config.timezone())` sets the default time zone of the
+   process. It throws `ApplicationInvalidTimezoneIdException` for an id that does
+   not exist.
+5. `getContainer()` builds a `Container`.
+6. `getApplication(container, config)` builds a `Valkyrja` kernel.
+7. `bootstrapServices(app, container, config)` binds the application and the
    config, runs each config callback, and loads the container data.
 
 `loadContainerData` publishes `ContainerDataContract` when no binding holds it,
@@ -364,6 +366,7 @@ the first two.
 
 The component ships `ApplicationRuntimeException` and
 `ApplicationInvalidArgumentException`. Both are abstract, and both implement
-`ApplicationThrowable`. `ApplicationProviderCycleException` extends
+`ApplicationThrowable`. `ApplicationInvalidTimezoneIdException` and
+`ApplicationProviderCycleException` extend
 `ApplicationInvalidArgumentException`. The
 [throwable component](../throwable/README.md) describes the hierarchy.
