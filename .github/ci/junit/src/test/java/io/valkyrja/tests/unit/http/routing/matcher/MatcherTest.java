@@ -98,6 +98,22 @@ final class MatcherTest {
     }
 
     @Test
+    void aRegexOfTheApplicationNamesTheGroupWithoutTheUnderscore() {
+        var route =
+                new DynamicRoute(
+                        "/users/{user_id}",
+                        "show",
+                        "^/users/(?<userU5Fid>\\d+)$",
+                        List.of(new Parameter("user_id", Regex.NUM)),
+                        HANDLER);
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        var matched = (DynamicRouteContract) matcher.match("/users/42", RequestMethod.GET);
+
+        assertEquals("42", matched.getParameter("user_id").getValue());
+    }
+
+    @Test
     void twoParameterNamesThatDifferByAnUnderscoreKeepTheirValues() {
         var route =
                 processed(
