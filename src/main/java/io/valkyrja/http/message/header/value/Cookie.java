@@ -77,21 +77,24 @@ public class Cookie extends Value implements CookieContract {
 
         if (this.delete) {
             cookieExpire = (int) Instant.now().getEpochSecond() - 31536001;
-            maxAge = -31536001;
+            maxAge = 0;
             cookieValue = "delete";
         }
 
         List<String> parts = new ArrayList<>();
 
+        // A component with no text drops the equals sign, and a browser reads the name as the value
         parts.add(
-                new Component(
-                                URLEncoder.encode(this.name, StandardCharsets.UTF_8),
-                                URLEncoder.encode(cookieValue, StandardCharsets.UTF_8))
-                        .toString());
+                URLEncoder.encode(this.name, StandardCharsets.UTF_8)
+                        + "="
+                        + URLEncoder.encode(cookieValue, StandardCharsets.UTF_8));
 
         if (cookieExpire != 0) {
             String expires = COOKIE_DATE_FORMATTER.format(Instant.ofEpochSecond(cookieExpire));
             parts.add(new Component("expires", expires).toString());
+        }
+
+        if (maxAge > 0) {
             parts.add(new Component("max-age", String.valueOf(maxAge)).toString());
         }
 
@@ -117,7 +120,6 @@ public class Cookie extends Value implements CookieContract {
 
         parts.add(new Component("samesite", this.sameSite.getValue()).toString());
 
-        // Every part is either guard-added or a named Component, so none are ever empty.
         return String.join("; ", parts);
     }
 
