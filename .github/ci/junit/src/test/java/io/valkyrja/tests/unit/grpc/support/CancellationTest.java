@@ -30,13 +30,7 @@ final class CancellationTest {
 
     private static ServiceCall call(CancellationToken token) {
         return new ServiceCall(
-                "/pkg.A/M",
-                new Metadata(),
-                Deadline.none(),
-                token,
-                Peer.insecure("x"),
-                List.of(),
-                null);
+                "/pkg.A/M", new Metadata(), Deadline.none(), token, Peer.insecure("x"), List.of());
     }
 
     @Test

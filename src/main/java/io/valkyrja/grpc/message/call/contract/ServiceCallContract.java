@@ -12,10 +12,8 @@ import io.valkyrja.grpc.message.cancellation.contract.CancellationTokenContract;
 import io.valkyrja.grpc.message.deadline.contract.DeadlineContract;
 import io.valkyrja.grpc.message.metadata.contract.MetadataContract;
 import io.valkyrja.grpc.message.peer.contract.PeerContract;
-import io.valkyrja.grpc.routing.data.contract.RouteContract;
 import io.valkyrja.grpc.throwable.exception.GrpcConcurrentSendException;
 import io.valkyrja.grpc.throwable.exception.GrpcNonStreamingSendException;
-import org.jspecify.annotations.Nullable;
 
 /**
  * The immutable inbound side of the wire: what the worker adapter hands to the kernel.
@@ -99,28 +97,6 @@ public interface ServiceCallContract {
      * @throws GrpcConcurrentSendException if a concurrent {@code send} is detected
      */
     void send(Object message);
-
-    /**
-     * Get the resolved route, or null if the call has not yet been routed (or no route matched).
-     *
-     * @return the route, or null
-     */
-    @Nullable RouteContract getRoute();
-
-    /**
-     * Whether a route has been resolved for this call.
-     *
-     * @return true if a route is set
-     */
-    boolean hasRoute();
-
-    /**
-     * Return a copy with the resolved route set.
-     *
-     * @param route the resolved route
-     * @return a new call
-     */
-    ServiceCallContract withRoute(RouteContract route);
 
     /**
      * Wrap a source iterable so iteration checks cancellation between items, exiting iteration

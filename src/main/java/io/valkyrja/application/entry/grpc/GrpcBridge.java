@@ -260,7 +260,6 @@ public final class GrpcBridge {
                                                         token,
                                                         peer,
                                                         inbound,
-                                                        null,
                                                         sink),
                                         outbound));
 
@@ -449,8 +448,7 @@ public final class GrpcBridge {
                 deadline(),
                 token,
                 peer(call),
-                messages,
-                null);
+                messages);
     }
 
     /**

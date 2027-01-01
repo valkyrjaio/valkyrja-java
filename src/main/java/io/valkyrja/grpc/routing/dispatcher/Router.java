@@ -76,30 +76,31 @@ public class Router implements RouterContract {
     protected ServiceResponseContract dispatchRoute(ServiceCallContract call, RouteContract route) {
         registerRouteMiddleware(route);
 
-        ServiceCallContract routedCall = call.withRoute(route);
-        container.setSingleton(ServiceCallContract.class, routedCall);
+        // The RouteMatched middleware can take the route from the container
+        container.setSingleton(RouteContract.class, route);
 
-        ServiceResponseContract preCheck = Cancellation.checkAndFinalize(routedCall, null);
+        ServiceResponseContract preCheck = Cancellation.checkAndFinalize(call, null);
         if (preCheck != null) {
             return preCheck;
         }
 
-        RouteMatchedResult matched = routeMatchedHandler.routeMatched(routedCall, route);
+        RouteMatchedResult matched = routeMatchedHandler.routeMatched(call, route);
         if (matched.response() != null) {
             return matched.response();
         }
 
+        // The middleware can return another route, and the handler gets that one
         RouteContract matchedRoute = matched.route();
         container.setSingleton(RouteContract.class, matchedRoute);
 
         ServiceResponseContract response = matchedRoute.getHandler().apply(container, matchedRoute);
 
-        ServiceResponseContract postCheck = Cancellation.checkAndFinalize(routedCall, response);
+        ServiceResponseContract postCheck = Cancellation.checkAndFinalize(call, response);
         if (postCheck != null) {
             return postCheck;
         }
 
-        return routeDispatchedHandler.routeDispatched(routedCall, response, matchedRoute);
+        return routeDispatchedHandler.routeDispatched(call, response, matchedRoute);
     }
 
     @SuppressWarnings("unchecked")

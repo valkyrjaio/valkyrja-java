@@ -17,7 +17,6 @@ import io.valkyrja.grpc.message.metadata.Metadata;
 import io.valkyrja.grpc.message.metadata.contract.MetadataContract;
 import io.valkyrja.grpc.message.peer.Peer;
 import io.valkyrja.grpc.message.peer.contract.PeerContract;
-import io.valkyrja.grpc.routing.data.contract.RouteContract;
 import io.valkyrja.grpc.throwable.exception.GrpcConcurrentSendException;
 import io.valkyrja.grpc.throwable.exception.GrpcNonStreamingSendException;
 import java.util.Iterator;
@@ -29,8 +28,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Immutable {@link ServiceCallContract} implementation.
  *
- * <p>Built by the worker adapter from a native call and enriched with the resolved {@link
- * RouteContract} by the router via {@link #withRoute}. Messages are held as an agnostic {@link
+ * <p>Built by the worker adapter from a native call. Messages are held as an agnostic {@link
  * Iterable} of {@link Object}.
  */
 public class ServiceCall implements ServiceCallContract {
@@ -41,7 +39,6 @@ public class ServiceCall implements ServiceCallContract {
     protected final CancellationTokenContract cancellation;
     protected final PeerContract peer;
     protected final Iterable<Object> messages;
-    protected final @Nullable RouteContract route;
 
     /** The outbound push sink for a streaming-model call; null for a buffered call. */
     protected final @Nullable Consumer<Object> sink;
@@ -56,8 +53,17 @@ public class ServiceCall implements ServiceCallContract {
                 Deadline.none(),
                 CancellationToken.never(),
                 Peer.insecure("unknown"),
-                messages,
-                null);
+                messages);
+    }
+
+    public ServiceCall(
+            String method,
+            MetadataContract metadata,
+            DeadlineContract deadline,
+            CancellationTokenContract cancellation,
+            PeerContract peer,
+            Iterable<Object> messages) {
+        this(method, metadata, deadline, cancellation, peer, messages, null);
     }
 
     public ServiceCall(
@@ -67,18 +73,6 @@ public class ServiceCall implements ServiceCallContract {
             CancellationTokenContract cancellation,
             PeerContract peer,
             Iterable<Object> messages,
-            @Nullable RouteContract route) {
-        this(method, metadata, deadline, cancellation, peer, messages, route, null);
-    }
-
-    public ServiceCall(
-            String method,
-            MetadataContract metadata,
-            DeadlineContract deadline,
-            CancellationTokenContract cancellation,
-            PeerContract peer,
-            Iterable<Object> messages,
-            @Nullable RouteContract route,
             @Nullable Consumer<Object> sink) {
         this.method = method;
         this.metadata = metadata;
@@ -86,7 +80,6 @@ public class ServiceCall implements ServiceCallContract {
         this.cancellation = cancellation;
         this.peer = peer;
         this.messages = messages;
-        this.route = route;
         this.sink = sink;
     }
 
@@ -118,22 +111,6 @@ public class ServiceCall implements ServiceCallContract {
     @Override
     public Iterable<Object> getMessages() {
         return messages;
-    }
-
-    @Override
-    public @Nullable RouteContract getRoute() {
-        return route;
-    }
-
-    @Override
-    public boolean hasRoute() {
-        return route != null;
-    }
-
-    @Override
-    public ServiceCallContract withRoute(RouteContract route) {
-        return new ServiceCall(
-                method, metadata, deadline, cancellation, peer, messages, route, sink);
     }
 
     @Override

@@ -332,8 +332,7 @@ final class GrpcBridgeTest {
                 Deadline.none(),
                 token,
                 Peer.insecure("unknown"),
-                List.of(),
-                null);
+                List.of());
     }
 
     @Test

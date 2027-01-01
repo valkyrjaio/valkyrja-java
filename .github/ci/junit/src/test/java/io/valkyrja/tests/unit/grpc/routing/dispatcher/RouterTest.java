@@ -11,6 +11,8 @@ package io.valkyrja.tests.unit.grpc.routing.dispatcher;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +43,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -77,13 +80,7 @@ final class RouterTest {
 
     private ServiceCallContract call(CancellationToken token) {
         return new ServiceCall(
-                METHOD,
-                new Metadata(),
-                Deadline.none(),
-                token,
-                Peer.insecure("x"),
-                List.of(),
-                null);
+                METHOD, new Metadata(), Deadline.none(), token, Peer.insecure("x"), List.of());
     }
 
     private Route route(
@@ -117,6 +114,25 @@ final class RouterTest {
 
         assertSame(finalResponse, result);
         verify(routeMatchedHandler).add(new Class[0]);
+    }
+
+    @Test
+    void theContainerHoldsTheRouteBeforeAndAfterTheRouteMatchedMiddleware() {
+        Route route = route((c, r) -> ServiceResponse.ok("matched"));
+        Route replacement = route((c, r) -> ServiceResponse.ok("replaced"));
+        collection.add(route);
+
+        when(routeMatchedHandler.routeMatched(any(), any()))
+                .thenReturn(new RouteMatchedResult(replacement, null));
+
+        ServiceCallContract call = call(new CancellationToken());
+        router.dispatch(call);
+
+        InOrder order = inOrder(container, routeMatchedHandler, routeDispatchedHandler);
+        order.verify(container).setSingleton(RouteContract.class, route);
+        order.verify(routeMatchedHandler).routeMatched(call, route);
+        order.verify(container).setSingleton(RouteContract.class, replacement);
+        order.verify(routeDispatchedHandler).routeDispatched(same(call), any(), same(replacement));
     }
 
     @Test
