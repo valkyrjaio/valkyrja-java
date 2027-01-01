@@ -17,10 +17,13 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.middleware.data.RequestReceivedResult;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.server.middleware.requestreceived.RedirectTrailingSlashMiddleware;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Test the {@link RedirectTrailingSlashMiddleware}. */
 final class RedirectTrailingSlashMiddlewareTest {
@@ -47,6 +50,41 @@ final class RedirectTrailingSlashMiddlewareTest {
 
         assertNotNull(result.response());
         assertEquals("/users", result.response().getHeaders().getHeaderLine("location"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "//evil.example/, /evil.example",
+        "///evil.example//, /evil.example",
+        "/\\evil.example/, /%5Cevil.example"
+    })
+    void redirectsToAPathOfTheSameHost(String path, String location) {
+        var result = middleware.requestReceived(requestWithPath(path), passThroughHandler());
+
+        assertNotNull(result.response());
+        assertEquals(location, result.response().getHeaders().getHeaderLine("location"));
+    }
+
+    @Test
+    void redirectsWithTheQueryAndTheFragmentOnly() {
+        var request = mock(ServerRequestContract.class);
+        when(request.getUri())
+                .thenReturn(
+                        new Uri(
+                                Scheme.HTTP,
+                                "user",
+                                "secret",
+                                "example.com",
+                                8080,
+                                "/users/",
+                                "page=2",
+                                "top"));
+
+        var result = middleware.requestReceived(request, passThroughHandler());
+
+        assertNotNull(result.response());
+        assertEquals(
+                "/users?page=2#top", result.response().getHeaders().getHeaderLine("location"));
     }
 
     @Test
