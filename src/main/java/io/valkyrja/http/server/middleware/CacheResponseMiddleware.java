@@ -32,6 +32,7 @@ import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContra
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -250,7 +251,13 @@ public class CacheResponseMiddleware
 
         data.put("statusCode", response.getStatusCode().getValue());
         data.put("reasonPhrase", response.getReasonPhrase());
-        data.put("body", body.getContents());
+        // A strict decoder throws for a body that is not text, where a String replaces the byte
+        data.put(
+                "body",
+                StandardCharsets.UTF_8
+                        .newDecoder()
+                        .decode(ByteBuffer.wrap(body.getBytes()))
+                        .toString());
 
         return MAPPER.writeValueAsString(data);
     }

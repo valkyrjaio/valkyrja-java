@@ -135,7 +135,7 @@ public class Response extends Message implements ResponseContract {
         if (stream.isSeekable()) {
             stream.rewind();
         }
-        System.out.print(stream.getContents());
+        System.out.writeBytes(stream.getBytes());
         if (stream.isSeekable()) {
             stream.rewind();
         }

@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.response;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -220,10 +221,27 @@ final class ResponseTest {
     }
 
     @Test
+    void sendBodyPrintsEveryByteOfABodyThatIsNotText() {
+        var bytes = new byte[] {(byte) 0x89, 0x50, (byte) 0xff, 0x00};
+        var body = new Stream();
+        body.writeBytes(bytes);
+        var original = System.out;
+        var buffer = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(buffer, true, StandardCharsets.UTF_8));
+        try {
+            new Response(body, StatusCode.OK, new HeaderCollection()).sendBody();
+        } finally {
+            System.setOut(original);
+        }
+
+        assertArrayEquals(bytes, buffer.toByteArray());
+    }
+
+    @Test
     void sendBodyPrintsABodyThatCannotSeek() {
         var body = mock(StreamContract.class);
         when(body.isSeekable()).thenReturn(false);
-        when(body.getContents()).thenReturn("payload");
+        when(body.getBytes()).thenReturn("payload".getBytes(StandardCharsets.UTF_8));
         var response = new Response(body, StatusCode.OK, new HeaderCollection());
 
         assertEquals("payload", captureStdout(response::sendBody));

@@ -361,14 +361,14 @@ final class CacheResponseMiddlewareTest {
     }
 
     private static List<Arguments> responsesThatAnEntryCannotHold() {
-        var invalid = mock(StreamContract.class);
-        when(invalid.getContents()).thenReturn("half a pair \uD83D");
+        var invalid = new Stream();
+        invalid.writeBytes(new byte[] {(byte) 0x89, 0x50, (byte) 0xff});
         var unreadable = mock(StreamContract.class);
-        when(unreadable.getContents()).thenThrow(new IllegalStateException("The stream is closed"));
+        when(unreadable.getBytes()).thenThrow(new IllegalStateException("The stream is closed"));
 
         return List.of(
                 Arguments.of(
-                        "the text of a body",
+                        "a body that is not text",
                         new Response(invalid, StatusCode.OK, new HeaderCollection())),
                 Arguments.of(
                         "a body that throws",
