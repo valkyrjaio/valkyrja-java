@@ -195,6 +195,7 @@ final class ChildApplicationTest {
         assertSame(localChildContainer, localChild.getContainer());
         assertEquals(localParent.getEnvironment(), localChild.getEnvironment());
         assertEquals(localParent.getVersion(), localChild.getVersion());
+        assertFalse(localChild.getDebugMode());
     }
 
     // Multiple children — independent containers, same parent delegation
