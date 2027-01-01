@@ -144,8 +144,8 @@ stages. It also affects an application that calls one of their publishers.
 
 This change affects an application that lists
 `io.valkyrja.http.server.middleware.CacheResponseMiddleware`, and an application that extends
-it. It also affects an application that uses
-`io.valkyrja.http.server.generator.ResponseFileGenerator`, which no longer exists.
+it. It also affects an application that uses `ResponseFileGenerator` or
+`ResponseFileGeneratorContract` of `io.valkyrja.http.server.generator`, which no longer exist.
 
 Version 26 stored responses and never served one. Version 27 answers a later request from the
 cache, so no middleware after `CacheResponseMiddleware` and no middleware of the route runs for
@@ -192,6 +192,9 @@ it. One entry answers every visitor.
 7. Expect a 4xx, a 206, a 304, and a response with `Set-Cookie`, or with `no-store`, `no-cache`
    or `private` in `Cache-Control`, from the handler each time. Expect an `Age` header in a
    replayed response.
+8. Extend `io.valkyrja.support.generator.abstract_.FileGenerator` in an application that used
+   `ResponseFileGenerator` to write a response to a file, and return the text of the file from
+   `generateFileContents()`.
 
 #### The 413, 418, 422 and 510 status codes have their current names
 
