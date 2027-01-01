@@ -305,8 +305,9 @@ describes the child.
 `WorkerHttp.handle(app, data, request, emitter)` takes a supplier that reads the
 request, and it hands the request to `dispatch()`. A request with an invalid
 method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
-the supplier. A supplier that calls `RequestFactory.jsonFromGlobals()` also
-throws one for an invalid JSON body. `handle()` then hands the response of
+the supplier. So does a `multipart/form-data` body that cannot be parsed, such as
+one with no boundary in the media type. A supplier that calls
+`RequestFactory.jsonFromGlobals()` also throws one for an invalid JSON body. `handle()` then hands the response of
 `getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
 for that request. Each worker HTTP entry calls `handle()`. `NettyHttp` gives the
 same 400 before that call for a request that Netty cannot decode.

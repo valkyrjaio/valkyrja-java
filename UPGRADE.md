@@ -622,7 +622,8 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 
 #### A request body has a limit
 
-This change affects an application that receives a request body above 8 MiB, that has its own
+This change affects an application that receives a request body above 8 MiB, that receives
+`multipart/form-data` without its boundary, that has its own
 implementation of `io.valkyrja.application.data.contract.HttpConfigContract`, that calls the
 constructor of `HttpConfig` with every argument, that calls `WorkerHttp.handle()` in an entry of
 its own, or that calls or overrides one of these methods:
@@ -658,6 +659,15 @@ status code 413.
    body, then throw `HttpRequestBodyTooLargeException`. Throw `HttpRequestIncompleteBodyException`
    where the client breaks off. `handle()` answers 413 to the first and throws the second on, so
    catch it and close the connection.
+
+4. Where your own client sends `multipart/form-data`, send the boundary in the media type:
+
+   ```http
+   Content-Type: multipart/form-data; boundary=form-part
+   ```
+
+   An entry answers a multipart body that it cannot parse with the status code 400. Version 26
+   ran the application with an empty form.
 
 ### Cli
 

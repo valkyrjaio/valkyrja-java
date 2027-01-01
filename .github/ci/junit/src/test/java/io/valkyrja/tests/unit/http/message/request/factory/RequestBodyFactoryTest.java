@@ -11,11 +11,13 @@ package io.valkyrja.tests.unit.http.message.request.factory;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.request.factory.RequestBodyFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidFormBodyException;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -104,11 +106,26 @@ final class RequestBodyFactoryTest {
     }
 
     @Test
-    void parseMultipartWithoutBoundaryIsEmpty() {
-        // Multipart content type but no boundary token.
-        var parsed =
-                RequestBodyFactory.parse(
-                        "multipart/form-data", "ignored".getBytes(StandardCharsets.UTF_8));
+    void parseMultipartWithoutBoundaryThrows() {
+        byte[] body = "--B\r\n".getBytes(StandardCharsets.UTF_8);
+
+        assertThrows(
+                HttpRequestInvalidFormBodyException.class,
+                () -> RequestBodyFactory.parse("multipart/form-data", body));
+    }
+
+    @Test
+    void parseMultipartWithAnotherBoundaryThrows() {
+        byte[] body = "--B\r\n".getBytes(StandardCharsets.UTF_8);
+
+        assertThrows(
+                HttpRequestInvalidFormBodyException.class,
+                () -> RequestBodyFactory.parse("multipart/form-data; boundary=C", body));
+    }
+
+    @Test
+    void parseMultipartWithoutBoundaryAndBodyIsEmpty() {
+        var parsed = RequestBodyFactory.parse("multipart/form-data", new byte[0]);
 
         assertTrue(parsed.parsedBody().isEmpty());
         assertTrue(parsed.files().isEmpty());

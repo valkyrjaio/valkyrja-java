@@ -137,6 +137,7 @@ final class TomcatHttpSmokeTest {
                 "GET / HTTP/1.1\r\nHost: bad host\r\nConnection: close\r\n\r\n",
                 "GET / HTTP/1.1\r\nHost: user@localhost\r\nConnection: close\r\n\r\n",
                 "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: abc\r\nConnection: close\r\n\r\n",
+                "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbody",
                 "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 99999999999999999999\r\nConnection: close\r\n\r\n"
             })
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
