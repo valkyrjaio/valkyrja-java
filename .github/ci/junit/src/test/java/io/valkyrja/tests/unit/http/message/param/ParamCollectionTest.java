@@ -96,7 +96,6 @@ final class ParamCollectionTest {
         assertNull(collection.get("missing"));
     }
 
-    /** Each way to fill a collection validates the params. */
     @Test
     void withAndWithAddedRejectAnInvalidParam() {
         var collection = collection();
