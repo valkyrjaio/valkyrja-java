@@ -18,6 +18,9 @@ import java.util.Locale;
 /** A raw-socket HTTP client that returns the full response for the worker-entry smoke tests. */
 public final class HttpSmokeClientFixture {
 
+    // A server that sends no answer fails the test, and does not stop the run.
+    private static final int TIMEOUT = 30_000;
+
     private HttpSmokeClientFixture() {}
 
     /**
@@ -41,6 +44,7 @@ public final class HttpSmokeClientFixture {
      */
     public static String send(int port, String request) throws IOException {
         try (Socket socket = new Socket("localhost", port)) {
+            socket.setSoTimeout(TIMEOUT);
             OutputStream out = socket.getOutputStream();
             out.write(request.getBytes(StandardCharsets.ISO_8859_1));
             out.flush();
@@ -61,6 +65,7 @@ public final class HttpSmokeClientFixture {
      */
     public static String sendBody(int port, int size, boolean chunked) throws IOException {
         try (Socket socket = new Socket("localhost", port)) {
+            socket.setSoTimeout(TIMEOUT);
             OutputStream out = socket.getOutputStream();
             String length = chunked ? "Transfer-Encoding: chunked" : "Content-Length: " + size;
             out.write(
@@ -97,6 +102,7 @@ public final class HttpSmokeClientFixture {
      */
     public static String breakOff(int port, String request) throws IOException {
         try (Socket socket = new Socket("localhost", port)) {
+            socket.setSoTimeout(TIMEOUT);
             socket.getOutputStream().write(request.getBytes(StandardCharsets.ISO_8859_1));
             socket.shutdownOutput();
 
