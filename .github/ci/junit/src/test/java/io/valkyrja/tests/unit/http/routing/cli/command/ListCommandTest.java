@@ -23,6 +23,7 @@ import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.response.EmptyResponse;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.routing.cli.command.ListCommand;
+import io.valkyrja.http.routing.collection.RouteCollection;
 import io.valkyrja.http.routing.collection.contract.RouteCollectionContract;
 import io.valkyrja.http.routing.data.DynamicRoute;
 import io.valkyrja.http.routing.data.Route;
@@ -58,9 +59,9 @@ final class ListCommandTest {
     @Test
     void runWithRoutesListsPathsNamesAndRegex() {
         Map<String, RouteContract> routes = new LinkedHashMap<>();
-        routes.put("/users", new Route("/users", "users.index", HANDLER));
+        routes.put("users.index", new Route("/users", "users.index", HANDLER));
         routes.put(
-                "/users/{id}",
+                "users.show",
                 new DynamicRoute("/users/{id}", "users.show", "/users/(\\d+)", List.of(), HANDLER));
         when(collection.getAll(RequestMethod.ANY)).thenReturn(routes);
 
@@ -71,6 +72,24 @@ final class ListCommandTest {
                 output.getMessages().stream().anyMatch(m -> m.getText().contains("users.index")));
         assertTrue(
                 output.getMessages().stream().anyMatch(m -> m.getText().contains("/users/(\\d+)")));
+    }
+
+    @Test
+    void runListsEachRouteThatSharesAPathOnce() {
+        var routes = new RouteCollection();
+        routes.add(
+                new Route("/users", "users.index", HANDLER)
+                        .withRequestMethods(RequestMethod.GET, RequestMethod.HEAD));
+        routes.add(
+                new Route("/users", "users.create", HANDLER)
+                        .withRequestMethods(RequestMethod.POST));
+
+        var output = new ListCommand(routes, outputFactory).run();
+
+        for (String name : List.of("users.index", "users.create")) {
+            assertEquals(
+                    1, output.getMessages().stream().filter(m -> m.getText().equals(name)).count());
+        }
     }
 
     @Test
@@ -85,7 +104,7 @@ final class ListCommandTest {
     @Test
     void runWithDynamicRouteEmptyRegexOmitsRegexLine() {
         Map<String, RouteContract> routes = new LinkedHashMap<>();
-        routes.put("/x", new DynamicRoute("/x", "x.show", "", List.of(), HANDLER));
+        routes.put("x.show", new DynamicRoute("/x", "x.show", "", List.of(), HANDLER));
         when(collection.getAll(RequestMethod.ANY)).thenReturn(routes);
 
         var output = new ListCommand(collection, outputFactory).run();

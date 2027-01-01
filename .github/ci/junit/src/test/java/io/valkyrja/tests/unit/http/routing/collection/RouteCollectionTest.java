@@ -27,6 +27,7 @@ import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRoutePathE
 import io.valkyrja.http.routing.throwable.exception.HttpRoutingInvalidRouteRegexException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -104,7 +105,48 @@ final class RouteCollectionTest {
         assertFalse(collection.getPaths(RequestMethod.ANY).isEmpty());
         assertTrue(collection.getRegexes(RequestMethod.GET).containsKey("/users/(\\d+)"));
         assertFalse(collection.getRegexes(RequestMethod.ANY).isEmpty());
-        assertTrue(collection.getAll(RequestMethod.GET).containsKey("/users"));
+        assertEquals(Set.of("users.index"), collection.getAll(RequestMethod.GET).keySet());
+    }
+
+    @Test
+    void getAllReturnsEachRouteThatSharesAPath() {
+        var index =
+                new Route("/users", "users.index", HANDLER)
+                        .withRequestMethods(RequestMethod.GET, RequestMethod.HEAD);
+        var create =
+                new Route("/users", "users.create", HANDLER).withRequestMethods(RequestMethod.POST);
+        var show =
+                new DynamicRoute("/users/{id}", "users.show", "/show", List.of(), HANDLER)
+                        .withRequestMethods(RequestMethod.GET);
+        var delete =
+                new DynamicRoute("/users/{id}", "users.delete", "/delete", List.of(), HANDLER)
+                        .withRequestMethods(RequestMethod.DELETE);
+        var shared = new RouteCollection();
+        shared.add(index);
+        shared.add(create);
+        shared.add(show);
+        shared.add(delete);
+
+        assertEquals(
+                Map.of(
+                        "users.index", index,
+                        "users.create", create,
+                        "users.show", show,
+                        "users.delete", delete),
+                shared.getAll(RequestMethod.ANY));
+        assertEquals(Map.of("users.index", index), shared.getAll(RequestMethod.HEAD));
+        assertEquals(Map.of("users.create", create), shared.getAll(RequestMethod.POST));
+    }
+
+    @Test
+    void getAllReturnsARouteWithTwoMethodsOnce() {
+        var route =
+                new Route("/users", "users.index", HANDLER)
+                        .withRequestMethods(RequestMethod.GET, RequestMethod.HEAD);
+        var single = new RouteCollection();
+        single.add(route);
+
+        assertEquals(Map.of("users.index", route), single.getAll(RequestMethod.ANY));
     }
 
     @Test
