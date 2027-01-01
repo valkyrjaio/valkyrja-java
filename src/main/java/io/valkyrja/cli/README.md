@@ -448,7 +448,7 @@ MessageContract message = new Message("Routes:", new HighlightedTextFormatter())
 
 ## The exit code
 
-`io.valkyrja.cli.interaction.enum_.ExitCode` holds the `sysexits` codes, from
+`io.valkyrja.cli.interaction.enum_.ExitCode` holds the values of `sysexits.h`, from
 `SUCCESS` at `0` to `AUTO_EXIT` at `255`. `OutputContract.withExitCode` takes
 the enum, and it takes an `int` as well.
 
