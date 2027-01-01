@@ -72,12 +72,14 @@ final class RegexTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 3, 4, 5, 6, 7, 8})
-    void versionedUuidRejectsAnotherVersionOrVariant(int version) {
+    void versionedUuidRejectsAnotherVersion(int version) {
         assertFalse("66a39476-b630-2b95-8bfb-355f3d4843c5".matches(uuidRegex(version)));
-        assertFalse(
-                ("66a39476-b630-" + version + "b95-0bfb-355f3d4843c5").matches(uuidRegex(version)));
-        assertFalse(
-                ("66a39476-b630-" + version + "b95-cbfb-355f3d4843c5").matches(uuidRegex(version)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "7", "c", "F"})
+    void uuidV4RejectsAnotherVariant(String variant) {
+        assertFalse(("66a39476-b630-4b95-" + variant + "bfb-355f3d4843c5").matches(Regex.UUID_V4));
     }
 
     @Test
@@ -91,6 +93,12 @@ final class RegexTest {
             strings = {
                 "81KYGBV64MKWPK63CC1QH0VGF7",
                 "01KYGBV64MKWPK63CC1QH0VGFI",
+                "01KYGBV64MKWPK63CC1QH0VGFL",
+                "01KYGBV64MKWPK63CC1QH0VGFO",
+                "01KYGBV64MKWPK63CC1QH0VGFU",
+                "01KYGBV64MKWPK63CC1QH0VGFi",
+                "01KYGBV64MKWPK63CC1QH0VGFl",
+                "01KYGBV64MKWPK63CC1QH0VGFo",
                 "01KYGBV64MKWPK63CC1QH0VGFu",
                 "01KYGBV64MKWPK63CC1QH0VGF"
             })
@@ -120,5 +128,10 @@ final class RegexTest {
     void vlidRejectsAnInvalidValue(String value) {
         assertFalse(value.matches(Regex.VLID));
         assertFalse(value.matches(Regex.VLID_V4));
+    }
+
+    @Test
+    void vlidRejectsAValueLongerThanAnyVersion() {
+        assertFalse("04YHJMN6F5XHM2497ZW97ZW97ZW97Z0000".matches(Regex.VLID));
     }
 }
