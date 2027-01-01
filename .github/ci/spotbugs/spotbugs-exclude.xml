@@ -84,9 +84,9 @@
     </Match>
 
     <!--
-        Framework-wide: AttributeRouteCollector and JsonServerRequest use reflection to
-        construct route handlers and parse JSON; catching Exception is required because
-        reflection APIs declare checked exceptions that vary by implementation.
+        Framework-wide: AttributeRouteCollector uses reflection to construct route
+        handlers; catching Exception is required because reflection APIs declare checked
+        exceptions that vary by implementation.
     -->
     <Match>
         <Bug pattern="REC_CATCH_EXCEPTION" />
@@ -116,6 +116,10 @@
     </Match>
     <Match>
         <Class name="io.valkyrja.http.message.request.Request" />
+        <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR" />
+    </Match>
+    <Match>
+        <Class name="io.valkyrja.http.message.request.JsonServerRequest" />
         <Bug pattern="MC_OVERRIDABLE_METHOD_CALL_IN_CONSTRUCTOR" />
     </Match>
     <Match>
@@ -203,16 +207,10 @@
     </Match>
 
     <!--
-        Intentional design: JsonServerRequest silently ignores malformed JSON in the
-        constructor — invalid JSON leaves parsedJson as the empty default rather than
-        crashing the request. CacheResponseMiddleware silently ignores an IOException when it
+        Intentional design: CacheResponseMiddleware silently ignores an IOException when it
         writes, reads or deletes an entry — the cache is best-effort, and a failure only
         means that the handler answers again.
     -->
-    <Match>
-        <Class name="io.valkyrja.http.message.request.JsonServerRequest" />
-        <Bug pattern="DE_MIGHT_IGNORE" />
-    </Match>
     <Match>
         <Class name="io.valkyrja.http.server.middleware.CacheResponseMiddleware" />
         <Bug pattern="DE_MIGHT_IGNORE" />

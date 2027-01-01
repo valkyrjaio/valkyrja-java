@@ -333,6 +333,48 @@ This change affects an application that calls `RequestMethod.from()`,
    }
    ```
 
+#### `JsonServerRequest` parses only `application/json`, and reports a body that it cannot read
+
+This change affects an application that builds a `JsonServerRequest`, for example with
+`RequestFactory.jsonFromGlobals()`. Version 26 gives an empty parsed JSON collection for each
+body in this table:
+
+| Body                                       | Version 27                                   |
+| :----------------------------------------- | :------------------------------------------- |
+| Not valid JSON                             | Throws `HttpRequestInvalidJsonBodyException` |
+| `null`, a number, a string, or a boolean   | Throws `HttpRequestInvalidJsonBodyException` |
+| An array                                   | A collection with the positions as its names |
+| An object that holds an object or an array | A collection that holds a nested collection  |
+| An object with an integer above a `long`   | A collection that holds a `double`           |
+
+Version 26 ignored text after a valid JSON value. Version 27 throws for such a body.
+
+Version 26 looked for the text `application/json` in the `Content-Type` header. Version 27
+compares the media type, in any case. It now parses a body of `Application/JSON`, and it
+leaves the parsed JSON empty for another media type that holds the text, such as
+`application/json-patch+json`. Where your application reads such a body, parse the body
+yourself, and pass the result to `withParsedJson()`.
+
+Where your application creates the request, catch the exception and answer with the status
+code 400:
+
+```java
+// Before
+ServerRequestContract request = RequestFactory.jsonFromGlobals(server, body);
+
+// After
+try {
+    ServerRequestContract request = RequestFactory.jsonFromGlobals(server, body);
+    // Dispatch the request
+} catch (HttpRequestInvalidJsonBodyException exception) {
+    // Answer with the status code 400
+}
+```
+
+A `with` method no longer parses the body again. A copy now keeps the attributes, and it
+keeps the parsed JSON that `withParsedJson()` set. Where your application sets a new JSON
+body with `withBody()`, also call `withParsedJson()`.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
