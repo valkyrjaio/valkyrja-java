@@ -19,7 +19,7 @@ public abstract class Regex {
     public static final String SLUG = "[a-zA-Z0-9-]+";
 
     public static final String UUID =
-            "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}";
+            "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-8][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}";
     public static final String UUID_V1 =
             "[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-1[0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}";
     public static final String UUID_V3 =
@@ -40,19 +40,27 @@ public abstract class Regex {
 
     public static final String ULID = "[0-7]" + BASE_32_PART + "{25}";
 
-    // This pattern accepts each length with each version. Only a version pattern pairs the two.
+    protected static final String VLID_TIME_PART = "[0-7]" + BASE_32_PART + "{12}";
+    protected static final String VLID_V1_PART = "1" + BASE_32_PART + "{12}";
+    protected static final String VLID_V2_PART = "2" + BASE_32_PART + "{16}";
+    protected static final String VLID_V3_PART = "3" + BASE_32_PART + "{8}";
+    protected static final String VLID_V4_PART = "4" + BASE_32_PART + "{4}";
+
     public static final String VLID =
-            "[0-7]"
-                    + BASE_32_PART
-                    + "{12}[1-4]"
-                    + BASE_32_PART
-                    + "{4}(?:"
-                    + BASE_32_PART
-                    + "{4}){0,3}";
-    public static final String VLID_V1 = "[0-7]" + BASE_32_PART + "{12}1" + BASE_32_PART + "{12}";
-    public static final String VLID_V2 = "[0-7]" + BASE_32_PART + "{12}2" + BASE_32_PART + "{16}";
-    public static final String VLID_V3 = "[0-7]" + BASE_32_PART + "{12}3" + BASE_32_PART + "{8}";
-    public static final String VLID_V4 = "[0-7]" + BASE_32_PART + "{12}4" + BASE_32_PART + "{4}";
+            VLID_TIME_PART
+                    + "(?:"
+                    + VLID_V1_PART
+                    + "|"
+                    + VLID_V2_PART
+                    + "|"
+                    + VLID_V3_PART
+                    + "|"
+                    + VLID_V4_PART
+                    + ")";
+    public static final String VLID_V1 = VLID_TIME_PART + VLID_V1_PART;
+    public static final String VLID_V2 = VLID_TIME_PART + VLID_V2_PART;
+    public static final String VLID_V3 = VLID_TIME_PART + VLID_V3_PART;
+    public static final String VLID_V4 = VLID_TIME_PART + VLID_V4_PART;
 
     public static final String ALPHA = "[a-zA-Z]+";
     public static final String ALPHA_LOWERCASE = "[a-z]+";

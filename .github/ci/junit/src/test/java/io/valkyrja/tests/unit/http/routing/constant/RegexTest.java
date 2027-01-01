@@ -77,9 +77,20 @@ final class RegexTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "7", "c", "F"})
-    void uuidV4RejectsAnotherVariant(String variant) {
-        assertFalse(("66a39476-b630-4b95-" + variant + "bfb-355f3d4843c5").matches(Regex.UUID_V4));
+    @ValueSource(ints = {1, 3, 4, 5, 6, 7, 8})
+    void uuidRejectsAnotherVariant(int version) {
+        for (char variant : "07cF".toCharArray()) {
+            var uuid = "66a39476-b630-" + version + "b95-" + variant + "bfb-355f3d4843c5";
+
+            assertFalse(uuid.matches(Regex.UUID));
+            assertFalse(uuid.matches(uuidRegex(version)));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "9", "a", "F"})
+    void uuidRejectsAnUnknownVersion(String version) {
+        assertFalse(("66a39476-b630-" + version + "b95-8bfb-355f3d4843c5").matches(Regex.UUID));
     }
 
     @Test
@@ -120,6 +131,12 @@ final class RegexTest {
             assertFalse((vlid + "0").matches(Regex.VLID));
             assertFalse((vlid + "0").matches(vlidRegex(version)));
             assertFalse(vlid.matches(vlidRegex(version % 4 + 1)));
+
+            for (var other = 1; other <= 4; other++) {
+                var paired = vlid.substring(0, 13) + other + vlid.substring(14);
+
+                assertEquals(other == version, paired.matches(Regex.VLID));
+            }
         }
     }
 
