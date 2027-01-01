@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.message.file;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.stubbing.Answer;
 
 /** Test the {@link UploadedFile}. */
 final class UploadedFileTest {
@@ -127,10 +129,17 @@ final class UploadedFileTest {
     void moveToThrowsWhenTargetCannotBeWritten(@TempDir Path dir) throws IOException {
         // The target path is an existing directory, so opening it for writing fails.
         Path target = Files.createDirectory(dir.resolve("subdir"));
-        var file = new UploadedFile(null, streamOf("data"), 4, null, null);
+        Path source = Files.writeString(dir.resolve("source.txt"), "data");
+        var fromStream = new UploadedFile(null, streamOf("data"), 4, null, null);
+        var fromFile = new UploadedFile(source.toString(), null, 4, null, null);
 
         assertThrows(
-                UploadedFileUnableToWriteFileException.class, () -> file.moveTo(target.toString()));
+                UploadedFileUnableToWriteFileException.class,
+                () -> fromStream.moveTo(target.toString()));
+        assertThrows(
+                UploadedFileUnableToWriteFileException.class,
+                () -> fromFile.moveTo(target.toString()));
+        assertEquals("data", Files.readString(source));
     }
 
     @Test
@@ -138,12 +147,18 @@ final class UploadedFileTest {
         Path source = Files.writeString(dir.resolve("source.txt"), "data");
         var file = new UploadedFile(source.toString(), null, 4, null, null);
         Path target = dir.resolve("dest.txt");
-        // Cache the source contents before mocking Files so only the delete is intercepted.
-        file.getStream();
 
-        try (var files = mockStatic(Files.class)) {
-            files.when(() -> Files.delete(source)).thenThrow(new IOException("locked"));
+        // A stub of Files.delete would call the real method first, and delete the source.
+        Answer<Object> lockedSource =
+                invocation -> {
+                    if (invocation.getMethod().getName().equals("delete")) {
+                        throw new IOException("locked");
+                    }
 
+                    return invocation.callRealMethod();
+                };
+
+        try (var ignored = mockStatic(Files.class, lockedSource)) {
             assertThrows(
                     UploadedFileMoveFailureException.class, () -> file.moveTo(target.toString()));
         }
@@ -205,5 +220,42 @@ final class UploadedFileTest {
         assertFalse(Files.exists(again));
         assertEquals("Cannot move file after it has already been moved", move.getMessage());
         assertEquals("Cannot retrieve stream after it has already been moved", read.getMessage());
+    }
+
+    @Test
+    void moveToKeepsTheBytesOfAFileThatIsNotText(@TempDir Path dir) throws IOException {
+        byte[] image = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0, (byte) 0xFF, (byte) 0xD8};
+        Path source = Files.write(dir.resolve("source.png"), image);
+        Path target = dir.resolve("target.png");
+
+        new UploadedFile(source.toString(), null, image.length, null, null)
+                .moveTo(target.toString());
+
+        assertArrayEquals(image, Files.readAllBytes(target));
+        assertFalse(Files.exists(source));
+    }
+
+    @Test
+    void moveToKeepsTheBytesAfterTheStreamWasRead(@TempDir Path dir) throws IOException {
+        byte[] image = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0, (byte) 0xFF, (byte) 0xD8};
+        Path source = Files.write(dir.resolve("source.png"), image);
+        Path target = dir.resolve("target.png");
+        var file = new UploadedFile(source.toString(), null, image.length, null, null);
+        var stream = file.getStream();
+
+        file.moveTo(target.toString());
+
+        assertArrayEquals(image, Files.readAllBytes(target));
+        assertFalse(stream.isReadable());
+    }
+
+    @Test
+    void moveToKeepsAWideCharacterInALongStream(@TempDir Path dir) throws IOException {
+        String text = "a" + "é".repeat(3000);
+        Path target = dir.resolve("target.txt");
+
+        new UploadedFile(null, streamOf(text), 6001, null, null).moveTo(target.toString());
+
+        assertEquals(text, Files.readString(target));
     }
 }
