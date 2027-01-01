@@ -387,17 +387,20 @@ body with `withBody()`, also call `withParsedJson()`.
 This change affects an application that uses a `Stream` after `close()` or `detach()`,
 that gives a `Stream` a `Mode`, or that calls `detach()` of a `StreamContract`.
 
-| Call                                                           | Version 26             | Version 27                            |
-| :------------------------------------------------------------- | :--------------------- | :------------------------------------ |
-| `read()` or `getContents()` of a closed or a write-only stream | Gives the content      | `HttpStreamUnreadableStreamException` |
-| `write()` of a closed or a read-only stream                    | Writes                 | `HttpStreamUnwritableStreamException` |
-| `seek()` or `rewind()` of a closed stream                      | Moves the position     | `HttpStreamUnseekableStreamException` |
-| `tell()` of a closed stream                                    | Gives the position     | `HttpStreamStreamTellException`       |
-| `read()` with a negative length                                | Depends on the content | `HttpStreamInvalidLengthException`    |
-| `seek()` to a negative position                                | Moves to the start     | `HttpStreamStreamSeekException`       |
-| `getMetadata()` of a closed stream                             | Gives the metadata     | Gives an empty map                    |
-| `write()` with `Mode.WRITE_END` or `Mode.WRITE_READ_END`       | Writes at the position | Writes at the end                     |
-| `detach()` of a closed or a detached stream                    | Gives a handle         | Gives `null`                          |
+| Call                                                     | Version 26             | Version 27                            |
+| :------------------------------------------------------- | :--------------------- | :------------------------------------ |
+| `read()` or `getContents()` of a closed stream           | Gives an empty string  | `HttpStreamUnreadableStreamException` |
+| `read()` or `getContents()` of a write-only stream       | Gives the content      | `HttpStreamUnreadableStreamException` |
+| `write()` of a closed or a read-only stream              | Writes                 | `HttpStreamUnwritableStreamException` |
+| `seek()` or `rewind()` of a closed stream                | Moves the position     | `HttpStreamUnseekableStreamException` |
+| `withBody()` of a message with a closed stream           | Takes the stream       | `HttpStreamUnseekableStreamException` |
+| `tell()` of a closed stream                              | Gives the position     | `HttpStreamStreamTellException`       |
+| `read()` with a negative length                          | Depends on the content | `HttpStreamInvalidLengthException`    |
+| `seek()` to a negative position                          | Moves to the start     | `HttpStreamStreamSeekException`       |
+| `write()` after a seek past the end                      | Writes at the old end  | Fills the gap with zero bytes         |
+| `write()` with `Mode.WRITE_END` or `Mode.WRITE_READ_END` | Writes at the position | Writes at the end                     |
+| `getMetadata()` of a closed stream                       | Gives the metadata     | Gives an empty map                    |
+| `detach()` of a closed or a detached stream              | Gives a handle         | Gives `null`                          |
 
 1. Ask `isReadable()`, `isWritable()` or `isSeekable()` before a call on a stream that
    other code can close.
