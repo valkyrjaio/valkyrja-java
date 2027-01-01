@@ -13,10 +13,12 @@ import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.SetCookie;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.collection.contract.HeaderCollectionContract;
+import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.header.value.contract.CookieContract;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public class Response extends Message implements ResponseContract {
@@ -101,9 +103,31 @@ public class Response extends Message implements ResponseContract {
     @Override
     public ResponseContract sendHeaders() {
         for (var header : headers.getAll().values()) {
-            System.out.println(header.toString());
+            sendHeader(header);
         }
         return this;
+    }
+
+    /** Send one header. */
+    protected void sendHeader(HeaderContract header) {
+        for (String line : getHeaderLines(header)) {
+            // An empty line ends the headers
+            if (!line.isEmpty()) {
+                System.out.println(line);
+            }
+        }
+    }
+
+    /** Get the lines that send a header. */
+    protected List<String> getHeaderLines(HeaderContract header) {
+        // A browser does not split a Set-Cookie line, so each cookie needs its own
+        if (header.getNormalizedName().equals("set-cookie")) {
+            return header.getValues().stream()
+                    .map(value -> header.withValues(value).toString())
+                    .toList();
+        }
+
+        return List.of(header.toString());
     }
 
     @Override
