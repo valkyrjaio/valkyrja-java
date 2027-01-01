@@ -40,6 +40,7 @@ public abstract class Regex {
 
     public static final String ULID = "[0-7]" + BASE_32_PART + "{25}";
 
+    // This pattern accepts each length with each version. Only a version pattern pairs the two.
     public static final String VLID =
             "[0-7]"
                     + BASE_32_PART
