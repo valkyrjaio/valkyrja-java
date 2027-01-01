@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -483,5 +484,66 @@ final class InputHandlerTest {
         handler().exit(input, output);
 
         verify(processExitingHandler).processExiting(input, output);
+    }
+
+    @Test
+    void theLaterStagesGetTheInputThatWasDispatched() {
+        Exiter.freeze();
+        var replaced = new Input();
+        when(inputReceivedHandler.inputReceived(any())).thenReturn(replaced);
+        when(router.dispatch(any())).thenReturn(new Output());
+
+        handler().run(input);
+
+        verify(processExitingHandler).processExiting(same(replaced), any());
+    }
+
+    @Test
+    void theThrowableCaughtStageGetsTheInputThatWasDispatched() {
+        Exiter.freeze();
+        var replaced = new Input();
+        when(inputReceivedHandler.inputReceived(any())).thenReturn(replaced);
+        when(router.dispatch(any())).thenThrow(new IllegalStateException("boom"));
+        when(throwableCaughtHandler.throwableCaught(any(), isNull(), any()))
+                .thenReturn(new Output());
+
+        handler().run(input);
+
+        verify(throwableCaughtHandler).throwableCaught(same(replaced), isNull(), any());
+        verify(processExitingHandler).processExiting(same(replaced), any());
+    }
+
+    @Test
+    void theThrowableCaughtStageGetsTheInputThatWasDispatchedAfterAFailedWrite() {
+        Exiter.freeze();
+        var replaced = new Input();
+        var unwritable =
+                new FileOutput(directory.resolve("missing").resolve(FILENAME).toString())
+                        .withAddedMessage(new Message("hello"));
+        when(inputReceivedHandler.inputReceived(any())).thenReturn(replaced);
+        when(router.dispatch(any())).thenReturn(unwritable);
+        when(throwableCaughtHandler.throwableCaught(any(), any(), any())).thenReturn(new Output());
+
+        handler().run(input);
+
+        verify(throwableCaughtHandler).throwableCaught(same(replaced), any(), any());
+        verify(processExitingHandler).processExiting(same(replaced), any());
+    }
+
+    @Test
+    void theLaterStagesGetTheInputThatArrivedWhenNothingWasDispatched() {
+        Exiter.freeze();
+        when(inputReceivedHandler.inputReceived(any())).thenReturn(new EmptyOutput());
+
+        handler().run(input);
+
+        verify(processExitingHandler).processExiting(same(input), any());
+    }
+
+    @Test
+    void exitWithoutHandleGetsTheGivenInput() {
+        handler().exit(input, new Output());
+
+        verify(processExitingHandler).processExiting(same(input), any());
     }
 }

@@ -15,6 +15,13 @@ public interface InputHandlerContract {
 
     OutputContract handle(InputContract input);
 
+    /**
+     * Run the process exiting middleware with the input that was dispatched, or with the given
+     * input when nothing was dispatched.
+     *
+     * @param input the given input
+     * @param output the output of the command
+     */
     void exit(InputContract input, OutputContract output);
 
     void run(InputContract input);

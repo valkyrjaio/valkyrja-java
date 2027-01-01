@@ -56,11 +56,15 @@ public class InputHandler implements InputHandlerContract {
         try {
             output = dispatchRouter(input);
         } catch (Throwable throwable) {
+            InputContract dispatched = getDispatchedInput(input);
+
             try {
                 // A middleware runs here, so the dispatch belongs under a guard of its own.
-                output = throwableCaughtHandler.throwableCaught(input, emptyOutput(), throwable);
+                output =
+                        throwableCaughtHandler.throwableCaught(
+                                dispatched, emptyOutput(), throwable);
             } catch (Throwable recoveryThrowable) {
-                output = getRecoveryOutput(input, throwable, recoveryThrowable);
+                output = getRecoveryOutput(dispatched, throwable, recoveryThrowable);
             }
         }
         container.setSingleton(OutputContract.class, output);
@@ -69,12 +73,13 @@ public class InputHandler implements InputHandlerContract {
 
     @Override
     public void exit(InputContract input, OutputContract output) {
-        processExitingHandler.processExiting(input, output);
+        processExitingHandler.processExiting(getDispatchedInput(input), output);
     }
 
     @Override
     public void run(InputContract input) {
         OutputContract output = handle(input);
+        InputContract dispatched = getDispatchedInput(input);
 
         try {
             output = output.writeMessages();
@@ -84,12 +89,14 @@ public class InputHandler implements InputHandlerContract {
                 // write.
                 output =
                         throwableCaughtHandler.throwableCaught(
-                                input, getOutputFromThrowable(input, throwable), throwable);
+                                dispatched,
+                                getOutputFromThrowable(dispatched, throwable),
+                                throwable);
                 output = output.writeMessages();
             } catch (Throwable recoveryThrowable) {
                 // The build of the first report, the dispatch, or the recovery write failed.
                 // The write fails on any output that holds the destination that just failed.
-                output = getRecoveryOutput(input, throwable, recoveryThrowable);
+                output = getRecoveryOutput(dispatched, throwable, recoveryThrowable);
                 output = output.writeMessages();
             }
         } finally {
@@ -97,18 +104,18 @@ public class InputHandler implements InputHandlerContract {
         }
 
         try {
-            exit(input, output);
+            exit(dispatched, output);
         } catch (Throwable exitThrowable) {
             try {
                 // The exit stage above runs a middleware, and its failure leaves the exit code
                 // alone, so a report is the only trace that failure leaves.
-                getOutputFromThrowable(input, exitThrowable).writeMessages();
+                getOutputFromThrowable(dispatched, exitThrowable).writeMessages();
             } catch (Throwable recoveryThrowable) {
-                getRecoveryOutput(input, exitThrowable, recoveryThrowable).writeMessages();
+                getRecoveryOutput(dispatched, exitThrowable, recoveryThrowable).writeMessages();
             }
         }
 
-        Exiter.exit(exitCodeOf(input, output));
+        Exiter.exit(exitCodeOf(dispatched, output));
     }
 
     /**
@@ -132,6 +139,20 @@ public class InputHandler implements InputHandlerContract {
 
             return ExitCode.ERROR.value;
         }
+    }
+
+    /**
+     * Get the input that was dispatched.
+     *
+     * @param input the input that arrived
+     * @return the dispatched input
+     */
+    protected InputContract getDispatchedInput(InputContract input) {
+        // InputReceived middleware can replace the input, and the container holds the one the
+        // router got.
+        return container.isSingleton(InputContract.class)
+                ? container.getSingleton(InputContract.class)
+                : input;
     }
 
     protected OutputContract dispatchRouter(InputContract input) {
