@@ -13,7 +13,6 @@ import io.valkyrja.event.data.EventData;
 import io.valkyrja.event.data.contract.ListenerContract;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,18 +25,21 @@ import java.util.Map;
 public class ListenerCollection implements ListenerCollectionContract {
 
     /** event class → (listener name → listener name) index */
-    protected final Map<Class<?>, Map<String, String>> events = new HashMap<>();
+    protected final Map<Class<?>, Map<String, String>> events = new LinkedHashMap<>();
 
     /** listener name → listener instance */
     protected final Map<String, ListenerContract> listeners = new LinkedHashMap<>();
 
     public EventData getData() {
-        return new EventData(Map.copyOf(events), Map.copyOf(listeners));
+        return new EventData(events, listeners);
     }
 
     public void setFromData(EventData data) {
         events.clear();
-        events.putAll(data.events());
+        data.events()
+                .forEach(
+                        (eventId, listenerIds) ->
+                                events.put(eventId, new LinkedHashMap<>(listenerIds)));
         listeners.clear();
         listeners.putAll(data.listeners());
     }
