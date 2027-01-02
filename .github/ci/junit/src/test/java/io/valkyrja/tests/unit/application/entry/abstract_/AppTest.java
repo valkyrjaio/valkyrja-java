@@ -20,7 +20,6 @@ import io.valkyrja.application.data.Config;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
-import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
 import io.valkyrja.cli.application.data.CliConfig;
@@ -33,6 +32,7 @@ import io.valkyrja.http.application.data.HttpConfig;
 import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.support.time.Microtime;
 import io.valkyrja.tests.fixtures.application.entry.AppFixture;
+import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -153,7 +153,7 @@ final class AppTest {
 
         var app = entry.getApplication(container, new Config());
 
-        assertInstanceOf(Valkyrja.class, app);
+        assertInstanceOf(ValkyrjaFixture.class, app);
         assertSame(container, app.getContainer());
     }
 
@@ -211,7 +211,7 @@ final class AppTest {
                     @Override
                     public ApplicationContract getApplication(
                             ContainerContract container, ConfigContract config) {
-                        return new Valkyrja(container, config);
+                        return new ValkyrjaFixture(container, config);
                     }
 
                     @Override

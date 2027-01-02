@@ -170,7 +170,7 @@
         SpotBugs compares the erased signatures, and it reports two methods that only look alike.
     -->
     <Match>
-        <Class name="~io\.valkyrja\.(cli\.application\.entry|http\.application\.entry\.abstract_)\.App" />
+        <Class name="~io\.valkyrja\.(cli\.application\.entry|(grpc|http)\.application\.entry\.abstract_)\.App" />
         <Method name="bindApplication" />
         <Bug pattern="NM_WRONG_PACKAGE_INTENTIONAL" />
     </Match>

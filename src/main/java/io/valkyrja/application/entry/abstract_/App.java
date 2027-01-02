@@ -9,7 +9,6 @@
 package io.valkyrja.application.entry.abstract_;
 
 import io.valkyrja.application.data.contract.ConfigContract;
-import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
@@ -99,10 +98,6 @@ public abstract class App<T extends ApplicationContract> {
      */
     public void bindConfig(ConfigContract config, ContainerContract container) {
         container.setSingleton(ConfigContract.class, config);
-
-        if (config instanceof GrpcConfigContract grpcConfig) {
-            container.setSingleton(GrpcConfigContract.class, grpcConfig);
-        }
     }
 
     /**

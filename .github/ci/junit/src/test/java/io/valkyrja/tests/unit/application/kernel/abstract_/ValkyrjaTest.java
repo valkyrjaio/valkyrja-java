@@ -18,7 +18,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
@@ -27,6 +26,7 @@ import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.provider.ContainerComponentProvider;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.event.provider.EventComponentProvider;
+import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import io.valkyrja.tests.fixtures.application.provider.CliComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.CliRouteComponentProviderFixture;
 import io.valkyrja.tests.fixtures.application.provider.ComponentProviderFixture;
@@ -71,8 +71,8 @@ final class ValkyrjaTest {
     }
 
     /** Build an application whose config holds the given providers and no callbacks. */
-    private static Valkyrja appWith(ComponentProviderContract... providers) {
-        return new Valkyrja(new Container(), configWith(List.of(providers), List.of()));
+    private static ValkyrjaFixture appWith(ComponentProviderContract... providers) {
+        return new ValkyrjaFixture(new Container(), configWith(List.of(providers), List.of()));
     }
 
     @Test
@@ -80,7 +80,7 @@ final class ValkyrjaTest {
         var config = new Config();
         var container = new Container();
 
-        var application = new Valkyrja(container, config);
+        var application = new ValkyrjaFixture(container, config);
 
         assertSame(container, application.getContainer());
         assertEquals(config.environment(), application.getEnvironment());
@@ -153,7 +153,7 @@ final class ValkyrjaTest {
 
     @Test
     void getProvidersNamesAnAnonymousProviderInACycle() {
-        Valkyrja application = appWith(anonymousCycleProvider());
+        ValkyrjaFixture application = appWith(anonymousCycleProvider());
 
         ApplicationProviderCycleException exception =
                 assertThrows(ApplicationProviderCycleException.class, application::getProviders);
@@ -345,7 +345,7 @@ final class ValkyrjaTest {
         var received = new ArrayList<ApplicationContract>();
 
         List<Consumer<ApplicationContract>> callbacks = List.of(received::add, received::add);
-        var application = new Valkyrja(new Container(), configWith(List.of(), callbacks));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), callbacks));
 
         application.publishProviderCallbacks();
 
@@ -356,7 +356,7 @@ final class ValkyrjaTest {
 
     @Test
     void providerGettersWithNoProviders() {
-        var application = new Valkyrja(new Container(), configWith(List.of(), List.of()));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), List.of()));
 
         assertTrue(application.getProviders().isEmpty());
         assertTrue(application.getContainerProviders().isEmpty());
@@ -367,7 +367,7 @@ final class ValkyrjaTest {
 
     @Test
     void publishProviderCallbacksWithNoCallbacks() {
-        var application = new Valkyrja(new Container(), configWith(List.of(), List.of()));
+        var application = new ValkyrjaFixture(new Container(), configWith(List.of(), List.of()));
 
         // No exception should be thrown.
         application.publishProviderCallbacks();
@@ -383,7 +383,7 @@ final class ValkyrjaTest {
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
 
             var config = configWith(List.of(), List.of());
-            var application = new Valkyrja(new Container(), config);
+            var application = new ValkyrjaFixture(new Container(), config);
 
             assertEquals(config.version(), application.getVersion());
             assertEquals("Asia/Tokyo", TimeZone.getDefault().getID());

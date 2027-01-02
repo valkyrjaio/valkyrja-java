@@ -21,23 +21,16 @@ This document covers each part.
 An entry class starts one protocol. `io.valkyrja.application.entry.abstract_.App` holds
 the boot that every entry class shares.
 
-The [HTTP application](../http/application/README.md) and the
-[CLI application](../cli/application/README.md) hold the entry classes of their protocols.
-This component holds the entry classes for gRPC:
+Each protocol holds its own entry classes:
 
-| Class                                             | Runtime             | Boots     |
-| :------------------------------------------------ | :------------------ | :-------- |
-| `io.valkyrja.application.entry.Grpc`              | One call, or a test | Each call |
-| `io.valkyrja.application.entry.jetty.JettyGrpc`   | Jetty               | Once      |
-| `io.valkyrja.application.entry.netty.NettyGrpc`   | Netty               | Once      |
-| `io.valkyrja.application.entry.tomcat.TomcatGrpc` | Tomcat              | Once      |
+- [HTTP application](../http/application/README.md)
+- [CLI application](../cli/application/README.md)
+- [gRPC application](../grpc/application/README.md)
 
-Construct an entry class, and call `run` with the config of its protocol. Every
-entry class except `Grpc` holds a `run` method.
+Construct an entry class, and call `run` with the config of its protocol.
 
-Warning: `io.valkyrja.application.entry.Grpc` holds no `run` method. It holds
-`bootstrap(config)`, which returns the application, and `handle(config, call)`,
-which dispatches one call.
+Warning: `io.valkyrja.grpc.application.entry.App` holds no `run` method. The
+[gRPC application](../grpc/application/README.md) describes what to call instead.
 
 ```java
 public final class OrdersCommand {
@@ -80,29 +73,18 @@ every application.
 | `providers`     | The component providers of the application           |
 | `callbacks`     | A callback that runs against the application at boot |
 
-Three contracts extend it, one for each protocol.
+The config contract of each protocol extends it, and the application of that protocol
+describes it: [HTTP](../http/application/README.md), [CLI](../cli/application/README.md) and
+[gRPC](../grpc/application/README.md).
 
-The [HTTP application](../http/application/README.md) describes `HttpConfigContract`, and
-the [CLI application](../cli/application/README.md) describes `CliConfigContract`.
-`GrpcConfigContract` adds `port`, `maxInboundMessages`, and one list for each of
-the seven gRPC middleware stages.
-
-Each contract has a record that implements it, such as `Config` and
-`GrpcConfig`. The no-argument constructor of each record holds
-the defaults.
+Each contract has a record that implements it, such as `Config`. The no-argument
+constructor of each record holds the defaults.
 
 Warning: `key` has no default, and the no-argument constructor sets an empty string. A
 default key is a published key, because every installation of the framework carries the
 same one. Set `key` to a secret of your own where the application uses it.
 
-| Config       | Port    | Component provider                 |
-| :----------- | :------ | :--------------------------------- |
-| `Config`     | —       | `ApplicationComponentProvider`     |
-| `GrpcConfig` | `50051` | `GrpcApplicationComponentProvider` |
-
-`GrpcConfig` reads `maxInboundMessages` as
-`GrpcConfigContract.DEFAULT_MAX_INBOUND_MESSAGES`, which is `1000`, when the
-argument is `null`.
+`Config` lists `ApplicationComponentProvider` as its component provider.
 
 Each record is immutable. The compact constructor copies each list, so a later
 write to the source list does not reach the config.
@@ -117,9 +99,8 @@ public record AppCliConfig(...) implements CliConfigContract {}
 ```
 
 Warning: the container publishes the config under the contract it implements.
-`App.bindConfig` binds `ConfigContract`, and it binds `GrpcConfigContract` when the config
-implements that contract. The entry classes of HTTP and of the CLI bind the contract of
-their own protocol. Resolve the config through a contract, and
+`App.bindConfig` binds `ConfigContract`, and the entry classes of each protocol bind the
+contract of that protocol too. Resolve the config through a contract, and
 never through the record.
 
 ```java
@@ -199,11 +180,11 @@ List<GrpcRouteProviderContract> getGrpcProviders(ApplicationContract app);
 A component provider returns the component providers it depends on from
 `getComponentProviders`, and its own providers from the other five methods.
 
-Warning: an HTTP application reads `getHttpProviders` only on a provider that implements the
-contract of the [HTTP application](../http/application/README.md), and a CLI application
-reads `getCliProviders` only on a provider that implements the contract of the
-[CLI application](../cli/application/README.md). Each one ignores the method of any other
-provider, and it reports no error.
+Warning: the application of a protocol reads the routes only of a provider that implements
+the `ComponentProviderContract` of that protocol. An HTTP application, for example, reads
+`getHttpProviders` only on a provider that implements
+`io.valkyrja.http.application.provider.contract.ComponentProviderContract`. It ignores the
+method of any other provider, and it reports no error.
 
 ### Loading order
 
@@ -273,15 +254,13 @@ ApplicationContract app = container.getSingleton(ApplicationContract.class);
 ```
 
 `io.valkyrja.application.kernel.abstract_.Valkyrja` holds what the application of every
-protocol shares. `io.valkyrja.application.kernel.Valkyrja` is the application of gRPC. The
-[HTTP application](../http/application/README.md) and the
-[CLI application](../cli/application/README.md) each have their own.
+protocol shares. Each protocol has an application class of its own, which extends it.
 
 ## Persistent workers
 
 A worker runtime boots once, and it serves many requests.
 `io.valkyrja.http.application.entry.abstract_.WorkerApp` and
-`io.valkyrja.application.entry.abstract_.WorkerGrpc` hold that lifecycle.
+`io.valkyrja.grpc.application.entry.abstract_.WorkerApp` hold that lifecycle.
 
 `bootstrap(config)` starts the application, and it returns the kernel. After that
 call a request writes nothing directly into the container of the kernel. A lookup
