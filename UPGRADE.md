@@ -275,8 +275,9 @@ starts with a `Status` header.
 
 - Remove an override of `getRequest()` that reads the environment and the standard input.
 - Configure the web server to set `REQUEST_URI`. Without it, each request has the path `/`.
-- Move an override of `run()` or `send()` in a request handler into an override of `emit()` in
-  the entry class. The entry calls `handle()` and `terminate()` of the handler only.
+- Move an override of `run()` or `send()` in a request handler, or of `send()` in a response,
+  into an override of `emit()` in the entry class. The entry calls `handle()` and
+  `terminate()` of the handler only, and it writes the response itself.
 
 ```java
 // Before, in a class that extends the entry

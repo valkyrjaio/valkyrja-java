@@ -8,15 +8,18 @@
 
 package io.valkyrja.tests.unit.http.application.entry.cgi;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.valkyrja.http.application.data.HttpConfig;
 import io.valkyrja.http.application.entry.cgi.CgiApp;
 import io.valkyrja.http.message.enum_.RequestMethod;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidContentLengthException;
+import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.WorkerAppProbeFixture;
 import io.valkyrja.throwable.exception.RuntimeException;
@@ -31,6 +34,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link CgiApp} entry point. */
 final class CgiAppTest {
@@ -107,15 +112,44 @@ final class CgiAppTest {
     }
 
     @Test
-    void readBodyReadsNothingWithoutALength() {
-        input("hello");
+    void runAnswers400ToAContentLengthThatIsNotValid() {
+        entry(Map.of("CONTENT_LENGTH", "abc")).run(new HttpConfig());
 
-        assertArrayEquals(new byte[0], new CgiApp().readBody(Map.of()));
-        assertArrayEquals(new byte[0], new CgiApp().readBody(Map.of("CONTENT_LENGTH", "")));
+        assertEquals("Status: 400 Bad Request\r\n\r\n", output());
     }
 
     @Test
-    void readBodyReportsAnInputThatFails() {
+    void emitWritesNothingForABodyThatFails() {
+        var response = mock(ResponseContract.class);
+        when(response.getBody()).thenThrow(new IllegalStateException("broken"));
+
+        assertThrows(IllegalStateException.class, () -> new CgiApp().emit(response));
+        assertEquals("", output());
+    }
+
+    @Test
+    void getContentLengthReadsTheLength() {
+        var entry = new CgiApp();
+
+        assertEquals(0, entry.getContentLength(Map.of()));
+        assertEquals(0, entry.getContentLength(Map.of("CONTENT_LENGTH", "")));
+        assertEquals(0, entry.getContentLength(Map.of("CONTENT_LENGTH", "0")));
+        assertEquals(5, entry.getContentLength(Map.of("CONTENT_LENGTH", "5")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "-1", "3000000000"})
+    void getContentLengthRefusesALengthThatIsNotValid(String length) {
+        var exception =
+                assertThrows(
+                        HttpRequestInvalidContentLengthException.class,
+                        () -> new CgiApp().getContentLength(Map.of("CONTENT_LENGTH", length)));
+
+        assertEquals("Invalid content length: " + length, exception.getMessage());
+    }
+
+    @Test
+    void readInputReportsAnInputThatFails() {
         for (String message : new String[] {"broken", null}) {
             System.setIn(
                     new InputStream() {
@@ -125,10 +159,7 @@ final class CgiAppTest {
                         }
                     });
 
-            var exception =
-                    assertThrows(
-                            RuntimeException.class,
-                            () -> new CgiApp().readBody(Map.of("CONTENT_LENGTH", "5")));
+            var exception = assertThrows(RuntimeException.class, () -> new CgiApp().readInput(5));
 
             assertEquals(message == null ? "" : message, exception.getMessage());
         }

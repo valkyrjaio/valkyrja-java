@@ -29,6 +29,9 @@ steps.
 3. `send(response)` writes the status line, the headers, and the body.
 4. `terminate(request, response)` runs the `ResponseSent` stage.
 
+An entry class of the framework does not call `run` or `send`. It calls `handle`, runs the
+`SendingResponse` stage, writes the response to its own runtime, and calls `terminate`.
+
 A `RequestReceived` middleware can return another request for the router. Every
 later stage then receives that request. When the middleware returns a response,
 the later stages receive the request that arrived.
