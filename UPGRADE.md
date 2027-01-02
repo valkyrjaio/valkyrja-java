@@ -928,6 +928,32 @@ value, and it dropped the others.
 3. Otherwise, expect a 400 response for a repeated name. Override `validateOneValue()` in the
    struct where the application must accept the request. The field then takes the first value.
 
+#### The uploaded files hold a list for each name
+
+This change affects an application that builds or reads an `UploadedFileCollection`.
+
+1. Give the constructor, `with()` and `withAdded()` a list for each name. `withAdded()` appends to
+   the list of a name, and version 26 replaced the file:
+
+   ```java
+   // Before
+   new UploadedFileCollection(Map.of("avatar", file));
+
+   // After
+   new UploadedFileCollection(Map.of("avatar", List.of(file)));
+   ```
+
+2. Replace `UploadedFileCollection.fromArray()` with the constructor, which rejects a value that is
+   not valid with the same `UploadedFileInvalidParamException`.
+
+3. Read a list from `getAll()`, `getOnly()` and `getAllExcept()`, and from `files()` of
+   `ParsedRequestBody`. Give `addPart()` of `RequestBodyFactory` a map of lists for the files.
+
+4. Read every file of a repeated name with the new `getValues()`. `get()` gives the first file of
+   the name, and version 26 gave the last one.
+
+5. Add `getValues()` to your own `UploadedFileCollectionContract`.
+
 ### Cli
 
 #### The CLI application classes move to `io.valkyrja.cli.application`

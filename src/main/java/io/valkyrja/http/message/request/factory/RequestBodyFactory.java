@@ -146,7 +146,7 @@ public abstract class RequestBodyFactory {
      */
     protected static ParsedRequestBody parseMultipart(byte[] body, String boundary) {
         Map<String, List<String>> fields = new LinkedHashMap<>();
-        Map<String, UploadedFileContract> files = new LinkedHashMap<>();
+        Map<String, List<UploadedFileContract>> files = new LinkedHashMap<>();
 
         String delimiter = "--" + boundary;
         // ISO-8859-1 gives one character for each byte, so the split loses no byte
@@ -201,7 +201,7 @@ public abstract class RequestBodyFactory {
      */
     protected static void addPart(
             Map<String, List<String>> fields,
-            Map<String, UploadedFileContract> files,
+            Map<String, List<UploadedFileContract>> files,
             String headerBlock,
             byte[] content) {
         String disposition = "";
@@ -236,10 +236,10 @@ public abstract class RequestBodyFactory {
         stream.writeBytes(content);
         stream.rewind();
 
-        files.put(
-                name,
-                UploadedFileFactory.createFromStream(
-                        stream, content.length, filename, partContentType));
+        files.computeIfAbsent(name, key -> new ArrayList<>())
+                .add(
+                        UploadedFileFactory.createFromStream(
+                                stream, content.length, filename, partContentType));
     }
 
     /**

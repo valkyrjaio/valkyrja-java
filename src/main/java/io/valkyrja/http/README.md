@@ -527,6 +527,21 @@ that has its contents. `getStream()` and `moveTo()` throw `UploadedFileUploadErr
 every other value. The server entry points build each file with `UploadError.OK`.
 A browser also sends a part for an empty file input, so check `hasClientFilename()` too.
 
+The uploaded files map each name to the list of its files, because a form can
+send several files with one name:
+
+```java
+// <input type="file" name="docs[]" multiple>
+UploadedFileCollectionContract files = request.getUploadedFiles();
+
+files.get("docs[]"); // the first file
+files.getValues("docs[]"); // every file, in order
+```
+
+`get()` throws `UploadedFileInvalidKeyException` for a name with no file, so call
+`has()` first when a file is optional. A browser also sends a part for an empty
+file input, so check `hasClientFilename()` of the file too.
+
 `JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the
 positions of its elements, so the first name is `"0"`.
