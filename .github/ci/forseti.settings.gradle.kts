@@ -10,9 +10,9 @@
 // harness at one commit, and that build then compiles `io.valkyrja:ci-forseti` from the source.
 val revision = "2fd6e7df000e5f037f5c948d8154e7199449e6e2"
 val repository = "https://github.com/valkyrjaio/ci-forseti-java.git"
-// A path here starts at the directory of this file, so every build uses the same checkout.
-val checkout = file(".forseti/$revision")
-val download = file(".forseti/$revision.download")
+// Every build uses the same checkout.
+val checkout = settingsDir.parentFile.resolve(".forseti/$revision")
+val download = settingsDir.parentFile.resolve(".forseti/$revision.download")
 
 fun git(vararg arguments: String) {
     val execution = providers.exec {
