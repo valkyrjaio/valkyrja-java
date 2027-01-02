@@ -8,10 +8,10 @@
 
 package io.valkyrja.grpc.routing.provider;
 
-import io.valkyrja.application.data.contract.GrpcConfigContract;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
+import io.valkyrja.grpc.application.data.contract.GrpcConfigContract;
+import io.valkyrja.grpc.application.kernel.contract.ApplicationContract;
 import io.valkyrja.grpc.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.grpc.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.grpc.middleware.handler.contract.ThrowableCaughtHandlerContract;

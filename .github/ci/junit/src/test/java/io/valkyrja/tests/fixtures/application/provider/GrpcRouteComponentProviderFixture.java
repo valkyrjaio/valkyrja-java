@@ -19,7 +19,8 @@ import io.valkyrja.tests.fixtures.grpc.GreeterRouteProviderFixture;
 import java.util.List;
 
 /** Test component provider supplying a single gRPC route provider. */
-public final class GrpcRouteComponentProviderFixture implements ComponentProviderContract {
+public final class GrpcRouteComponentProviderFixture
+        implements io.valkyrja.grpc.application.provider.contract.ComponentProviderContract {
 
     @Override
     public List<ComponentProviderContract> getComponentProviders(ApplicationContract app) {

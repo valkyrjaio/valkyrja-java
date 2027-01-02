@@ -20,7 +20,6 @@ import io.valkyrja.application.data.Config;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
-import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
 import io.valkyrja.cli.application.data.CliConfig;
@@ -29,10 +28,13 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.grpc.application.data.GrpcConfig;
+import io.valkyrja.grpc.application.data.contract.GrpcConfigContract;
 import io.valkyrja.http.application.data.HttpConfig;
 import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.support.time.Microtime;
 import io.valkyrja.tests.fixtures.application.entry.AppFixture;
+import io.valkyrja.tests.fixtures.application.kernel.ValkyrjaFixture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -153,7 +155,7 @@ final class AppTest {
 
         var app = entry.getApplication(container, new Config());
 
-        assertInstanceOf(Valkyrja.class, app);
+        assertInstanceOf(ValkyrjaFixture.class, app);
         assertSame(container, app.getContainer());
     }
 
@@ -195,6 +197,18 @@ final class AppTest {
     }
 
     @Test
+    void bootstrapServicesBindsNoGrpcConfig() {
+        var container = new Container();
+        var config = new GrpcConfig();
+        var app = entry.getApplication(container, config);
+
+        entry.bootstrapServices(app, container, config);
+
+        assertSame(config, container.getSingleton(ConfigContract.class));
+        assertFalse(container.isSingleton(GrpcConfigContract.class));
+    }
+
+    @Test
     void startWithDebugModeEnabled() {
         var app = entry.start(debugConfig(true));
 
@@ -211,7 +225,7 @@ final class AppTest {
                     @Override
                     public ApplicationContract getApplication(
                             ContainerContract container, ConfigContract config) {
-                        return new Valkyrja(container, config);
+                        return new ValkyrjaFixture(container, config);
                     }
 
                     @Override

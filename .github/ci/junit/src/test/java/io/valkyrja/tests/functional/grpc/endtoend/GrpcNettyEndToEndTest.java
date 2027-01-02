@@ -22,13 +22,13 @@ import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
-import io.valkyrja.application.data.GrpcConfig;
-import io.valkyrja.application.entry.abstract_.WorkerGrpc;
-import io.valkyrja.application.entry.grpc.GrpcBridge;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
-import io.valkyrja.tests.fixtures.application.entry.WorkerGrpcFixture;
+import io.valkyrja.grpc.application.data.GrpcConfig;
+import io.valkyrja.grpc.application.entry.abstract_.WorkerApp;
+import io.valkyrja.grpc.application.entry.grpc.GrpcBridge;
+import io.valkyrja.grpc.application.kernel.contract.ApplicationContract;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
+import io.valkyrja.tests.fixtures.grpc.application.entry.WorkerAppFixture;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -51,7 +51,7 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(20)
 final class GrpcNettyEndToEndTest {
 
-    private final WorkerGrpc entry = new WorkerGrpcFixture();
+    private final WorkerApp entry = new WorkerAppFixture();
 
     private static final MethodDescriptor.Marshaller<byte[]> BYTES =
             GrpcBridge.ByteMarshaller.INSTANCE;

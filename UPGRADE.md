@@ -72,7 +72,14 @@ public class OrdersEntry extends App<ApplicationContract> {
 
     @Override
     public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
-        return new Valkyrja(container, config);
+        return new OrdersApplication(container, config);
+    }
+}
+
+public class OrdersApplication extends io.valkyrja.application.kernel.abstract_.Valkyrja {
+
+    public OrdersApplication(ContainerContract container, ConfigContract config) {
+        super(container, config);
     }
 }
 ```
@@ -80,7 +87,8 @@ public class OrdersEntry extends App<ApplicationContract> {
 An entry class that serves HTTP extends `io.valkyrja.http.application.entry.abstract_.App`
 instead, or `WorkerApp` of the same package for a server. Each one builds the HTTP
 application, and it binds the HTTP config. An entry class that runs commands extends
-`io.valkyrja.cli.application.entry.App`, which does the same for the CLI.
+`io.valkyrja.cli.application.entry.App`, and one that serves gRPC extends
+`io.valkyrja.grpc.application.entry.abstract_.App`. Each does the same for its protocol.
 
 #### The entry points are instances
 
@@ -177,6 +185,21 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
    `ApplicationInvalidTimezoneIdException` for it. In version 26 the application ran in the
    zone `GMT` without an error.
    The ids of Java are case-sensitive, so write `UTC` and not `utc`.
+
+#### The shared application classes are abstract
+
+This change affects code that names `io.valkyrja.application.kernel.Valkyrja` or
+`io.valkyrja.application.kernel.ChildApplication`, which version 27 removes. Use the class of
+your protocol:
+
+| Protocol | Application                                    | Child application                                      |
+| :------- | :--------------------------------------------- | :----------------------------------------------------- |
+| HTTP     | `io.valkyrja.http.application.kernel.Valkyrja` | `io.valkyrja.http.application.kernel.ChildApplication` |
+| CLI      | `io.valkyrja.cli.application.kernel.Valkyrja`  | None                                                   |
+| gRPC     | `io.valkyrja.grpc.application.kernel.Valkyrja` | `io.valkyrja.grpc.application.kernel.ChildApplication` |
+
+A class of your own that serves no protocol extends
+`io.valkyrja.application.kernel.abstract_.Valkyrja`.
 
 ### Http
 
@@ -1044,6 +1067,66 @@ output.withIsQuiet(false).withExitCode(0).withMessages(message).writeMessages();
 ```
 
 ### Grpc
+
+#### The gRPC application classes move to `io.valkyrja.grpc.application`
+
+This change affects every application that serves gRPC. Replace each name. A name in the
+table starts at `io.valkyrja.`:
+
+| Version 26                                              | Version 27                                                   |
+| :------------------------------------------------------ | :----------------------------------------------------------- |
+| `application.data.contract.GrpcConfigContract`          | `grpc.application.data.contract.GrpcConfigContract`          |
+| `application.data.GrpcConfig`                           | `grpc.application.data.GrpcConfig`                           |
+| `application.entry.Grpc`                                | `grpc.application.entry.App`                                 |
+| `application.entry.abstract_.WorkerGrpc`                | `grpc.application.entry.abstract_.WorkerApp`                 |
+| `application.entry.grpc.GrpcBridge`                     | `grpc.application.entry.grpc.GrpcBridge`                     |
+| `application.entry.jetty.JettyGrpc`                     | `grpc.application.entry.jetty.JettyApp`                      |
+| `application.entry.netty.NettyGrpc`                     | `grpc.application.entry.netty.NettyApp`                      |
+| `application.entry.tomcat.TomcatGrpc`                   | `grpc.application.entry.tomcat.TomcatApp`                    |
+| `application.provider.GrpcApplicationComponentProvider` | `grpc.application.provider.GrpcApplicationComponentProvider` |
+
+Generate the cache again, because the generated data can name an old class.
+
+#### A component provider with gRPC routes implements the gRPC contract
+
+This change affects an application with a component provider that returns a route provider
+from `getGrpcProviders()`. A gRPC application reads that method only on a provider that
+implements `io.valkyrja.grpc.application.provider.contract.ComponentProviderContract`.
+
+Warning: the application gets no error for a provider that does not implement it. The
+routes are absent, and each call to one gets `UNIMPLEMENTED`.
+
+The contract extends the shared one, so the class changes one name:
+
+```java
+// Before
+public class AppComponentProvider
+        implements io.valkyrja.application.provider.contract.ComponentProviderContract {}
+
+// After
+public class AppComponentProvider
+        implements io.valkyrja.grpc.application.provider.contract.ComponentProviderContract {}
+```
+
+A provider with routes of more than one protocol implements the contract of each protocol.
+
+#### A gRPC entry class builds the gRPC application
+
+This change affects an entry class that overrides a method of a gRPC entry, a server adapter
+that calls one, and an entry class that extends the shared `App` to serve gRPC. Extend a class
+of `io.valkyrja.grpc.application.entry`. The gRPC contract is
+`io.valkyrja.grpc.application.kernel.contract.ApplicationContract`:
+
+- `getApplication()`, `start()`, `app()`, `bootstrap()` and `getChildApplication()` return the
+  gRPC contract.
+- `bootstrapServices()`, `bindApplication()`, `bootstrapParentServices()`, `dispatch()`,
+  `dispatchStreaming()`, `getChildContainer()`, `getChildApplication()` and
+  `bootstrapChildContainer()` take it. So do `registry()` and `handler()` of `GrpcBridge`.
+- `bootstrapChildContainer()` binds the application under both contracts.
+- `bootstrapThrowableHandler()` still takes the shared `ApplicationContract`.
+
+Only these classes bind `GrpcConfigContract` and the gRPC contract of the application. The
+routing of gRPC needs both.
 
 #### `ServiceHandlerContract` renames `sending()` to `send()`
 

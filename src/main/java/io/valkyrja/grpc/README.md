@@ -11,9 +11,10 @@ sub-components.
 | `routing`     | The route, the service map, the collector, the router, and the route stages                          |
 | `middleware`  | The other middleware stages and their handlers                                                       |
 | `server`      | The service handler and the adapter contract                                                         |
-| `application` | The gRPC application contract and the gRPC component provider contract                               |
+| `application` | The gRPC application, its entry classes, its component provider, and its config                      |
 
-The component references no gRPC library and no generated protobuf type. A
+Only the entry classes in `application` reference a gRPC library, which is grpc-java. The rest
+of the component references none, and no part references a generated protobuf type. A
 message crosses the boundary as an `Object`, and the handler of the application
 decodes it. An adapter connects a gRPC server to the component.
 
@@ -182,7 +183,7 @@ type.
 A route provider returns the controller classes and any prebuilt route.
 `io.valkyrja.grpc.routing.provider.contract.GrpcRouteProviderContract` declares
 the two methods, and a component provider returns its route providers from
-`getGrpcProviders`. The [application component](../application/README.md)
+`getGrpcProviders`. The [gRPC application](application/README.md#the-application)
 describes the providers.
 
 ## The call
@@ -366,11 +367,11 @@ the library used to deliver the call. Two guarantees follow. The delivery of a
 call returns without a wait, and the library reaches the framework with a later
 event for the same call while the handler runs.
 
-`io.valkyrja.application.entry.grpc.GrpcBridge` implements the bridge for
+`io.valkyrja.grpc.application.entry.grpc.GrpcBridge` implements the bridge for
 grpc-java. It depends on `io.grpc` alone, so every grpc-java transport shares
-it. `NettyGrpc`, `JettyGrpc`, and `TomcatGrpc` build on it, and each one
+it. `NettyApp`, `JettyApp`, and `TomcatApp` build on it, and each one
 declares its own SDK as `compileOnly`. The
-[application component](../application/README.md) describes the entry classes.
+[gRPC application](application/README.md) describes the entry classes.
 
 `GrpcConfigContract.maxInboundMessages` bounds the inbound side, and the default
 is 1000. Under the buffered model the bridge rejects a call that exceeds the

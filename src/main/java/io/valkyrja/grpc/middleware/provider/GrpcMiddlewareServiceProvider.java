@@ -8,9 +8,9 @@
 
 package io.valkyrja.grpc.middleware.provider;
 
-import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
+import io.valkyrja.grpc.application.data.contract.GrpcConfigContract;
 import io.valkyrja.grpc.middleware.handler.CallReceivedHandler;
 import io.valkyrja.grpc.middleware.handler.ResponseSentHandler;
 import io.valkyrja.grpc.middleware.handler.SendingResponseHandler;
