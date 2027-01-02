@@ -139,7 +139,7 @@ final class CgiAppTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc", "-1", "9999999999999999999"})
+    @ValueSource(strings = {"abc", "-1", "+5", "9999999999999999999"})
     void getContentLengthRefusesALengthThatIsNotValid(String length) {
         var exception =
                 assertThrows(
@@ -194,6 +194,13 @@ final class CgiAppTest {
 
         assertThrows(
                 HttpRequestIncompleteBodyException.class, () -> new CgiApp().readBody(5, limit));
+    }
+
+    @Test
+    void discardInputReportsAnInputThatEndsFirst() {
+        input("hel");
+
+        assertThrows(HttpRequestIncompleteBodyException.class, () -> new CgiApp().discardInput(5));
     }
 
     @Test

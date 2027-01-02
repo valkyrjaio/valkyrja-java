@@ -100,20 +100,17 @@ public class CgiApp extends App {
             return 0;
         }
 
-        long length;
+        // parseLong() accepts a sign, and CGI defines digits only
+        if (!value.matches("[0-9]+")) {
+            throw new HttpRequestInvalidContentLengthException("Invalid content length: " + value);
+        }
 
         try {
-            length = Long.parseLong(value);
+            return Long.parseLong(value);
         } catch (NumberFormatException e) {
             throw new HttpRequestInvalidContentLengthException(
                     "Invalid content length: " + value, e);
         }
-
-        if (length < 0) {
-            throw new HttpRequestInvalidContentLengthException("Invalid content length: " + value);
-        }
-
-        return length;
     }
 
     /**
