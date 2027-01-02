@@ -6,9 +6,10 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.provider;
+package io.valkyrja.cli.application.provider;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.application.provider.ApplicationComponentProvider;
 import io.valkyrja.application.provider.contract.ComponentProviderContract;
 import io.valkyrja.cli.interaction.provider.CliInteractionComponentProvider;
 import io.valkyrja.cli.middleware.provider.CliMiddlewareComponentProvider;

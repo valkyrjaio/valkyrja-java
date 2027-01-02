@@ -3,7 +3,7 @@
 ## Introduction
 
 The CLI component runs a command from the arguments of the process. It holds
-five sub-components.
+these sub-components.
 
 | Sub-component | Holds                                                                                  |
 | :------------ | :------------------------------------------------------------------------------------- |
@@ -11,14 +11,13 @@ five sub-components.
 | `routing`     | The route, the collection, the collector, the caster, the router, and the route stages |
 | `middleware`  | The other middleware stages and their handlers                                         |
 | `server`      | The input handler, the built-in commands, and the exiter                               |
-| `application` | The CLI application contract and the CLI component provider contract                   |
+| `application` | The CLI application, its config, its component provider and its entry class            |
 
-`io.valkyrja.application.entry.Cli` starts the component. The
-[application component](../application/README.md) describes the entry classes
-and the config.
+`io.valkyrja.cli.application.entry.App` starts the component. The
+[CLI application](application/README.md) describes the entry class and the config.
 
 ```java
-new Cli().run(new CliConfig(), args);
+new App().run(new CliConfig(), args);
 ```
 
 ## The input

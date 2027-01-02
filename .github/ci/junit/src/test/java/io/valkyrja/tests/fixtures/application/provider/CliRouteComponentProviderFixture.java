@@ -9,7 +9,6 @@
 package io.valkyrja.tests.fixtures.application.provider;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
-import io.valkyrja.application.provider.contract.ComponentProviderContract;
 import io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
 import io.valkyrja.event.provider.contract.ListenerProviderContract;
@@ -19,10 +18,12 @@ import io.valkyrja.tests.fixtures.cli.routing.provider.CliRouteProviderFixture;
 import java.util.List;
 
 /** Test component provider supplying a single CLI route provider. */
-public final class CliRouteComponentProviderFixture implements ComponentProviderContract {
+public final class CliRouteComponentProviderFixture
+        implements io.valkyrja.cli.application.provider.contract.ComponentProviderContract {
 
     @Override
-    public List<ComponentProviderContract> getComponentProviders(ApplicationContract app) {
+    public List<io.valkyrja.application.provider.contract.ComponentProviderContract>
+            getComponentProviders(ApplicationContract app) {
         return List.of();
     }
 

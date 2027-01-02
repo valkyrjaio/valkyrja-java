@@ -6,8 +6,9 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.data.contract;
+package io.valkyrja.cli.application.data.contract;
 
+import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.cli.middleware.contract.InputReceivedMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ProcessExitingMiddlewareContract;
 import io.valkyrja.cli.middleware.contract.ThrowableCaughtMiddlewareContract;

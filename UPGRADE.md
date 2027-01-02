@@ -250,7 +250,7 @@ the contract, so each one throws `ContainerInvalidReferenceException` without th
 Bind the contract in your entry class:
 
 ```java
-public class OrdersCli extends Cli {
+public class OrdersCli extends io.valkyrja.cli.application.entry.App {
 
     @Override
     public void bindConfig(ConfigContract config, ContainerContract container) {
@@ -835,6 +835,61 @@ status code 413.
    ran the application with an empty form.
 
 ### Cli
+
+#### The CLI application classes move to `io.valkyrja.cli.application`
+
+This change affects every application that runs commands. Replace each name. A name in the
+table starts at `io.valkyrja.`:
+
+| Version 26                                             | Version 27                                                 |
+| :----------------------------------------------------- | :--------------------------------------------------------- |
+| `application.data.contract.CliConfigContract`          | `cli.application.data.contract.CliConfigContract`          |
+| `application.data.CliConfig`                           | `cli.application.data.CliConfig`                           |
+| `application.entry.Cli`                                | `cli.application.entry.App`                                |
+| `application.provider.CliApplicationComponentProvider` | `cli.application.provider.CliApplicationComponentProvider` |
+
+Generate the cache again, because the generated data can name an old class.
+
+#### A component provider with commands implements the CLI contract
+
+This change affects an application with a component provider that returns a route provider
+from `getCliProviders()`. A CLI application reads that method only on a provider that
+implements `io.valkyrja.cli.application.provider.contract.ComponentProviderContract`.
+
+Warning: the application gets no error for a provider that does not implement it. The
+commands are absent, and each one is unknown.
+
+The contract extends the shared one, so the class changes one name:
+
+```java
+// Before
+public class AppComponentProvider
+        implements io.valkyrja.application.provider.contract.ComponentProviderContract {}
+
+// After
+public class AppComponentProvider
+        implements io.valkyrja.cli.application.provider.contract.ComponentProviderContract {}
+```
+
+A provider with HTTP routes and commands implements the contract of each protocol.
+
+#### The CLI entry class builds the CLI application
+
+This change affects an entry class that overrides `getApplication()` of `Cli`, or that
+extends the shared `App` to run a command. Extend `io.valkyrja.cli.application.entry.App`.
+Its `getApplication()`, `start()` and `app()` return
+`io.valkyrja.cli.application.kernel.contract.ApplicationContract`.
+
+Only this class binds `CliConfigContract`. An application that starts through another entry
+class, and that resolves the contract, binds it in `bindConfig()` of its entry class.
+
+#### `CliConfig` lists no HTTP component
+
+This change affects an application that keeps the default `providers` of `CliConfig`, and
+whose commands resolve an HTTP service. The default is now
+`CliApplicationComponentProvider`, which loads no HTTP component. Such a command boots the
+HTTP application. See
+[The CLI Application](src/main/java/io/valkyrja/cli/application/README.md#the-application).
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
 

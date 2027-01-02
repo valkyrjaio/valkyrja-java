@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
-import io.valkyrja.application.provider.CliApplicationComponentProvider;
 import io.valkyrja.application.provider.CliWithHttpApplicationComponentProvider;
+import io.valkyrja.cli.application.provider.CliApplicationComponentProvider;
 import io.valkyrja.http.message.provider.HttpMessageComponentProvider;
 import io.valkyrja.http.middleware.provider.HttpMiddlewareComponentProvider;
 import io.valkyrja.http.routing.provider.HttpRoutingCliComponentProvider;

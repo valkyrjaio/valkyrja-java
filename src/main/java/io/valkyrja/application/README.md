@@ -21,12 +21,12 @@ This document covers each part.
 An entry class starts one protocol. `io.valkyrja.application.entry.abstract_.App` holds
 the boot that every entry class shares.
 
-The [HTTP application](../http/application/README.md) holds the entry classes for HTTP.
-This component holds the entry classes for the CLI and for gRPC:
+The [HTTP application](../http/application/README.md) and the
+[CLI application](../cli/application/README.md) hold the entry classes of their protocols.
+This component holds the entry classes for gRPC:
 
 | Class                                             | Runtime             | Boots     |
 | :------------------------------------------------ | :------------------ | :-------- |
-| `io.valkyrja.application.entry.Cli`               | The command line    | Once      |
 | `io.valkyrja.application.entry.Grpc`              | One call, or a test | Each call |
 | `io.valkyrja.application.entry.jetty.JettyGrpc`   | Jetty               | Once      |
 | `io.valkyrja.application.entry.netty.NettyGrpc`   | Netty               | Once      |
@@ -43,7 +43,7 @@ which dispatches one call.
 public final class OrdersCommand {
 
     public static void main(String[] args) {
-        new Cli().run(new CliConfig(), args);
+        new App().run(new CliConfig(), args);
     }
 }
 ```
@@ -82,13 +82,12 @@ every application.
 
 Three contracts extend it, one for each protocol.
 
-The [HTTP application](../http/application/README.md) describes `HttpConfigContract`.
-`CliConfigContract` adds `applicationName`,
-`defaultCommandName`, and one list for each of the six CLI middleware stages.
+The [HTTP application](../http/application/README.md) describes `HttpConfigContract`, and
+the [CLI application](../cli/application/README.md) describes `CliConfigContract`.
 `GrpcConfigContract` adds `port`, `maxInboundMessages`, and one list for each of
 the seven gRPC middleware stages.
 
-Each contract has a record that implements it, such as `Config`, `CliConfig`, and
+Each contract has a record that implements it, such as `Config` and
 `GrpcConfig`. The no-argument constructor of each record holds
 the defaults.
 
@@ -96,11 +95,10 @@ Warning: `key` has no default, and the no-argument constructor sets an empty str
 default key is a published key, because every installation of the framework carries the
 same one. Set `key` to a secret of your own where the application uses it.
 
-| Config       | Port    | Component provider                        |
-| :----------- | :------ | :---------------------------------------- |
-| `Config`     | —       | `ApplicationComponentProvider`            |
-| `CliConfig`  | —       | `CliWithHttpApplicationComponentProvider` |
-| `GrpcConfig` | `50051` | `GrpcApplicationComponentProvider`        |
+| Config       | Port    | Component provider                 |
+| :----------- | :------ | :--------------------------------- |
+| `Config`     | —       | `ApplicationComponentProvider`     |
+| `GrpcConfig` | `50051` | `GrpcApplicationComponentProvider` |
 
 `GrpcConfig` reads `maxInboundMessages` as
 `GrpcConfigContract.DEFAULT_MAX_INBOUND_MESSAGES`, which is `1000`, when the
@@ -119,9 +117,9 @@ public record AppCliConfig(...) implements CliConfigContract {}
 ```
 
 Warning: the container publishes the config under the contract it implements.
-`App.bindConfig` binds `ConfigContract`, and it binds `CliConfigContract` or
-`GrpcConfigContract` when the config implements that contract. The HTTP entry classes
-bind `HttpConfigContract`. Resolve the config through a contract, and
+`App.bindConfig` binds `ConfigContract`, and it binds `GrpcConfigContract` when the config
+implements that contract. The entry classes of HTTP and of the CLI bind the contract of
+their own protocol. Resolve the config through a contract, and
 never through the record.
 
 ```java
@@ -202,8 +200,10 @@ A component provider returns the component providers it depends on from
 `getComponentProviders`, and its own providers from the other five methods.
 
 Warning: an HTTP application reads `getHttpProviders` only on a provider that implements the
-contract of the [HTTP application](../http/application/README.md). It ignores the method of
-any other provider, and it reports no error.
+contract of the [HTTP application](../http/application/README.md), and a CLI application
+reads `getCliProviders` only on a provider that implements the contract of the
+[CLI application](../cli/application/README.md). Each one ignores the method of any other
+provider, and it reports no error.
 
 ### Loading order
 
@@ -248,11 +248,8 @@ The kernel caches each list after the first call, so the walk runs once.
 | `ApplicationComponentProvider`            | The container and the event components                                     |
 | `HttpApplicationComponentProvider`        | The application component, the four HTTP components, and the log component |
 | `CliApplicationComponentProvider`         | The application component, the four CLI components, and the log component  |
-| `CliWithHttpApplicationComponentProvider` | The CLI providers, and the HTTP components                                 |
+| `CliWithHttpApplicationComponentProvider` | The CLI application provider, and the HTTP components                      |
 | `GrpcApplicationComponentProvider`        | The application component, and the three gRPC components                   |
-
-`CliWithHttpApplicationComponentProvider` is the default of `CliConfig`, so a
-command reaches an HTTP service.
 
 Warning: the framework registers no `http:list` command, and two things stop it.
 `HttpRoutingCliRouteProvider` returns

@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.unit.application.provider;
+package io.valkyrja.tests.unit.cli.application.provider;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
 
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.provider.ApplicationComponentProvider;
-import io.valkyrja.application.provider.CliApplicationComponentProvider;
+import io.valkyrja.cli.application.provider.CliApplicationComponentProvider;
 import io.valkyrja.cli.interaction.provider.CliInteractionComponentProvider;
 import io.valkyrja.cli.middleware.provider.CliMiddlewareComponentProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingComponentProvider;

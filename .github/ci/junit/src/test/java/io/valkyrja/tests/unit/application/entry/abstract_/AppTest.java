@@ -16,9 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.valkyrja.application.data.CliConfig;
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
@@ -168,18 +166,6 @@ final class AppTest {
         assertSame(config, container.getSingleton(ConfigContract.class));
         assertSame(container, container.getSingleton(ContainerContract.class));
         assertTrue(container.isSingleton(ContainerDataContract.class));
-    }
-
-    @Test
-    void bootstrapServicesBindsCliConfig() {
-        var container = new Container();
-        var config = new CliConfig();
-        var app = entry.getApplication(container, config);
-
-        entry.bootstrapServices(app, container, config);
-
-        assertTrue(container.isSingleton(CliConfigContract.class));
-        assertSame(config, container.getSingleton(CliConfigContract.class));
     }
 
     @Test

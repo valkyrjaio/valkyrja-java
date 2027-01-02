@@ -6,27 +6,26 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.application.entry;
+package io.valkyrja.cli.application.entry;
 
-import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
-import io.valkyrja.application.entry.abstract_.App;
-import io.valkyrja.application.kernel.Valkyrja;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.cli.application.data.contract.CliConfigContract;
+import io.valkyrja.cli.application.kernel.Valkyrja;
+import io.valkyrja.cli.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.input.contract.InputContract;
 import io.valkyrja.cli.interaction.input.factory.InputFactory;
 import io.valkyrja.cli.server.handler.contract.InputHandlerContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 
-public class Cli extends App<ApplicationContract> {
+public class App extends io.valkyrja.application.entry.abstract_.App<ApplicationContract> {
 
     public void run(CliConfigContract config, String[] args) {
-
         ApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
 
-        InputHandlerContract handler = container.getSingleton(InputHandlerContract.class);
+        bootstrapThrowableHandler(app, container);
 
+        InputHandlerContract handler = container.getSingleton(InputHandlerContract.class);
         InputContract input = getInput(config, args);
 
         handler.run(input);
@@ -40,5 +39,21 @@ public class Cli extends App<ApplicationContract> {
     @Override
     public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
         return new Valkyrja(container, config);
+    }
+
+    @Override
+    public void bindConfig(ConfigContract config, ContainerContract container) {
+        super.bindConfig(config, container);
+
+        if (config instanceof CliConfigContract cliConfig) {
+            container.setSingleton(CliConfigContract.class, cliConfig);
+        }
+    }
+
+    @Override
+    public void bindApplication(ApplicationContract app, ContainerContract container) {
+        super.bindApplication(app, container);
+
+        container.setSingleton(ApplicationContract.class, app);
     }
 }
