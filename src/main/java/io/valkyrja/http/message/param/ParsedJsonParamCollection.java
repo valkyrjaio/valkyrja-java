@@ -11,6 +11,8 @@ package io.valkyrja.http.message.param;
 import io.valkyrja.http.message.param.abstract_.ParamCollection;
 import io.valkyrja.http.message.param.contract.ParsedJsonParamCollectionContract;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +20,9 @@ import org.jspecify.annotations.Nullable;
 
 public class ParsedJsonParamCollection extends ParamCollection
         implements ParsedJsonParamCollectionContract {
+
+    /** Whether the collection holds the elements of a JSON array. */
+    private boolean isArray = false;
 
     public ParsedJsonParamCollection(Map<String, Object> params) {
         super(params);
@@ -36,12 +41,23 @@ public class ParsedJsonParamCollection extends ParamCollection
         Map<String, Object> params = new LinkedHashMap<>();
         data.forEach(value -> params.put(String.valueOf(params.size()), value));
 
-        return fromArray(params);
+        ParsedJsonParamCollection collection = fromArray(params);
+        collection.isArray = true;
+
+        return collection;
     }
 
     @Override
     public @Nullable Object get(String key) {
         return params.getOrDefault(key, null);
+    }
+
+    @Override
+    public List<@Nullable Object> getValues(String key) {
+        // A JSON object can have the names of an array, such as "0", so the names do not tell
+        return get(key) instanceof ParsedJsonParamCollection collection && collection.isArray
+                ? Collections.unmodifiableList(new ArrayList<>(collection.params.values()))
+                : super.getValues(key);
     }
 
     @Override

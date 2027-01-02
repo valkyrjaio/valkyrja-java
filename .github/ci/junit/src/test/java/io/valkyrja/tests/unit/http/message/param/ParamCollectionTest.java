@@ -59,6 +59,18 @@ final class ParamCollectionTest {
     }
 
     @Test
+    void getValuesGivesAListOfTheOneValue() {
+        var params = new java.util.LinkedHashMap<String, Object>();
+        params.put("one", 1);
+        params.put("nil", null);
+        var collection = new ServerParamCollection(params);
+
+        assertEquals(List.of(1), collection.getValues("one"));
+        assertEquals(java.util.Collections.singletonList(null), collection.getValues("nil"));
+        assertEquals(List.of(), collection.getValues("missing"));
+    }
+
+    @Test
     void getOnlyAndGetAllExcept() {
         var collection = collection();
 
