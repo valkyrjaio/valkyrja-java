@@ -33,7 +33,7 @@ repositories {
 sourceSets {
     main {
         java {
-            srcDirs("../../../src/main/java")
+            srcDirs("../../../src/main/java", "../../../src/gleipnir/java")
         }
     }
     // The JUnit build's tests are the repo's other Java source tree; analyze them too.

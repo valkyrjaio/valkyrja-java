@@ -28,7 +28,7 @@ repositories {
 sourceSets {
     main {
         java {
-            srcDirs("../../../src/main/java")
+            srcDirs("../../../src/main/java", "../../../src/gleipnir/java")
         }
     }
     // The JUnit build's tests, compiled but never executed — ArchUnit reads the resulting

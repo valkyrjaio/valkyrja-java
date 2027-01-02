@@ -10,6 +10,15 @@ Before doing any work in this repo, read **both** canonical agent guides:
 They define the architecture, naming, testing, 100% coverage, CI, and the
 branch/commit/push/PR workflow this repo follows.
 
+## Source folders
+
+- `src/gleipnir/java` holds every contract, and the enums and the throwables
+  that the contracts name.
+- `src/main/java` holds the rest of the framework.
+
+Both folders use the same `io.valkyrja` packages, and the build puts them in
+one jar. Name both folders in a build or a script that reads the source.
+
 ## Test vectors
 
 The tests run the shared cases of [Forseti](https://github.com/valkyrjaio/forseti).

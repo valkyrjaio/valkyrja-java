@@ -28,7 +28,7 @@ repositories {
 sourceSets {
     main {
         java {
-            srcDirs("../../../src/main/java")
+            srcDirs("../../../src/main/java", "../../../src/gleipnir/java")
         }
     }
     // The tests that decide whether a mutant is noticed are those of the JUnit build.
@@ -111,7 +111,7 @@ tasks.register<JavaExec>("pitest") {
     args(
             "--classPath", sourceSets.test.get().runtimeClasspath.files.joinToString(","),
             "--mutableCodePaths", sourceSets.main.get().output.classesDirs.asPath,
-            "--sourceDirs", file("../../../src/main/java").canonicalPath,
+            "--sourceDirs", sourceSets.main.get().java.srcDirs.joinToString(",") { it.canonicalPath },
             "--targetClasses", "io.valkyrja.$component.*",
             "--excludedClasses", listOf(
                 "*.benchmark.*",

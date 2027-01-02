@@ -26,8 +26,9 @@ pitest_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$pitest_dir/../../.." && pwd)"
 
 # The name becomes part of a path that this script deletes
-if [[ ! "$component" =~ ^[a-z]+$ || ! -d "$root/src/main/java/io/valkyrja/$component" ]]; then
-  echo "$component is not a component of src/main/java/io/valkyrja." >&2
+if [[ ! "$component" =~ ^[a-z]+$ ]] \
+  || [[ ! -d "$root/src/main/java/io/valkyrja/$component" && ! -d "$root/src/gleipnir/java/io/valkyrja/$component" ]]; then
+  echo "$component is not a component of src/main/java/io/valkyrja or src/gleipnir/java/io/valkyrja." >&2
   exit 1
 fi
 

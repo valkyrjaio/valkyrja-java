@@ -32,6 +32,14 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
+sourceSets {
+    main {
+        java {
+            srcDir("src/gleipnir/java")
+        }
+    }
+}
+
 repositories {
     mavenCentral()
 }
