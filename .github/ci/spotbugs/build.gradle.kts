@@ -54,7 +54,7 @@ dependencies {
     compileOnly("org.jspecify:jspecify:1.0.1")
     compileOnly("io.grpc:grpc-api:1.86.0")
 
-    // Compile the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Compile the optional worker adapters of each application.entry package.
     compileOnly("org.eclipse.jetty:jetty-server:12.1.16")
     compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     compileOnly("io.netty:netty-codec-http:4.2.22.Final")

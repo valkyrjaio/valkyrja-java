@@ -54,7 +54,7 @@ dependencies {
     testImplementation("io.grpc:grpc-netty-shaded:1.86.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // Runtime-entry SDKs for the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Runtime-entry SDKs for the optional worker adapters of each application.entry package.
     // compileOnly so the main src (the adapters) compiles; testImplementation so the smoke tests can
     // boot the real servers. Not framework dependencies — the published artifact keeps them
     // compileOnly (non-transitive).
@@ -93,11 +93,11 @@ tasks.test {
 
 // Exclude non-unit-testable infra:
 //  - benchmark harnesses are performance tooling, not production logic.
-//  - the worker-runtime entry adapters (exchange/jetty/netty/tomcat) are bootstrap glue whose
+//  - the worker-runtime entry adapters (the JDK server, jetty, netty and tomcat) are bootstrap glue whose
 //    run() starts persistent, non-daemon servers that block forever (server.join() /
 //    awaitTermination() / await()) with JVM shutdown hooks — they cannot be exercised to full
 //    branch coverage from a unit test without leaking the server / hanging the test JVM. The
-//    reusable logic they build on (WorkerHttp / WorkerGrpc / GrpcBridge) is covered directly,
+//    reusable logic they build on (WorkerApp / WorkerGrpc / GrpcBridge) is covered directly,
 //    and the adapters are exercised by the smoke tests. Package globs also drop the anonymous
 //    inner classes the HTTP adapters generate (handlers / servlets / channel initializers).
 //  - Exiter and Logger each carry exactly one branch no test can take. Exiter#exit guards a real
@@ -113,7 +113,7 @@ tasks.test {
 // `.github/ci/pitest/build.gradle.kts`, because PIT runs the code that it changes.
 val coverageExclusions = listOf(
         "**/benchmark/**",
-        "**/application/entry/exchange/**",
+        "**/http/application/entry/App.class",
         "**/application/entry/jetty/**",
         "**/application/entry/netty/**",
         "**/application/entry/tomcat/**",

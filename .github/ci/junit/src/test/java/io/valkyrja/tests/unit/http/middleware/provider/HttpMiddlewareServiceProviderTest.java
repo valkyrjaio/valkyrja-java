@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.http.middleware.handler.contract.RequestReceivedHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;

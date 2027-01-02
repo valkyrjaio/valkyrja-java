@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.entry.abstract_.WorkerGrpc;
-import io.valkyrja.application.kernel.ChildApplication;
+import io.valkyrja.application.kernel.abstract_.ChildApplication;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.grpc.message.call.ServiceCall;

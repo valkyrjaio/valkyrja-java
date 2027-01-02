@@ -8,7 +8,7 @@
 
 package io.valkyrja.bifrost.cli.http.data.contract;
 
-import io.valkyrja.application.data.contract.HttpConfigContract;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 
 public interface CliHttpConfigContract {
 

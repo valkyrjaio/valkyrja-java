@@ -44,11 +44,11 @@ single branch. Each entry below therefore drops every line and every branch
 that the entry names:
 
 - `**/benchmark/**` — performance harnesses rather than production logic.
-- `**/application/entry/exchange/**`, `**/application/entry/jetty/**`,
+- `**/http/application/entry/App.class`, `**/application/entry/jetty/**`,
   `**/application/entry/netty/**`, `**/application/entry/tomcat/**` —
   bootstrap glue that starts a live server. The jetty, netty, and tomcat
-  adapters then block on the server. The exchange adapters return with the
-  server still listening. The `grpc` and `abstract_` entry packages stay
+  adapters then block on the server. The entry on the JDK server returns with
+  the server still listening. The `grpc`, `cgi` and `abstract_` entry packages stay
   measured.
 - `**/cli/server/support/Exiter.class` — the class guards a real
   `System.exit`. The true arm of that guard stops the test JVM.

@@ -19,10 +19,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.valkyrja.application.data.HttpConfig;
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.http.application.data.HttpConfig;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.EmptyResponse;
 import io.valkyrja.http.message.uri.Uri;

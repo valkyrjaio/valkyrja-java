@@ -8,7 +8,17 @@
 
 package io.valkyrja.tests.fixtures.application.entry;
 
+import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.entry.abstract_.App;
+import io.valkyrja.application.kernel.Valkyrja;
+import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.container.manager.contract.ContainerContract;
 
-/** An entry class that adds nothing to the shared boot. */
-public final class AppFixture extends App {}
+/** An entry class that adds only the application to the shared boot. */
+public final class AppFixture extends App<ApplicationContract> {
+
+    @Override
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
+        return new Valkyrja(container, config);
+    }
+}

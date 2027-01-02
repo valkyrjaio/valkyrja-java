@@ -57,12 +57,35 @@ published key too. Replace it.
 Warning: the framework does not check the key. Code that encrypts or signs with an empty key
 can run without an error, so make your application fail when the key is empty.
 
+#### The shared `App` and `Valkyrja` classes change
+
+This change affects a class of yours that extends
+`io.valkyrja.application.entry.abstract_.App`. The class has a type parameter for the
+application that it builds, and `getApplication()` is abstract:
+
+```java
+// Before
+public class OrdersEntry extends App {}
+
+// After
+public class OrdersEntry extends App<ApplicationContract> {
+
+    @Override
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
+        return new Valkyrja(container, config);
+    }
+}
+```
+
+An entry class that serves HTTP extends `io.valkyrja.http.application.entry.abstract_.App`
+instead, or `WorkerApp` of the same package for a server. Each one builds the HTTP
+application, and it binds the HTTP config.
+
 #### The entry points are instances
 
-This change affects every application. Each method of the entry classes in
-`io.valkyrja.application.entry` is now an instance method, except
-`App.getAppStart()`. A static method has no override, so version 26 ran the method of
-the framework and ignored yours without an error.
+This change affects every application. Each method of the entry classes is now an
+instance method, except `App.getAppStart()`. A static method has no override, so version
+26 ran the method of the framework and ignored yours without an error.
 
 1. Construct the entry point, and call the method on it:
 
@@ -71,7 +94,7 @@ the framework and ignored yours without an error.
    ExchangeHttp.run(new HttpConfig());
 
    // After
-   new ExchangeHttp().run(new HttpConfig());
+   new io.valkyrja.http.application.entry.App().run(new HttpConfig());
    ```
 
    A class of yours that extends an entry class constructs itself in `main()`, which
@@ -89,8 +112,9 @@ the framework and ignored yours without an error.
    }
    ```
 
-   `App`, `WorkerHttp` and `WorkerGrpc` are abstract. Where your code calls a step on one
-   of them, extend the class, or construct a concrete entry such as `ExchangeHttp`.
+   The classes of `entry.abstract_` are abstract. Where your code calls a step on one of
+   them, extend the class, or construct a concrete entry such as
+   `io.valkyrja.http.application.entry.App`.
 
 2. In a class of yours that extends an entry class, find each method that has the name of
    a method of the framework. Make it public, remove `static`, and add `@Override`:
@@ -104,7 +128,7 @@ the framework and ignored yours without an error.
    }
 
    // After
-   public class OrdersHttp extends ExchangeHttp {
+   public class OrdersHttp extends io.valkyrja.http.application.entry.App {
 
        @Override
        public void bootstrapThrowableHandler(
@@ -139,7 +163,7 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
    ApplicationContract app = Http.app(config);
 
    // After
-   Http entry = new Http();
+   CgiApp entry = new CgiApp();
    entry.bootstrapTimezone(config.timezone());
 
    ApplicationContract app = entry.app(config);
@@ -154,6 +178,124 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
    The ids of Java are case-sensitive, so write `UTC` and not `utc`.
 
 ### Http
+
+#### The HTTP application classes move to `io.valkyrja.http.application`
+
+This change affects every application that serves HTTP. Replace each name. A name in the
+table starts at `io.valkyrja.`:
+
+| Version 26                                              | Version 27                                                   |
+| :------------------------------------------------------ | :----------------------------------------------------------- |
+| `application.data.contract.HttpConfigContract`          | `http.application.data.contract.HttpConfigContract`          |
+| `application.data.HttpConfig`                           | `http.application.data.HttpConfig`                           |
+| `application.entry.Http`                                | `http.application.entry.cgi.CgiApp`                          |
+| `application.entry.abstract_.WorkerHttp`                | `http.application.entry.abstract_.WorkerApp`                 |
+| `application.entry.exchange.ExchangeHttp`               | `http.application.entry.App`                                 |
+| `application.entry.jetty.JettyHttp`                     | `http.application.entry.jetty.JettyApp`                      |
+| `application.entry.netty.NettyHttp`                     | `http.application.entry.netty.NettyApp`                      |
+| `application.entry.tomcat.TomcatHttp`                   | `http.application.entry.tomcat.TomcatApp`                    |
+| `application.provider.HttpApplicationComponentProvider` | `http.application.provider.HttpApplicationComponentProvider` |
+
+Generate the cache again, because the generated data can name an old class.
+
+#### A component provider with HTTP routes implements the HTTP contract
+
+This change affects an application with a component provider that returns a route provider
+from `getHttpProviders()`. An HTTP application reads that method only on a provider that
+implements `io.valkyrja.http.application.provider.contract.ComponentProviderContract`.
+
+Warning: the application gets no error for a provider that does not implement it. The
+routes are absent, and each one answers 404.
+
+The contract extends the shared one, so the class changes one name:
+
+```java
+// Before
+public class AppComponentProvider
+        implements io.valkyrja.application.provider.contract.ComponentProviderContract {}
+
+// After
+public class AppComponentProvider
+        implements io.valkyrja.http.application.provider.contract.ComponentProviderContract {}
+```
+
+#### `ExchangeCgiHttp` is gone
+
+This change affects an application that uses or extends
+`io.valkyrja.application.entry.exchange.ExchangeCgiHttp`. The class started the server of
+the JDK, and it never read or answered a request of that server.
+
+- For the server of the JDK, use `io.valkyrja.http.application.entry.App`. It boots once, and
+  it serves each request in a child container.
+- For a process that serves one request, use `io.valkyrja.http.application.entry.cgi.CgiApp`.
+
+```java
+// Before
+ExchangeCgiHttp.run(new HttpConfig());
+
+// After
+new io.valkyrja.http.application.entry.App().run(new HttpConfig());
+```
+
+`run()` of `App` declares `IOException`, so a caller declares or catches it.
+
+Warning: a service that holds the state of one request must not be in the parent container of
+`App`, because every request shares the parent.
+
+#### Only an HTTP entry class binds `HttpConfigContract`
+
+This change affects an application that starts through another entry class, with a config
+that implements `HttpConfigContract`. The HTTP middleware handlers and the router resolve
+the contract, so each one throws `ContainerInvalidReferenceException` without the binding.
+Bind the contract in your entry class:
+
+```java
+public class OrdersCli extends Cli {
+
+    @Override
+    public void bindConfig(ConfigContract config, ContainerContract container) {
+        super.bindConfig(config, container);
+
+        if (config instanceof HttpConfigContract httpConfig) {
+            container.setSingleton(HttpConfigContract.class, httpConfig);
+        }
+    }
+}
+```
+
+#### The HTTP entry classes build the HTTP application
+
+This change affects an entry class of yours that overrides or calls one of these methods.
+The HTTP contract is `io.valkyrja.http.application.kernel.contract.ApplicationContract`:
+
+| Method                                                                          | Change                                                                                 |
+| :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
+| `getApplication()`, `start()`, `app()` and `bootstrap()`                        | It returns the HTTP contract                                                           |
+| `getChildApplication()`                                                         | It takes and returns the HTTP contract                                                 |
+| `bootstrapParentServices()`, `getChildContainer()`, `dispatch()` and `handle()` | It takes the HTTP contract                                                             |
+| `bootstrapChildContainer()`                                                     | It takes the HTTP contract, and it binds the application under both contracts          |
+| `bootstrapServices()`                                                           | It takes the HTTP contract, and `bindConfig()` and `bindApplication()` do the bindings |
+
+`bootstrapThrowableHandler()` still takes the shared `ApplicationContract`. A class that
+overrides it and one of the methods above writes one of the two contracts with its package.
+
+#### `HttpApplicationComponentProvider` registers no CLI provider
+
+This change affects a CLI application that lists `HttpApplicationComponentProvider` and
+uses a service of `HttpRoutingCliComponentProvider`. Remove the HTTP provider from the CLI
+application, and boot the HTTP application in the command that reads it. Pass the HTTP
+config of your application, because it names your routes:
+
+```java
+import io.valkyrja.http.application.kernel.contract.ApplicationContract;
+import io.valkyrja.http.routing.collection.contract.RouteCollectionContract;
+
+ApplicationContract httpApp =
+        new io.valkyrja.http.application.entry.App().app(new AppHttpConfig());
+
+RouteCollectionContract routes =
+        httpApp.getContainer().getSingleton(RouteCollectionContract.class);
+```
 
 #### The UUID and VLID route patterns reject a value that no version generates
 
@@ -570,8 +712,8 @@ It also affects an application that calls or overrides one of these methods:
   `io.valkyrja.http.message.request.factory.RequestFactory`, with a body
 - `parse()`, `parseMultipart()` and `addPart()` of
   `io.valkyrja.http.message.request.factory.RequestBodyFactory`
-- `request()` of `io.valkyrja.application.entry.abstract_.WorkerHttp`
-- `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+- `request()` of `io.valkyrja.http.application.entry.abstract_.WorkerApp`
+- `readBody()` of `App`, `JettyApp` and `TomcatApp`
 
 Each method takes or returns the body as a `byte[]`. Version 26 used a `String`, which damaged an
 uploaded image.
@@ -674,7 +816,8 @@ status code 413.
 
    // After
    ServerRequestContract request =
-           new ExchangeHttp().getRequest(exchange, config.requestBodyLimit());
+           new io.valkyrja.http.application.entry.App()
+                   .getRequest(exchange, config.requestBodyLimit());
    ```
 
 3. In an entry of your own, keep no more than the limit. Read and discard the rest of a larger

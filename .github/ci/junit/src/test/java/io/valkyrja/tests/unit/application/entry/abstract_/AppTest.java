@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.application.entry.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -17,10 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.CliConfig;
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
 import io.valkyrja.application.kernel.Valkyrja;
@@ -30,6 +29,8 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.application.data.HttpConfig;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.support.time.Microtime;
 import io.valkyrja.tests.fixtures.application.entry.AppFixture;
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Test the {@link App} application entry point. */
 final class AppTest {
 
-    private final App entry = new AppFixture();
+    private final App<ApplicationContract> entry = new AppFixture();
 
     private String originalBasePath;
     private TimeZone originalTimezone;
@@ -165,6 +166,7 @@ final class AppTest {
 
         assertSame(app, container.getSingleton(ApplicationContract.class));
         assertSame(config, container.getSingleton(ConfigContract.class));
+        assertSame(container, container.getSingleton(ContainerContract.class));
         assertTrue(container.isSingleton(ContainerDataContract.class));
     }
 
@@ -181,15 +183,15 @@ final class AppTest {
     }
 
     @Test
-    void bootstrapServicesBindsHttpConfig() {
+    void bootstrapServicesBindsNoHttpConfig() {
         var container = new Container();
         var config = new HttpConfig();
         var app = entry.getApplication(container, config);
 
         entry.bootstrapServices(app, container, config);
 
-        assertTrue(container.isSingleton(HttpConfigContract.class));
-        assertSame(config, container.getSingleton(HttpConfigContract.class));
+        assertSame(config, container.getSingleton(ConfigContract.class));
+        assertFalse(container.isSingleton(HttpConfigContract.class));
     }
 
     @Test
@@ -205,7 +207,13 @@ final class AppTest {
         var steps = new ArrayList<String>();
         var container = new Container();
         var overriding =
-                new App() {
+                new App<ApplicationContract>() {
+                    @Override
+                    public ApplicationContract getApplication(
+                            ContainerContract container, ConfigContract config) {
+                        return new Valkyrja(container, config);
+                    }
+
                     @Override
                     public void defaultExceptionHandler() {
                         steps.add("exception handler");
@@ -260,7 +268,7 @@ final class AppTest {
 
     @Test
     void abstractClassIsInstantiableBySubclass() {
-        var instance = new App() {};
+        var instance = new AppFixture();
 
         assertInstanceOf(App.class, instance);
     }
