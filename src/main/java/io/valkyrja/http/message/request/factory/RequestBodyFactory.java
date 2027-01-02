@@ -47,7 +47,8 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class RequestBodyFactory {
 
-    private static final Pattern BOUNDARY = Pattern.compile("boundary=\"?([^\";]+)\"?");
+    private static final Pattern BOUNDARY =
+            Pattern.compile("boundary=\"?([^\";]+)\"?", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME = Pattern.compile("name=\"([^\"]*)\"");
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
 
@@ -56,7 +57,9 @@ public abstract class RequestBodyFactory {
      *
      * @param contentType the request's {@code Content-Type} header line, or {@code null}
      * @param body the raw request body, or {@code null}
-     * @return the parsed fields and files (both empty when nothing is parseable)
+     * @return the parsed fields and files (both empty for an empty body, or for a body that is not
+     *     a form)
+     * @throws HttpRequestInvalidFormBodyException if a multipart body cannot be parsed
      */
     public static ParsedRequestBody parse(@Nullable String contentType, byte @Nullable [] body) {
         String type = contentType != null ? contentType : "";
@@ -139,6 +142,7 @@ public abstract class RequestBodyFactory {
      * @param body the raw multipart body
      * @param boundary the boundary token
      * @return the parsed fields and files
+     * @throws HttpRequestInvalidFormBodyException if the body does not contain the boundary
      */
     protected static ParsedRequestBody parseMultipart(byte[] body, String boundary) {
         Map<String, List<String>> fields = new LinkedHashMap<>();

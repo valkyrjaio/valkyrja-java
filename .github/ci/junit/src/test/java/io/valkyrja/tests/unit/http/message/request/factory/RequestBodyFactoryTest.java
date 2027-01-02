@@ -124,6 +124,17 @@ final class RequestBodyFactoryTest {
     }
 
     @Test
+    void parseMultipartReadsTheBoundaryInAnyCase() {
+        String body = "--B\r\nContent-Disposition: form-data; name=\"a\"\r\n\r\nb\r\n--B--\r\n";
+
+        var parsed =
+                RequestBodyFactory.parse(
+                        "multipart/form-data; Boundary=B", body.getBytes(StandardCharsets.UTF_8));
+
+        assertEquals("b", parsed.parsedBody().get("a"));
+    }
+
+    @Test
     void parseMultipartWithoutBoundaryAndBodyIsEmpty() {
         var parsed = RequestBodyFactory.parse("multipart/form-data", new byte[0]);
 
