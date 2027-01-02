@@ -165,8 +165,13 @@ public abstract class WorkerGrpc extends App {
      * Commit the stream's initial headers exactly once. {@code SendingResponse} governs the
      * headers; at open the final status is unknown, so it runs against an OK shell whose initial
      * metadata is sent as the response headers.
+     *
+     * @param handler the service handler
+     * @param call the inbound call
+     * @param outbound the stream that receives the headers
+     * @param opened one flag that states whether the stream is open
      */
-    protected void openStream(
+    public void openStream(
             ServiceHandlerContract handler,
             ServiceCallContract call,
             OutboundStreamContract outbound,
