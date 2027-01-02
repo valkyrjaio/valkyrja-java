@@ -18,6 +18,7 @@ import io.valkyrja.http.routing.middleware.contract.RouteMatchedMiddlewareContra
 import io.valkyrja.http.routing.middleware.data.RouteMatchedResult;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.struct.request.contract.RequestStructContract;
+import io.valkyrja.http.struct.throwable.exception.HttpStructRepeatedFieldException;
 import org.jspecify.annotations.Nullable;
 
 public class RequestStructMiddleware implements RouteMatchedMiddlewareContract {
@@ -42,6 +43,8 @@ public class RequestStructMiddleware implements RouteMatchedMiddlewareContract {
             ServerRequestContract request, RouteContract route, RequestStructContract struct) {
         ResponseContract extra = ensureRequestHasNoExtraData(request, route, struct);
         if (extra != null) return extra;
+        ResponseContract repeated = ensureRequestRepeatsNoField(request, route, struct);
+        if (repeated != null) return repeated;
         return ensureRequestIsValid(request, route, struct);
     }
 
@@ -58,6 +61,24 @@ public class RequestStructMiddleware implements RouteMatchedMiddlewareContract {
         return new Response(
                 new io.valkyrja.http.message.stream.Stream(),
                 StatusCode.CONTENT_TOO_LARGE,
+                new HeaderCollection());
+    }
+
+    protected @Nullable ResponseContract ensureRequestRepeatsNoField(
+            ServerRequestContract request, RouteContract route, RequestStructContract struct) {
+        try {
+            struct.getDataFromRequest(request);
+        } catch (HttpStructRepeatedFieldException exception) {
+            return getRepeatedFieldErrorResponse(request, route, struct);
+        }
+        return null;
+    }
+
+    protected ResponseContract getRepeatedFieldErrorResponse(
+            ServerRequestContract request, RouteContract route, RequestStructContract struct) {
+        return new Response(
+                new io.valkyrja.http.message.stream.Stream(),
+                StatusCode.BAD_REQUEST,
                 new HeaderCollection());
     }
 

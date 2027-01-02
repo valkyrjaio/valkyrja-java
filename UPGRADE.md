@@ -775,7 +775,7 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 
 5. Catch `HttpMessageInvalidParamException` for a list that is empty or that holds `null`.
 
-6. Expect the first value of a repeated name from `get()`, and from a struct. For `?id=42&id=43`,
+6. Expect the first value of a repeated name from `get()`. For `?id=42&id=43`,
    `get("id")` gives `"42"`, and version 26 gave `"43"`.
 
 7. Read a list for each name from `parseUrlEncoded()` of `RequestBodyFactory`, from
@@ -853,6 +853,30 @@ extends it inherits the method.
 
 2. In a class for the parsed JSON, return the elements of the array for a name that holds a JSON
    array.
+
+#### A request struct refuses a repeated name, unless the field declares a list
+
+This change affects an application with a request struct for a query or a form, if a client
+can repeat a name, such as `id=1&id=2` or `tags[]=a&tags[]=b`. Version 26 gave the last
+value, and it dropped the others.
+
+1. Override `getListFields()` in the struct, and return the name of each field that holds a
+   list. Read such a field as a list, also for one value:
+
+   ```java
+   @Override
+   protected List<String> getListFields() {
+       return List.of("id", "tags[]");
+   }
+   ```
+
+   In `getValidationRules()`, read the field with `getValues()`, and give rules for each value.
+   The framework evaluates no rule until the struct overrides `validateAllRules()`.
+
+2. Declare a field of a form with the literal name that the form sends, such as `tags[]`.
+
+3. Otherwise, expect a 400 response for a repeated name. Override `validateOneValue()` in the
+   struct where the application must accept the request. The field then takes the first value.
 
 ### Cli
 

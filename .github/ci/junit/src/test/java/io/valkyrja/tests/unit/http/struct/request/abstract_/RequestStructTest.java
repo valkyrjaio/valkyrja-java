@@ -38,7 +38,7 @@ final class RequestStructTest {
                                 new ParsedBodyParamCollection(
                                         Map.of(
                                                 "name",
-                                                List.of("bob", "eve"),
+                                                List.of("bob"),
                                                 "email",
                                                 List.of("e"),
                                                 "extra",
@@ -55,8 +55,7 @@ final class RequestStructTest {
     void queryStructSelectsConfiguredFields() {
         ServerRequestContract request =
                 new ServerRequest()
-                        .withQueryParams(
-                                new QueryParamCollection(Map.of("page", List.of("2", "3"))));
+                        .withQueryParams(new QueryParamCollection(Map.of("page", List.of("2"))));
         var struct = new QueryStructFixture();
 
         assertEquals(Map.of("page", "2"), struct.getDataFromRequest(request));
