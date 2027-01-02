@@ -9,11 +9,13 @@
 package io.valkyrja.http.message.file;
 
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
+import io.valkyrja.http.message.file.enum_.UploadError;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileAlreadyMovedException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidDirectoryException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidUploadedFileException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileMoveFailureException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileUnableToWriteFileException;
+import io.valkyrja.http.message.file.throwable.exception.UploadedFileUploadErrorException;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.stream.contract.StreamContract;
 import java.io.File;
@@ -32,6 +34,7 @@ public class UploadedFile implements UploadedFileContract {
 
     protected @Nullable String file;
     protected @Nullable StreamContract stream;
+    protected UploadError uploadError;
     protected int size;
     protected String fileName;
     protected String mediaType;
@@ -42,13 +45,24 @@ public class UploadedFile implements UploadedFileContract {
             int size,
             @Nullable String fileName,
             @Nullable String mediaType) {
-        if (file == null && stream == null) {
+        this(file, stream, UploadError.OK, size, fileName, mediaType);
+    }
+
+    public UploadedFile(
+            @Nullable String file,
+            @Nullable StreamContract stream,
+            UploadError uploadError,
+            int size,
+            @Nullable String fileName,
+            @Nullable String mediaType) {
+        if (uploadError == UploadError.OK && file == null && stream == null) {
             throw new UploadedFileInvalidUploadedFileException(
                     "One of file or stream are required");
         }
 
         this.file = file;
         this.stream = stream;
+        this.uploadError = uploadError;
         this.size = size;
         this.fileName = fileName != null ? fileName : "";
         this.mediaType = mediaType != null ? mediaType : "";
@@ -56,13 +70,14 @@ public class UploadedFile implements UploadedFileContract {
 
     @Override
     public StreamContract getStream() {
+        validateNoUploadError();
         validateHasNotBeenMoved("Cannot retrieve stream after it has already been moved");
 
         if (this.stream != null) {
             return this.stream;
         }
 
-        // The constructor rejects a both-null file/stream and a non-null stream returned above, so
+        // A file with no upload error has a file or a stream, and a stream is returned above, so
         // file is always present here; requireNonNull both documents and enforces that invariant.
         String file = Objects.requireNonNull(this.file, "One of file or stream are required");
 
@@ -80,6 +95,7 @@ public class UploadedFile implements UploadedFileContract {
 
     @Override
     public void moveTo(String targetPath) {
+        validateNoUploadError();
         validateHasNotBeenMoved();
 
         String targetDirectory = getDirectoryName(targetPath);
@@ -121,6 +137,11 @@ public class UploadedFile implements UploadedFileContract {
     }
 
     @Override
+    public UploadError getError() {
+        return this.uploadError;
+    }
+
+    @Override
     public boolean hasClientFilename() {
         return !this.fileName.isEmpty();
     }
@@ -138,6 +159,12 @@ public class UploadedFile implements UploadedFileContract {
     @Override
     public String getClientMediaType() {
         return this.mediaType;
+    }
+
+    protected void validateNoUploadError() {
+        if (this.uploadError != UploadError.OK) {
+            throw new UploadedFileUploadErrorException(this.uploadError);
+        }
     }
 
     protected void validateHasNotBeenMoved() {

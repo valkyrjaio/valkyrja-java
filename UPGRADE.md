@@ -539,6 +539,28 @@ so the methods of version 26 damage content that is not text, such as an image.
    output.write(entry.getBodyBytes(response));
    ```
 
+#### `UploadedFileContract` adds `getError()`
+
+This change affects a class that implements `UploadedFileContract` and does not extend
+`UploadedFile`. The contract now has the method `getError()`, so the class does not compile
+until it has the method too.
+
+Add the method. Return `UploadError.OK` for a file that has its contents:
+
+```java
+// Before
+public class StoredFile implements UploadedFileContract {
+}
+
+// After
+public class StoredFile implements UploadedFileContract {
+    @Override
+    public UploadError getError() {
+        return UploadError.OK;
+    }
+}
+```
+
 #### A request body is bytes
 
 This change affects an application that reads an uploaded file or a request body that is not text.
