@@ -74,8 +74,26 @@ the framework and ignored yours without an error.
    new ExchangeHttp().run(new HttpConfig());
    ```
 
-2. Remove `static` from each method in a class of yours that extends an entry class, and
-   add `@Override` where the method replaces one of the framework:
+   A class of yours that extends an entry class constructs itself in `main()`, which
+   stays static:
+
+   ```java
+   // Before
+   public static void main(String[] args) throws IOException {
+       run(new HttpConfig());
+   }
+
+   // After
+   public static void main(String[] args) throws IOException {
+       new OrdersHttp().run(new HttpConfig());
+   }
+   ```
+
+   `App`, `WorkerHttp` and `WorkerGrpc` are abstract. Where your code calls a step on one
+   of them, extend the class, or construct a concrete entry such as `ExchangeHttp`.
+
+2. In a class of yours that extends an entry class, find each method that has the name of
+   a method of the framework. Make it public, remove `static`, and add `@Override`:
 
    ```java
    // Before
