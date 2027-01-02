@@ -18,11 +18,12 @@ import static org.mockito.Mockito.when;
 import io.valkyrja.http.application.data.HttpConfig;
 import io.valkyrja.http.application.entry.cgi.CgiApp;
 import io.valkyrja.http.message.enum_.RequestMethod;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestBodyTooLargeException;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidContentLengthException;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.WorkerAppProbeFixture;
-import io.valkyrja.throwable.exception.RuntimeException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -138,7 +139,7 @@ final class CgiAppTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc", "-1", "3000000000"})
+    @ValueSource(strings = {"abc", "-1", "9999999999999999999"})
     void getContentLengthRefusesALengthThatIsNotValid(String length) {
         var exception =
                 assertThrows(
@@ -149,20 +150,53 @@ final class CgiAppTest {
     }
 
     @Test
+    void runAnswers413ToABodyAboveTheLimit() {
+        input("hello");
+
+        entry(Map.of("CONTENT_LENGTH", "5")).run(EntryConfigFixture.httpOnPort(8080, null, 4));
+
+        assertEquals("Status: 413 Content Too Large\r\n\r\n", output());
+    }
+
+    @Test
+    void readBodyKeepsABodyAtTheLimit() {
+        input("hello and more");
+
+        assertEquals("hello", new String(new CgiApp().readBody(5, 5), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void readBodyReadsALargerBodyAndRefusesIt() throws IOException {
+        input("hello and more");
+
+        var exception =
+                assertThrows(
+                        HttpRequestBodyTooLargeException.class, () -> new CgiApp().readBody(5, 4));
+
+        assertEquals("The request body holds more than 4 bytes", exception.getMessage());
+        assertEquals(" and more", new String(System.in.readAllBytes(), StandardCharsets.UTF_8));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {4, 8})
+    void readBodyReportsAClientThatBreaksOff(int limit) {
+        input("hel");
+
+        assertThrows(
+                HttpRequestIncompleteBodyException.class, () -> new CgiApp().readBody(5, limit));
+    }
+
+    @Test
     void readInputReportsAnInputThatFails() {
-        for (String message : new String[] {"broken", null}) {
-            System.setIn(
-                    new InputStream() {
-                        @Override
-                        public int read() throws IOException {
-                            throw new IOException(message);
-                        }
-                    });
+        System.setIn(
+                new InputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("broken");
+                    }
+                });
 
-            var exception = assertThrows(RuntimeException.class, () -> new CgiApp().readInput(5));
-
-            assertEquals(message == null ? "" : message, exception.getMessage());
-        }
+        assertThrows(HttpRequestIncompleteBodyException.class, () -> new CgiApp().readInput(5));
     }
 
     private static CgiApp entry(Map<String, String> server) {

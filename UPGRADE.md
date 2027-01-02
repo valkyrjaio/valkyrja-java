@@ -273,7 +273,8 @@ class built an empty request, and it started the response with an HTTP status li
 reads the environment and the standard input of the process, and it writes a response that
 starts with a `Status` header.
 
-- Remove an override of `getRequest()` that reads the environment and the standard input.
+- Remove an override of `getRequest()`. The entry calls `getRequest(int requestBodyLimit)`, which
+  reads the environment and the standard input, and keeps no more than `requestBodyLimit`.
 - Configure the web server to set `REQUEST_URI`. Without it, each request has the path `/`.
 - Move an override of `run()` or `send()` in a request handler, or of `send()` in a response,
   into an override of `emit()` in the entry class. The entry calls `handle()` and

@@ -12,12 +12,15 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.http.application.entry.abstract_.App;
 import io.valkyrja.http.application.kernel.contract.ApplicationContract;
+import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestBodyTooLargeException;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidContentLengthException;
+import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.throwable.exception.abstract_.HttpInvalidArgumentException;
-import io.valkyrja.throwable.exception.RuntimeException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -38,7 +41,11 @@ public class CgiApp extends App {
         ServerRequestContract request;
 
         try {
-            request = getRequest();
+            request = getRequest(config.requestBodyLimit());
+        } catch (HttpRequestBodyTooLargeException e) {
+            emit(getTooLargeRequestResponse());
+
+            return;
         } catch (HttpInvalidArgumentException e) {
             emit(getInvalidRequestResponse());
 
@@ -48,11 +55,26 @@ public class CgiApp extends App {
         serve(container, request, this::emit);
     }
 
-    @Override
-    public ServerRequestContract getRequest() {
+    /**
+     * Get the request of the process.
+     *
+     * @param requestBodyLimit the largest request body, in bytes
+     * @return the request
+     */
+    public ServerRequestContract getRequest(int requestBodyLimit) {
         Map<String, String> server = getServerParams();
 
-        return RequestFactory.fromGlobals(server, readInput(getContentLength(server)));
+        return RequestFactory.fromGlobals(
+                server, readBody(getContentLength(server), requestBodyLimit));
+    }
+
+    /**
+     * Get the response to a request whose body is larger than the limit.
+     *
+     * @return the response
+     */
+    public ResponseContract getTooLargeRequestResponse() {
+        return Response.create("", StatusCode.CONTENT_TOO_LARGE, null);
     }
 
     /**
@@ -71,17 +93,17 @@ public class CgiApp extends App {
      * @return the length in bytes
      * @throws HttpRequestInvalidContentLengthException if the length is not valid
      */
-    public int getContentLength(Map<String, String> server) {
+    public long getContentLength(Map<String, String> server) {
         String value = server.getOrDefault("CONTENT_LENGTH", "");
 
         if (value.isEmpty()) {
             return 0;
         }
 
-        int length;
+        long length;
 
         try {
-            length = Integer.parseInt(value);
+            length = Long.parseLong(value);
         } catch (NumberFormatException e) {
             throw new HttpRequestInvalidContentLengthException(
                     "Invalid content length: " + value, e);
@@ -95,17 +117,59 @@ public class CgiApp extends App {
     }
 
     /**
+     * Read the raw request body.
+     *
+     * @param length the length of the body, in bytes
+     * @param requestBodyLimit the largest request body, in bytes
+     * @return the raw request body
+     * @throws HttpRequestBodyTooLargeException if the body is larger than the limit
+     * @throws HttpRequestIncompleteBodyException if the client breaks off
+     */
+    public byte[] readBody(long length, int requestBodyLimit) {
+        if (length > requestBodyLimit) {
+            // A client that is still sending can miss the answer, so its body is read first
+            discardInput(length);
+
+            throw new HttpRequestBodyTooLargeException(
+                    "The request body holds more than " + requestBodyLimit + " bytes");
+        }
+
+        byte[] body = readInput((int) length);
+
+        if (body.length < length) {
+            throw new HttpRequestIncompleteBodyException("The client broke off");
+        }
+
+        return body;
+    }
+
+    /**
      * Read the standard input.
      *
      * @param length the number of bytes to read
-     * @return the bytes
+     * @return the bytes, which are fewer where the input ends first
+     * @throws HttpRequestIncompleteBodyException if the input fails
      */
     public byte[] readInput(int length) {
         try {
             // A web server can leave the standard input open after the last byte of the body
             return System.in.readNBytes(length);
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
+            throw new HttpRequestIncompleteBodyException("The client broke off", e);
+        }
+    }
+
+    /**
+     * Read the standard input and keep nothing.
+     *
+     * @param length the number of bytes to read
+     * @throws HttpRequestIncompleteBodyException if the input fails or ends first
+     */
+    public void discardInput(long length) {
+        try {
+            System.in.skipNBytes(length);
+        } catch (IOException e) {
+            throw new HttpRequestIncompleteBodyException("The client broke off", e);
         }
     }
 

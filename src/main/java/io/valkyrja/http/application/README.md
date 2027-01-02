@@ -81,7 +81,8 @@ Gateway Interface (CGI):
 | `getServerParams()`        | Reads the environment of the process                        |
 | `getContentLength(server)` | Gets the length of the body from `CONTENT_LENGTH`           |
 | `readInput(length)`        | Reads that many bytes from the standard input               |
-| `getRequest()`             | Builds the request                                          |
+| `readBody(length, limit)`  | Reads the body, and refuses one above the limit             |
+| `getRequest(limit)`        | Builds the request                                          |
 | `emit(response)`           | Sends the head and the body                                 |
 | `getHead(response)`        | Gets the `Status` line, the other headers and an empty line |
 | `write(bytes)`             | Writes to the standard output                               |
@@ -99,6 +100,10 @@ does not define that variable.
 
 A request with an invalid method, protocol version, `Host` or content length gets the response of
 `getInvalidRequestResponse()`, which is a 400. No middleware runs for that request.
+
+A body above `requestBodyLimit` gets the response of `getTooLargeRequestResponse()`, which is
+a 413. Where the client breaks off, `run()` throws `HttpRequestIncompleteBodyException`, and
+the process ends with no response.
 
 Warning: write nothing else to the standard output. The web server reads it as the response.
 
@@ -143,7 +148,7 @@ nativeResponse.getOutputStream().write(entry.getBodyBytes(response));
 
 ### The limit of a request body
 
-Each worker HTTP entry reads a request body into memory, and it keeps no more than
+Each HTTP entry reads a request body into memory, and it keeps no more than
 `requestBodyLimit` of the config, which is 8 MiB by default. It answers 413 to a larger
 body, with a `Content-Length` or without one, and it sends no answer where the client
 breaks off. No middleware runs for such a request.
