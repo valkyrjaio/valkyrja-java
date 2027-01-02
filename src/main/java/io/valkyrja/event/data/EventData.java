@@ -33,7 +33,7 @@ public record EventData(
                                 eventId,
                                 Collections.unmodifiableMap(new LinkedHashMap<>(listenerIds))));
 
-        // Map.copyOf makes no ordering promise, and the listeners run in the order of the data
+        // Map.copyOf makes no ordering promise, and a collection keeps the order of its data
         events = Collections.unmodifiableMap(eventsCopy);
         listeners = Collections.unmodifiableMap(new LinkedHashMap<>(listeners));
     }

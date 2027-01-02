@@ -99,6 +99,31 @@ final class ListenerCollectionTest {
     }
 
     @Test
+    void theOrderOfTheEventsStaysInACollectionFromTheData() {
+        List<Class<?>> events =
+                List.of(
+                        String.class,
+                        Integer.class,
+                        EventFixture.class,
+                        Long.class,
+                        Double.class,
+                        Boolean.class,
+                        Character.class,
+                        Short.class);
+        var collection = new ListenerCollection();
+        events.forEach(
+                event ->
+                        collection.addListener(
+                                new Listener(event, event.getSimpleName(), (c, a) -> null)));
+
+        var other = new ListenerCollection();
+        other.setFromData(collection.getData());
+
+        assertEquals(events, collection.getEvents());
+        assertEquals(events, other.getEvents());
+    }
+
+    @Test
     void dataDoesNotChangeWithTheCollection() {
         var collection = new ListenerCollection();
         collection.addListener(listener("first"));
