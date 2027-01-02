@@ -16,6 +16,7 @@ import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.collection.contract.HeaderCollectionContract;
 import io.valkyrja.http.message.response.contract.HtmlResponseContract;
 import io.valkyrja.http.message.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 public class XmlResponse extends Response implements HtmlResponseContract {
 
@@ -25,6 +26,16 @@ public class XmlResponse extends Response implements HtmlResponseContract {
 
     public XmlResponse(String xml, StatusCode statusCode, HeaderCollectionContract headers) {
         super(createBody(xml), statusCode, injectContentType(headers));
+    }
+
+    public static XmlResponse create(
+            @Nullable String content,
+            @Nullable StatusCode statusCode,
+            @Nullable HeaderCollectionContract headers) {
+        return new XmlResponse(
+                content != null ? content : "",
+                statusCode != null ? statusCode : StatusCode.OK,
+                headers != null ? headers : new HeaderCollection());
     }
 
     private static Stream createBody(String xml) {
