@@ -92,10 +92,9 @@ public class Matcher implements MatcherContract {
         List<ParameterContract> parametersWithValues = new ArrayList<>();
 
         for (ParameterContract parameter : parameters) {
-            String name = parameter.getName();
             String match;
             try {
-                match = matcher.group(name);
+                match = matcher.group(getCaptureGroupName(parameter));
             } catch (IllegalArgumentException e) {
                 match = null;
             }
@@ -114,6 +113,11 @@ public class Matcher implements MatcherContract {
         }
 
         return route.withParameters(parametersWithValues.toArray(new ParameterContract[0]));
+    }
+
+    // The name of a group in a Java regex holds only letters and digits
+    protected String getCaptureGroupName(ParameterContract parameter) {
+        return parameter.getName().replace("_", "U5F");
     }
 
     protected @Nullable Object checkAndCastMatchValue(ParameterContract parameter, String match) {

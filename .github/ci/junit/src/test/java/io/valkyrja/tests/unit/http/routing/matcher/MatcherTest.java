@@ -85,6 +85,51 @@ final class MatcherTest {
         assertNotNull(matcher.match("/users/5", RequestMethod.GET));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"user_id", "_id", "id_", "user__id"})
+    void aParameterNameCanHoldAnUnderscore(String name) {
+        var route =
+                processed("/users/{" + name + "}", "show", List.of(new Parameter(name, Regex.NUM)));
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        var matched = (DynamicRouteContract) matcher.match("/users/42", RequestMethod.GET);
+
+        assertEquals("42", matched.getParameter(name).getValue());
+    }
+
+    @Test
+    void aRegexOfTheApplicationNamesTheGroupWithoutTheUnderscore() {
+        var route =
+                new DynamicRoute(
+                        "/users/{user_id}",
+                        "show",
+                        "^/users/(?<userU5Fid>\\d+)$",
+                        List.of(new Parameter("user_id", Regex.NUM)),
+                        HANDLER);
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        var matched = (DynamicRouteContract) matcher.match("/users/42", RequestMethod.GET);
+
+        assertEquals("42", matched.getParameter("user_id").getValue());
+    }
+
+    @Test
+    void twoParameterNamesThatDifferByAnUnderscoreKeepTheirValues() {
+        var route =
+                processed(
+                        "/{userid}/{user_id}",
+                        "show",
+                        List.of(
+                                new Parameter("userid", Regex.NUM),
+                                new Parameter("user_id", Regex.NUM)));
+        var matcher = new Matcher(collectionWith(route), new Container());
+
+        var matched = (DynamicRouteContract) matcher.match("/1/2", RequestMethod.GET);
+
+        assertEquals("1", matched.getParameter("userid").getValue());
+        assertEquals("2", matched.getParameter("user_id").getValue());
+    }
+
     @Test
     void theDeclaredPathMatchesWhenTheRegexAcceptsIt() {
         var route = processed("/files/{name}", "show", List.of(new Parameter("name", Regex.ANY)));

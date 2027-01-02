@@ -97,9 +97,14 @@ public class Processor implements ProcessorContract {
     protected String getParameterRegexNameCaptureGroup(ParameterContract parameter) {
         return parameter.shouldCapture()
                 ? Regex.START_CAPTURE_GROUP_NAME
-                        + parameter.getName()
+                        + getCaptureGroupName(parameter)
                         + Regex.END_CAPTURE_GROUP_NAME
                 : "";
+    }
+
+    // The name of a group in a Java regex holds only letters and digits
+    protected String getCaptureGroupName(ParameterContract parameter) {
+        return parameter.getName().replace("_", "U5F");
     }
 
     protected String getParameterRegexCaptureGroupEnd(ParameterContract parameter) {
