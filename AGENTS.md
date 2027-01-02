@@ -10,6 +10,25 @@ Before doing any work in this repo, read **both** canonical agent guides:
 They define the architecture, naming, testing, 100% coverage, CI, and the
 branch/commit/push/PR workflow this repo follows.
 
+## Test vectors
+
+The tests run the shared cases of [Forseti](https://github.com/valkyrjaio/forseti).
+`parity.json` pins the commit of the cases, and it lists the components that
+must pass. Before you run the tests, name a checkout of that commit:
+
+```bash
+git clone https://github.com/valkyrjaio/forseti.git ../forseti
+git -C ../forseti checkout "$(jq -r .vectors parity.json)"
+export VALKYRJA_VECTORS_PATH="$(cd ../forseti && pwd)"
+```
+
+Warning: without that variable, `ParityTest` and each test of a shared case
+fail.
+
+`.github/ci/forseti.settings.gradle.kts` pins the commit of
+[`ci-forseti-java`](https://github.com/valkyrjaio/ci-forseti-java), the package
+that runs the cases. Gradle fetches it. Move the pin in that file only.
+
 ## Coverage gate
 
 JaCoCo enforces **100% line coverage and 100% branch coverage**. The `junit`

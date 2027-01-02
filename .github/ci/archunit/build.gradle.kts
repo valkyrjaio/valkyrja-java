@@ -61,6 +61,7 @@ dependencies {
 
     // Mirrors the JUnit build's test classpath — needed only so the tests compile here.
     "testTreeImplementation"("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    "testTreeImplementation"("io.valkyrja:ci-forseti")
     "testTreeImplementation"("org.junit.jupiter:junit-jupiter:6.1.3")
     "testTreeImplementation"("org.mockito:mockito-core:5.25.0")
     "testTreeImplementation"("org.mockito:mockito-junit-jupiter:5.25.0")

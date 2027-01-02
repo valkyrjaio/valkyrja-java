@@ -45,6 +45,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
     compileOnly("org.jspecify:jspecify:1.0.1")
     implementation("io.grpc:grpc-api:1.86.0")
+    testImplementation("io.valkyrja:ci-forseti")
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")

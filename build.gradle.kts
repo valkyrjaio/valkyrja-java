@@ -93,55 +93,59 @@ mavenPublishing {
 
 // CI tasks — run from the project root without cd-ing into each CI directory
 
-tasks.register<GradleBuild>("spotlessCheck") {
+// A GradleBuild task cannot run a build that includes another one, and the test builds include the
+// Forseti test vector harness.
+fun Exec.runCiBuild(directory: String, vararg names: String) {
+    workingDir = file(".github/ci/$directory")
+    // The new process does not take the options of this one.
+    val options = listOfNotNull(
+            "--refresh-dependencies".takeIf { gradle.startParameter.isRefreshDependencies },
+            "--offline".takeIf { gradle.startParameter.isOffline })
+    commandLine(listOf(gradle.gradleHomeDir!!.resolve("bin/gradle").path) + options + names)
+}
+
+tasks.register<Exec>("spotlessCheck") {
     group = "CI"
     description = "Check code formatting via Spotless"
-    dir = file(".github/ci/spotless")
-    tasks = listOf("spotlessCheck")
+    runCiBuild("spotless", "spotlessCheck")
 }
 
-tasks.register<GradleBuild>("spotlessApply") {
+tasks.register<Exec>("spotlessApply") {
     group = "CI"
     description = "Apply code formatting via Spotless"
-    dir = file(".github/ci/spotless")
-    tasks = listOf("spotlessApply")
+    runCiBuild("spotless", "spotlessApply")
 }
 
-tasks.register<GradleBuild>("archunit") {
+tasks.register<Exec>("archunit") {
     group = "CI"
     description = "Run ArchUnit architecture tests"
-    dir = file(".github/ci/archunit")
-    tasks = listOf("test")
+    runCiBuild("archunit", "test")
 }
 
-tasks.register<GradleBuild>("errorprone") {
+tasks.register<Exec>("errorprone") {
     group = "CI"
     description = "Run Error Prone static analysis"
-    dir = file(".github/ci/errorprone")
-    tasks = listOf("build")
+    runCiBuild("errorprone", "build")
 }
 
-tasks.register<GradleBuild>("spotbugs") {
+tasks.register<Exec>("spotbugs") {
     group = "CI"
     description = "Run SpotBugs static analysis"
-    dir = file(".github/ci/spotbugs")
-    tasks = listOf("check")
+    runCiBuild("spotbugs", "check")
 }
 
-tasks.register<GradleBuild>("junit") {
+tasks.register<Exec>("junit") {
     group = "CI"
     description = "Run JUnit unit tests and verify 100% coverage"
-    dir = file(".github/ci/junit")
     // jacocoTestCoverageVerification is what makes the coverage report a gate rather than a printout.
-    tasks = listOf("test", "jacocoTestCoverageVerification")
+    runCiBuild("junit", "test", "jacocoTestCoverageVerification")
 }
 
 listOf("spotless", "archunit", "errorprone", "spotbugs", "junit", "pitest").forEach { ci ->
-    tasks.register<GradleBuild>("${ci}OutdatedCheck") {
+    tasks.register<Exec>("${ci}OutdatedCheck") {
         group = "CI"
         description = "Check $ci dependencies for available updates"
-        dir = file(".github/ci/$ci")
-        tasks = listOf("dependencyUpdates")
+        runCiBuild(ci, "dependencyUpdates")
     }
 }
 

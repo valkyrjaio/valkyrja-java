@@ -11,3 +11,5 @@ plugins {
 }
 
 rootProject.name = "spotbugs"
+
+apply(from = "../forseti.settings.gradle.kts")

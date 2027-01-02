@@ -1,5 +1,6 @@
 /.idea
 /.worktrees
+/.github/ci/.forseti
 .DS_Store
 dbname*
 Thumbs.db
