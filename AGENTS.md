@@ -48,7 +48,7 @@ that the entry names:
   `**/application/entry/netty/**`, `**/application/entry/tomcat/**` —
   bootstrap glue that starts a live server. The jetty, netty, and tomcat
   adapters then block on the server. The entry on the JDK server returns with
-  the server still listening. The `grpc` and `abstract_` entry packages stay
+  the server still listening. The `grpc`, `cgi` and `abstract_` entry packages stay
   measured.
 - `**/cli/server/support/Exiter.class` — the class guards a real
   `System.exit`. The true arm of that guard stops the test JVM.

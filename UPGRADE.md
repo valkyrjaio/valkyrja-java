@@ -163,8 +163,7 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
    ApplicationContract app = Http.app(config);
 
    // After
-   io.valkyrja.http.application.entry.App entry =
-           new io.valkyrja.http.application.entry.App();
+   CgiApp entry = new CgiApp();
    entry.bootstrapTimezone(config.timezone());
 
    ApplicationContract app = entry.app(config);
