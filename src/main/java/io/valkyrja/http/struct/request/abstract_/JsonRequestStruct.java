@@ -8,6 +8,7 @@
 
 package io.valkyrja.http.struct.request.abstract_;
 
+import io.valkyrja.http.message.param.contract.ParsedJsonParamCollectionContract;
 import io.valkyrja.http.message.request.contract.JsonServerRequestContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.throwable.exception.HttpStructJsonServerRequestExpectedException;
@@ -19,7 +20,19 @@ public abstract class JsonRequestStruct extends RequestStruct {
     protected Map<String, Object> getOnlyParamsFromRequest(
             ServerRequestContract request, String... values) {
         ensureJsonRequest(request);
-        return ((JsonServerRequestContract) request).getParsedJson().getOnly(values);
+
+        ParsedJsonParamCollectionContract json =
+                ((JsonServerRequestContract) request).getParsedJson();
+        Map<String, Object> params = json.getOnly(values);
+
+        for (String name : getListFields()) {
+            // A name can hold null, so the value does not tell whether the request holds it
+            if (params.containsKey(name)) {
+                params.put(name, json.getValues(name));
+            }
+        }
+
+        return params;
     }
 
     @Override

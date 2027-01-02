@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.unit.http.struct.request.abstract_;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,7 +19,11 @@ import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.abstract_.JsonRequestStruct;
 import io.valkyrja.http.struct.throwable.exception.HttpStructJsonServerRequestExpectedException;
+import io.valkyrja.tests.fixtures.http.struct.JsonListStructFixture;
 import io.valkyrja.tests.fixtures.http.struct.JsonStructFixture;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -48,5 +53,44 @@ final class JsonRequestStructTest {
         assertThrows(
                 HttpStructJsonServerRequestExpectedException.class,
                 () -> struct.determineIfRequestContainsExtraData(request));
+    }
+
+    @Test
+    void givesAListForAListField() {
+        var json = new LinkedHashMap<String, Object>();
+        json.put("array", List.of("42", "43"));
+        json.put("empty", List.of());
+        json.put("text", "42");
+        json.put("null", null);
+        var request =
+                new JsonServerRequest().withParsedJson(ParsedJsonParamCollection.fromArray(json));
+        var fields = List.of("array", "empty", "text", "null", "missing");
+        var struct = new JsonListStructFixture(fields, fields);
+
+        assertEquals(
+                Map.of(
+                        "array",
+                        List.of("42", "43"),
+                        "empty",
+                        List.of(),
+                        "text",
+                        List.of("42"),
+                        "null",
+                        Collections.singletonList(null)),
+                struct.getDataFromRequest(request));
+    }
+
+    @Test
+    void acceptsAnArrayInAFieldWithOneValue() {
+        var request =
+                new JsonServerRequest()
+                        .withParsedJson(
+                                ParsedJsonParamCollection.fromArray(
+                                        Map.of("term", List.of("a", "b"))));
+        var struct = new JsonListStructFixture(List.of("term"), List.of());
+
+        assertEquals(
+                Map.of("term", request.getParsedJson().get("term")),
+                struct.getDataFromRequest(request));
     }
 }

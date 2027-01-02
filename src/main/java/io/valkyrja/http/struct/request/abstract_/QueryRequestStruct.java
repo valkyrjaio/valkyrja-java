@@ -16,7 +16,7 @@ public abstract class QueryRequestStruct extends RequestStruct {
     @Override
     protected Map<String, Object> getOnlyParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return getFirstValues(request.getQueryParams().getOnly(values));
+        return getFieldValues(request.getQueryParams().getOnly(values));
     }
 
     @Override

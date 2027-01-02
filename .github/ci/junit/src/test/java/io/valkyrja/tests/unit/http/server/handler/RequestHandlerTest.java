@@ -24,6 +24,8 @@ import static org.mockito.Mockito.when;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
+import io.valkyrja.http.message.param.QueryParamCollection;
+import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.response.EmptyResponse;
 import io.valkyrja.http.message.response.contract.ResponseContract;
@@ -37,6 +39,9 @@ import io.valkyrja.http.middleware.handler.contract.ThrowableCaughtHandlerContra
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.RequestHandler;
 import io.valkyrja.tests.fixtures.http.middleware.ThrowingThrowableCaughtMiddlewareFixture;
+import io.valkyrja.tests.fixtures.http.struct.QueryStructFixture;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -133,6 +138,25 @@ final class RequestHandlerTest {
         var response = handler(false).handle(request);
 
         assertEquals(StatusCode.NOT_FOUND, response.getStatusCode());
+    }
+
+    @Test
+    void handleAnswersARepeatedFieldOfAStructWithABadRequest() {
+        var repeated =
+                new ServerRequest()
+                        .withQueryParams(
+                                new QueryParamCollection(Map.of("page", List.of("2", "3"))));
+        when(router.dispatch(any()))
+                .thenAnswer(
+                        inv -> {
+                            new QueryStructFixture().getDataFromRequest(inv.getArgument(0));
+
+                            return new EmptyResponse();
+                        });
+
+        var response = handler(false).handle(repeated);
+
+        assertEquals(StatusCode.BAD_REQUEST, response.getStatusCode());
     }
 
     @Test

@@ -12,6 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.valkyrja.http.message.enum_.StatusCode;
@@ -23,6 +25,7 @@ import io.valkyrja.http.routing.middleware.data.RouteMatchedResult;
 import io.valkyrja.http.routing.middleware.handler.contract.RouteMatchedHandlerContract;
 import io.valkyrja.http.server.middleware.routematched.RequestStructMiddleware;
 import io.valkyrja.http.struct.request.contract.RequestStructContract;
+import io.valkyrja.http.struct.throwable.exception.HttpStructRepeatedFieldException;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link RequestStructMiddleware}. */
@@ -68,6 +71,32 @@ final class RequestStructMiddlewareTest {
         var result = middleware.routeMatched(request, route, passThroughHandler());
 
         assertEquals(StatusCode.BAD_REQUEST, result.response().getStatusCode());
+    }
+
+    @Test
+    void rejectsARepeatedFieldBeforeTheValidation() {
+        var struct = mock(RequestStructContract.class);
+        when(struct.getDataFromRequest(any()))
+                .thenThrow(new HttpStructRepeatedFieldException("message"));
+        var route = baseRoute.withRequestStruct(struct);
+
+        var result = middleware.routeMatched(request, route, passThroughHandler());
+
+        assertEquals(StatusCode.BAD_REQUEST, result.response().getStatusCode());
+        verify(struct, never()).validate(any());
+    }
+
+    @Test
+    void checksTheExtraDataBeforeARepeatedField() {
+        var struct = mock(RequestStructContract.class);
+        when(struct.determineIfRequestContainsExtraData(any())).thenReturn(true);
+        when(struct.getDataFromRequest(any()))
+                .thenThrow(new HttpStructRepeatedFieldException("message"));
+        var route = baseRoute.withRequestStruct(struct);
+
+        var result = middleware.routeMatched(request, route, passThroughHandler());
+
+        assertEquals(StatusCode.CONTENT_TOO_LARGE, result.response().getStatusCode());
     }
 
     @Test

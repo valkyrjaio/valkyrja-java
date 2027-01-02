@@ -16,7 +16,7 @@ public abstract class ParsedBodyRequestStruct extends RequestStruct {
     @Override
     protected Map<String, Object> getOnlyParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return getFirstValues(request.getParsedBody().getOnly(values));
+        return getFieldValues(request.getParsedBody().getOnly(values));
     }
 
     @Override

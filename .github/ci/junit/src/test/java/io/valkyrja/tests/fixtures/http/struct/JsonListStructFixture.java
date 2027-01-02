@@ -1,0 +1,41 @@
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+package io.valkyrja.tests.fixtures.http.struct;
+
+import io.valkyrja.http.struct.request.abstract_.JsonRequestStruct;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/** Concrete JSON request struct with the given fields, some of which hold a list. */
+public final class JsonListStructFixture extends JsonRequestStruct {
+
+    private final List<String> fields;
+    private final List<String> listFields;
+
+    public JsonListStructFixture(List<String> fields, List<String> listFields) {
+        this.fields = fields;
+        this.listFields = listFields;
+    }
+
+    @Override
+    public Map<String, String> asMap() {
+        return fields.stream().collect(Collectors.toMap(name -> name, name -> name));
+    }
+
+    @Override
+    public List<String> values() {
+        return fields;
+    }
+
+    @Override
+    protected List<String> getListFields() {
+        return listFields;
+    }
+}

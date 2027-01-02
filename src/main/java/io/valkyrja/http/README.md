@@ -408,10 +408,11 @@ A struct states the shape of the data of one route.
 `io.valkyrja.http.struct.request.contract.RequestStructContract` reads the
 request. `values()` names the parameters that the struct takes, and
 `getValidationRules` returns the rules of each one. `RequestStructMiddleware`
-runs two checks for a route that holds a request struct.
+runs three checks for a route that holds a request struct.
 
 - A request that carries a parameter the struct does not name returns a 413
   response.
+- A query or a form that repeats a field of one value returns a 400 response.
 - A request that fails the validation returns a 400 response.
 
 `io.valkyrja.http.struct.response.contract.ResponseStructContract` builds the
@@ -422,6 +423,57 @@ Three abstract request structs read one part of the request:
 `QueryRequestStruct`, `ParsedBodyRequestStruct`, and `JsonRequestStruct`. The
 [validation component](../validation/README.md) describes the rules, and the
 [type component](../type/README.md) describes `ArrayableContract`.
+
+### A field that holds a list
+
+A field takes one value, and `getListFields()` names each field that holds a list. The
+client cannot choose: `?tag=a` and `?tag=a&tag=b` both give a list for a list field.
+
+```java
+public class SearchRequestStruct extends QueryRequestStruct {
+
+    @Override
+    public Map<String, String> asMap() {
+        return Map.of("term", "term", "id", "id", "tags[]", "tags[]");
+    }
+
+    @Override
+    public List<String> values() {
+        return List.of("term", "id", "tags[]");
+    }
+
+    @Override
+    protected List<String> getListFields() {
+        return List.of("id", "tags[]");
+    }
+}
+```
+
+```java
+// ?term=a&id=42&id=43&tags[]=red
+Map<String, Object> data = new SearchRequestStruct().getDataFromRequest(request);
+
+// { "term": "a", "id": ["42", "43"], "tags[]": ["red"] }
+```
+
+A list field of a JSON request gives the elements of the array. The data leaves out a field
+that the request does not hold. A bracket in a name is a literal character, so declare
+`tags[]` with its brackets.
+
+Warning: read a list field with `getValues` in `getValidationRules` too, and give rules for
+each value. `get` gives only the first value of a name in a query or a form.
+
+A query or a form that repeats any other field throws `HttpStructRepeatedFieldException`,
+and the client gets a 400 response. Override `validateOneValue` to accept the request. The
+field then takes the first value:
+
+```java
+@Override
+protected void validateOneValue(String name, List<String> values) {}
+```
+
+`JsonRequestStruct` makes no such check, and a field of one value can then hold an array.
+Check its type in `getValidationRules`.
 
 ## The message sub-component
 
@@ -463,8 +515,7 @@ query.withAdded(Map.of("id", List.of("44"))).getValues("id"); // ["42", "43", "4
 ```
 
 `get()` returns `null` for a missing name, and `getValues()` returns an empty
-list. A struct of the query or of the parsed body reads the first value of each
-field.
+list.
 
 An uploaded file reports its upload error with `getError()`, which is `UploadError.OK` for a file
 that has its contents. `getStream()` and `moveTo()` throw `UploadedFileUploadErrorException` for
