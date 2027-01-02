@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 public class ParsedJsonParamCollection extends ParamCollection
@@ -54,9 +55,8 @@ public class ParsedJsonParamCollection extends ParamCollection
 
     @Override
     public List<@Nullable Object> getValues(String key) {
-        // A JSON object can have the names of an array, such as "0", so the names do not tell
         return get(key) instanceof ParsedJsonParamCollection collection && collection.isList()
-                ? Collections.unmodifiableList(new ArrayList<>(collection.params.values()))
+                ? collection.getElements()
                 : super.getValues(key);
     }
 
@@ -79,16 +79,21 @@ public class ParsedJsonParamCollection extends ParamCollection
     }
 
     private boolean isList() {
-        int position = 0;
+        // A JSON object can have the names of an array, and a copy of an array can have others
+        return isArray
+                && IntStream.range(0, params.size())
+                        .allMatch(position -> params.containsKey(String.valueOf(position)));
+    }
 
-        // A copy of an array can have another name, and it is no list then
-        for (String name : params.keySet()) {
-            if (!name.equals(String.valueOf(position++))) {
-                return false;
-            }
+    private List<@Nullable Object> getElements() {
+        List<@Nullable Object> elements = new ArrayList<>();
+
+        // The order of the names is the order of a map that the caller gave
+        for (int position = 0; position < params.size(); position++) {
+            elements.add(params.get(String.valueOf(position)));
         }
 
-        return isArray;
+        return Collections.unmodifiableList(elements);
     }
 
     @SuppressWarnings("unchecked")

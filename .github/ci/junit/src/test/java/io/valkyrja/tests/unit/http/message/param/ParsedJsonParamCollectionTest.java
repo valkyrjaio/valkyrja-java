@@ -85,10 +85,14 @@ final class ParsedJsonParamCollectionTest {
         var json = ParsedJsonParamCollection.fromArray(Map.of("array", List.of("a")));
         var array = assertInstanceOf(ParsedJsonParamCollection.class, json.get("array"));
 
-        var longer = json.with(Map.of("array", array.withAdded(Map.of("1", "b"))));
+        var added = new LinkedHashMap<String, Object>();
+        added.put("2", "c");
+        added.put("1", "b");
+
+        var longer = json.with(Map.of("array", array.withAdded(added)));
         var named = array.withAdded(Map.of("name", "b"));
 
-        assertEquals(List.of("a", "b"), longer.getValues("array"));
+        assertEquals(List.of("a", "b", "c"), longer.getValues("array"));
         assertEquals(List.of(named), json.with(Map.of("array", named)).getValues("array"));
     }
 
