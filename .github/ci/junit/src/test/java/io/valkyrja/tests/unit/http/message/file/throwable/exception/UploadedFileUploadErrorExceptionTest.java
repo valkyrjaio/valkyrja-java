@@ -50,7 +50,9 @@ final class UploadedFileUploadErrorExceptionTest {
     void okIsNotAnUploadError() {
         assertThrows(
                 UploadedFileInvalidUploadErrorException.class,
-                () -> new UploadedFileUploadErrorException(UploadError.OK));
+                () -> {
+                    throw new UploadedFileUploadErrorException(UploadError.OK);
+                });
     }
 
     @Test

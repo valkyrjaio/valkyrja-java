@@ -38,6 +38,7 @@ import io.valkyrja.cli.routing.middleware.handler.contract.RouteNotMatchedHandle
 import io.valkyrja.cli.routing.provider.CliRoutingCliRouteProvider;
 import io.valkyrja.cli.routing.provider.CliRoutingServiceProvider;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.tests.fixtures.cli.routing.AnnotatedControllerFixture;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -116,6 +117,24 @@ final class CliRoutingServiceProviderTest {
 
         var collection = container.getSingleton(RouteCollectionContract.class);
         assertTrue(collection.has("generated"));
+    }
+
+    @Test
+    void publishRouteCollectionSkipsControllersWithoutACollector() {
+        var container = new Container();
+        var app = mock(ApplicationContract.class);
+        var provider =
+                mock(io.valkyrja.cli.routing.provider.contract.CliRouteProviderContract.class);
+        when(provider.getControllerClasses()).thenReturn(List.of(AnnotatedControllerFixture.class));
+        when(provider.getRoutes()).thenReturn(List.of(route("prebuilt")));
+        when(app.getCliProviders()).thenReturn(List.of(provider));
+        container.setSingleton(ApplicationContract.class, app);
+
+        CliRoutingServiceProvider.publishRouteCollection(container);
+
+        var collection = container.getSingleton(RouteCollectionContract.class);
+        assertEquals(1, collection.all().size());
+        assertTrue(collection.has("prebuilt"));
     }
 
     @Test
