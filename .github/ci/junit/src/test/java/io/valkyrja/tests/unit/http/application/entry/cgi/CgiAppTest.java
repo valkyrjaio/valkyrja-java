@@ -159,6 +159,16 @@ final class CgiAppTest {
     }
 
     @Test
+    void runWritesNothingToAClientThatBreaksOff() {
+        input("hel");
+        var entry = entry(Map.of("CONTENT_LENGTH", "5"));
+        var config = new HttpConfig();
+
+        assertThrows(HttpRequestIncompleteBodyException.class, () -> entry.run(config));
+        assertEquals("", output());
+    }
+
+    @Test
     void readBodyKeepsABodyAtTheLimit() {
         input("hello and more");
 

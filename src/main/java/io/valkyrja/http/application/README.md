@@ -101,7 +101,8 @@ does not define that variable.
 A request with an invalid method, protocol version, `Host` or content length gets the response of
 `getInvalidRequestResponse()`, which is a 400. No middleware runs for that request.
 
-A body above `requestBodyLimit` gets the response of `getTooLargeRequestResponse()`, which is
+The body has `CONTENT_LENGTH` bytes, so a request without that variable has an empty body. A
+body above `requestBodyLimit` of the config gets the response of `getTooLargeRequestResponse()`, which is
 a 413. Where the client breaks off, `run()` throws `HttpRequestIncompleteBodyException`, and
 the process ends with no response.
 
@@ -148,7 +149,7 @@ nativeResponse.getOutputStream().write(entry.getBodyBytes(response));
 
 ### The limit of a request body
 
-Each HTTP entry reads a request body into memory, and it keeps no more than
+Each worker HTTP entry reads a request body into memory, and it keeps no more than
 `requestBodyLimit` of the config, which is 8 MiB by default. It answers 413 to a larger
 body, with a `Content-Length` or without one, and it sends no answer where the client
 breaks off. No middleware runs for such a request.
