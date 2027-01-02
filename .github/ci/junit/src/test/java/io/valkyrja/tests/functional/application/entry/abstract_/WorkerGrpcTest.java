@@ -35,6 +35,7 @@ import io.valkyrja.grpc.message.stream.InboundMessageStream;
 import io.valkyrja.grpc.message.stream.contract.OutboundStreamContract;
 import io.valkyrja.grpc.routing.collection.contract.RouteCollectionContract;
 import io.valkyrja.grpc.server.handler.contract.ServiceHandlerContract;
+import io.valkyrja.tests.fixtures.application.entry.WorkerGrpcFixture;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
 import io.valkyrja.tests.fixtures.grpc.GreeterControllerFixture;
 import java.util.ArrayList;
@@ -47,6 +48,8 @@ import org.junit.jupiter.api.Test;
 
 /** Test the {@link WorkerGrpc} persistent-worker entry point. */
 final class WorkerGrpcTest {
+
+    private final WorkerGrpc entry = new WorkerGrpcFixture();
 
     private GrpcConfig config() {
         return new GrpcConfig(
@@ -74,12 +77,11 @@ final class WorkerGrpcTest {
 
     @Test
     void bootstrapThenDispatchWritesResponseBeforeTerminate() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         AtomicReference<ServiceResponseContract> written = new AtomicReference<>();
-        WorkerGrpc.dispatch(
-                app, data, ServiceCall.unary("/pkg.Greeter/SayHello", "req"), written::set);
+        entry.dispatch(app, data, ServiceCall.unary("/pkg.Greeter/SayHello", "req"), written::set);
 
         ServiceResponseContract response = written.get();
         assertNotNull(response);
@@ -89,7 +91,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchRunsResponseSentEvenWhenTheWriterThrows() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         // A wire write that blows up must not skip the ResponseSent stage, or per-call resources
@@ -98,7 +100,7 @@ final class WorkerGrpcTest {
         assertThrows(
                 IllegalStateException.class,
                 () ->
-                        WorkerGrpc.dispatch(
+                        entry.dispatch(
                                 app,
                                 data,
                                 ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"),
@@ -111,13 +113,13 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchIsolatesEachCallInAChildContainer() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         AtomicReference<ServiceResponseContract> first = new AtomicReference<>();
         AtomicReference<ServiceResponseContract> second = new AtomicReference<>();
-        WorkerGrpc.dispatch(app, data, ServiceCall.unary("/pkg.Greeter/SayHello", "a"), first::set);
-        WorkerGrpc.dispatch(app, data, ServiceCall.unary("/pkg.Greeter/Missing", "b"), second::set);
+        entry.dispatch(app, data, ServiceCall.unary("/pkg.Greeter/SayHello", "a"), first::set);
+        entry.dispatch(app, data, ServiceCall.unary("/pkg.Greeter/Missing", "b"), second::set);
 
         assertTrue(first.get().getStatus().isOk());
         assertEquals(StatusCode.UNIMPLEMENTED, second.get().getStatus().getCode());
@@ -130,12 +132,12 @@ final class WorkerGrpcTest {
 
     @Test
     void lifecycleHelpersAreReusableStandalone() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
 
-        var child = WorkerGrpc.getChildContainer(app, data);
-        var childApp = WorkerGrpc.getChildApplication(app, child);
-        WorkerGrpc.bootstrapChildContainer(childApp, child);
+        var child = entry.getChildContainer(app, data);
+        var childApp = entry.getChildApplication(app, child);
+        entry.bootstrapChildContainer(childApp, child);
 
         assertNotNull(
                 child.getSingleton(
@@ -144,7 +146,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchStreamingEchoesInboundAndFiresMiddlewareOnceAtOpenAndClose() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         GreeterControllerFixture.SendingMiddleware.calls.set(0);
         GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);
@@ -155,8 +157,7 @@ final class WorkerGrpcTest {
         inbound.complete();
 
         RecordingStream outbound = new RecordingStream();
-        WorkerGrpc.dispatchStreaming(
-                app, data, streamingCall("/pkg.Greeter/Echo", inbound), outbound);
+        entry.dispatchStreaming(app, data, streamingCall("/pkg.Greeter/Echo", inbound), outbound);
 
         assertEquals(List.of("a", "b"), outbound.messages);
         assertTrue(outbound.headersSent);
@@ -169,7 +170,7 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchStreamingOpensAndClosesEvenWhenTheHandlerEmitsNothing() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         GreeterControllerFixture.SendingMiddleware.calls.set(0);
         GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);
@@ -178,7 +179,7 @@ final class WorkerGrpcTest {
         inbound.complete();
 
         RecordingStream outbound = new RecordingStream();
-        WorkerGrpc.dispatchStreaming(
+        entry.dispatchStreaming(
                 app, data, streamingCall("/pkg.Greeter/StreamHellos", inbound), outbound);
 
         // Nothing emitted, but the stream still opens (headers) and closes, and each stage fires
@@ -229,17 +230,17 @@ final class WorkerGrpcTest {
 
     @Test
     void bootstrapResolvesTheRouteCollectionInTheParent() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
 
         assertTrue(app.getContainer().isSingletonInstance(RouteCollectionContract.class));
     }
 
     @Test
     void dispatchResolvesServicesAgainstTheCallScopedApplication() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         AtomicReference<ApplicationContract> resolved = new AtomicReference<>();
 
-        WorkerGrpc.dispatch(
+        entry.dispatch(
                 app,
                 dataResolvingTheApplication(resolved),
                 ServiceCall.unary("/pkg.Greeter/SayHello", "req"),
@@ -250,10 +251,10 @@ final class WorkerGrpcTest {
 
     @Test
     void dispatchStreamingResolvesServicesAgainstTheCallScopedApplication() {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         AtomicReference<ApplicationContract> resolved = new AtomicReference<>();
 
-        WorkerGrpc.dispatchStreaming(
+        entry.dispatchStreaming(
                 app,
                 dataResolvingTheApplication(resolved),
                 streamingCall("/pkg.Greeter/Echo", new InboundMessageStream()),

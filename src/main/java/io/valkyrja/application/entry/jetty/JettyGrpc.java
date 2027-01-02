@@ -35,7 +35,7 @@ public class JettyGrpc extends WorkerGrpc {
      * @param config the gRPC configuration
      * @throws Exception if Jetty fails to start
      */
-    public static void run(GrpcConfigContract config) throws Exception {
+    public void run(GrpcConfigContract config) throws Exception {
         Server server = server(config);
 
         // Stop the embedded server on JVM termination (SIGTERM / Ctrl-C); stop() honors the stop
@@ -66,12 +66,12 @@ public class JettyGrpc extends WorkerGrpc {
      * @return the started Jetty server
      * @throws Exception if Jetty fails to start
      */
-    public static Server server(GrpcConfigContract config) throws Exception {
+    public Server server(GrpcConfigContract config) throws Exception {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         ServletServerBuilder builder = new ServletServerBuilder();
-        builder.fallbackHandlerRegistry(GrpcBridge.registry(app, data));
+        builder.fallbackHandlerRegistry(GrpcBridge.registry(this, app, data));
         Servlet grpcServlet = builder.buildServlet();
 
         Server server = new Server(config.port());

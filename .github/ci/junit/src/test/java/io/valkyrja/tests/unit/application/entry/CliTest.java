@@ -42,12 +42,12 @@ final class CliTest {
 
     @Test
     void runBootstrapsAndDispatchesTheDefaultCommand() {
-        assertDoesNotThrow(() -> Cli.run(new CliConfig(), new String[] {}));
+        assertDoesNotThrow(() -> new Cli().run(new CliConfig(), new String[] {}));
     }
 
     @Test
     void runDispatchesAnExplicitCommandFromArgs() {
-        assertDoesNotThrow(() -> Cli.run(new CliConfig(), new String[] {"valkyrja", "list"}));
+        assertDoesNotThrow(() -> new Cli().run(new CliConfig(), new String[] {"valkyrja", "list"}));
     }
 
     @Test
@@ -67,8 +67,8 @@ final class CliTest {
                                 app.getContainer()
                                         .setSingleton(InputHandlerContract.class, handler));
 
-        Cli.run(config, new String[] {});
-        Cli.run(config, new String[] {"greet"});
+        new Cli().run(config, new String[] {});
+        new Cli().run(config, new String[] {"greet"});
 
         verify(handler, times(2)).run(input.capture());
         var byDefault = input.getAllValues().get(0);

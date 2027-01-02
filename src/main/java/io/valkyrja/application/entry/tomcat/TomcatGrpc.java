@@ -35,7 +35,7 @@ public class TomcatGrpc extends WorkerGrpc {
      * @param config the gRPC configuration
      * @throws LifecycleException if Tomcat fails to start
      */
-    public static void run(GrpcConfigContract config) throws LifecycleException {
+    public void run(GrpcConfigContract config) throws LifecycleException {
         Tomcat tomcat = server(config);
 
         // Stop the embedded server on JVM termination (SIGTERM / Ctrl-C): pause the connector to
@@ -74,12 +74,12 @@ public class TomcatGrpc extends WorkerGrpc {
      * @return the started Tomcat server
      * @throws LifecycleException if Tomcat fails to start
      */
-    public static Tomcat server(GrpcConfigContract config) throws LifecycleException {
+    public Tomcat server(GrpcConfigContract config) throws LifecycleException {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         ServletServerBuilder builder = new ServletServerBuilder();
-        builder.fallbackHandlerRegistry(GrpcBridge.registry(app, data));
+        builder.fallbackHandlerRegistry(GrpcBridge.registry(this, app, data));
         Servlet grpcServlet = builder.buildServlet();
 
         Tomcat tomcat = new Tomcat();

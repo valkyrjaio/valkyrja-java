@@ -31,7 +31,7 @@ public class Grpc extends App {
      * @param config the gRPC configuration
      * @return the bootstrapped application
      */
-    public static ApplicationContract bootstrap(GrpcConfigContract config) {
+    public ApplicationContract bootstrap(GrpcConfigContract config) {
         ApplicationContract app = start(config);
         bootstrapThrowableHandler(app, app.getContainer());
 
@@ -46,8 +46,7 @@ public class Grpc extends App {
      * @param call the inbound call
      * @return the response
      */
-    public static ServiceResponseContract handle(
-            GrpcConfigContract config, ServiceCallContract call) {
+    public ServiceResponseContract handle(GrpcConfigContract config, ServiceCallContract call) {
         ApplicationContract app = bootstrap(config);
         ContainerContract container = app.getContainer();
 

@@ -55,7 +55,7 @@ final class GrpcWiringTest {
     @Test
     void dispatchesRegisteredGrpcServiceRoute() {
         ServiceResponseContract response =
-                Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/SayHello", "req"));
+                new Grpc().handle(config(), ServiceCall.unary("/pkg.Greeter/SayHello", "req"));
 
         assertTrue(response.getStatus().isOk());
         assertEquals("hello", response.getMessages().iterator().next());
@@ -64,7 +64,7 @@ final class GrpcWiringTest {
     @Test
     void unknownMethodReturnsUnimplemented() {
         ServiceResponseContract response =
-                Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/Missing", "req"));
+                new Grpc().handle(config(), ServiceCall.unary("/pkg.Greeter/Missing", "req"));
 
         assertEquals(StatusCode.UNIMPLEMENTED, response.getStatus().getCode());
     }
@@ -72,7 +72,7 @@ final class GrpcWiringTest {
     @Test
     void streamingRouteIsRegisteredWithFlags() {
         ServiceResponseContract response =
-                Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
+                new Grpc().handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
 
         assertTrue(response.getStatus().isOk());
     }
@@ -81,7 +81,7 @@ final class GrpcWiringTest {
     void handleRunsTheResponseSentStage() {
         GreeterControllerFixture.ResponseSentMiddleware.calls.set(0);
 
-        Grpc.handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
+        new Grpc().handle(config(), ServiceCall.unary("/pkg.Greeter/StreamHellos", "req"));
 
         assertEquals(1, GreeterControllerFixture.ResponseSentMiddleware.calls.get());
     }

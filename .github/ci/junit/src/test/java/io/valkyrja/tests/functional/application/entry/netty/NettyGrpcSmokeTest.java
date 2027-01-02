@@ -30,7 +30,7 @@ final class NettyGrpcSmokeTest {
 
     @Test
     void serverBootsAndBindsWithTheBridgeRegistry() throws Exception {
-        Server server = NettyGrpc.server(EntryConfigFixture.grpcOnPort(0));
+        Server server = new NettyGrpc().server(EntryConfigFixture.grpcOnPort(0));
 
         try {
             assertFalse(server.isTerminated());

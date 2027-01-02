@@ -39,14 +39,14 @@ import org.jspecify.annotations.Nullable;
  * <p>Usage — once at worker startup:
  *
  * <pre>{@code
- * ApplicationContract app  = WorkerHttp.bootstrap(config);
+ * ApplicationContract app  = entry.bootstrap(config);
  * ContainerData       data = (ContainerData) app.getContainer().getData();
  * }</pre>
  *
  * <p>Then per-request inside the worker loop:
  *
  * <pre>{@code
- * WorkerHttp.handle(app, data, () -> getRequest(nativeRequest), response -> emit(response, nativeResponse));
+ * entry.handle(app, data, () -> getRequest(nativeRequest), response -> emit(response, nativeResponse));
  * }</pre>
  *
  * <p>{@link #bootstrap} performs the full application bootstrap and force-resolves any services
@@ -67,9 +67,8 @@ import org.jspecify.annotations.Nullable;
  * the {@link #serverParams} / {@link #request} helpers), and emit the response through the native
  * runtime response.
  *
- * <p>All methods are {@code public static} so the full bootstrap/dispatch lifecycle can be
- * reproduced without extending this class — useful for runtimes that cannot use inheritance (e.g.
- * Go, or any Java code that already has its own class hierarchy).
+ * <p>A subclass overrides the step that it replaces. Each step is public, so a runtime that already
+ * has its own class hierarchy calls the steps in order itself.
  */
 public abstract class WorkerHttp extends App {
 
@@ -84,7 +83,7 @@ public abstract class WorkerHttp extends App {
      * @param config the HTTP configuration
      * @return the bootstrapped, frozen application
      */
-    public static ApplicationContract bootstrap(HttpConfigContract config) {
+    public ApplicationContract bootstrap(HttpConfigContract config) {
         ApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
 
@@ -114,7 +113,7 @@ public abstract class WorkerHttp extends App {
      * @param emitter writes the response to the native runtime response (invoked before {@code
      *     terminate})
      */
-    public static void dispatch(
+    public void dispatch(
             ApplicationContract app,
             ContainerData data,
             ServerRequestContract request,
@@ -150,7 +149,7 @@ public abstract class WorkerHttp extends App {
      * @param request the request that arrived
      * @return the dispatched request
      */
-    public static ServerRequestContract getDispatchedRequest(
+    public ServerRequestContract getDispatchedRequest(
             ContainerContract container, ServerRequestContract request) {
         // RequestReceived middleware can replace the request, and the container holds the one the
         // router got.
@@ -167,7 +166,7 @@ public abstract class WorkerHttp extends App {
      * @param request reads the current HTTP request from the native runtime request
      * @param emitter writes the response to the native runtime response
      */
-    public static void handle(
+    public void handle(
             ApplicationContract app,
             ContainerData data,
             Supplier<ServerRequestContract> request,
@@ -190,7 +189,7 @@ public abstract class WorkerHttp extends App {
      *
      * @return the response
      */
-    public static ResponseContract getInvalidRequestResponse() {
+    public ResponseContract getInvalidRequestResponse() {
         return Response.create("", StatusCode.BAD_REQUEST, null);
     }
 
@@ -201,7 +200,7 @@ public abstract class WorkerHttp extends App {
      * @param data the container data snapshot
      * @return the child container
      */
-    public static ContainerContract getChildContainer(ApplicationContract app, ContainerData data) {
+    public ContainerContract getChildContainer(ApplicationContract app, ContainerData data) {
         ContainerContract parent = app.getContainer();
 
         return new ChildContainer(parent, data);
@@ -218,7 +217,7 @@ public abstract class WorkerHttp extends App {
      * @param container the request-scoped child container
      * @return the child application for this request
      */
-    public static ApplicationContract getChildApplication(
+    public ApplicationContract getChildApplication(
             ApplicationContract app, ContainerContract container) {
         return new ChildApplication(app, container);
     }
@@ -229,8 +228,7 @@ public abstract class WorkerHttp extends App {
      * @param app the request-scoped child application
      * @param container the request-scoped child container
      */
-    public static void bootstrapChildContainer(
-            ApplicationContract app, ContainerContract container) {
+    public void bootstrapChildContainer(ApplicationContract app, ContainerContract container) {
         container.setSingleton(ApplicationContract.class, app);
         container.setSingleton(ContainerContract.class, container);
     }
@@ -244,7 +242,7 @@ public abstract class WorkerHttp extends App {
      *
      * @return the current server request
      */
-    public static ServerRequestContract getRequest() {
+    public ServerRequestContract getRequest() {
         return RequestFactory.fromGlobals();
     }
 
@@ -265,7 +263,7 @@ public abstract class WorkerHttp extends App {
      * @param body the raw request body
      * @return the framework server request
      */
-    public static ServerRequestContract request(
+    public ServerRequestContract request(
             String method,
             String requestUri,
             @Nullable String queryString,
@@ -295,7 +293,7 @@ public abstract class WorkerHttp extends App {
      * @param headers the request headers, keyed by header name
      * @return the marshaled server params
      */
-    public static Map<String, String> serverParams(
+    public Map<String, String> serverParams(
             String method,
             String requestUri,
             @Nullable String queryString,
@@ -341,7 +339,7 @@ public abstract class WorkerHttp extends App {
      * @param response the framework response
      * @param consumer receives the name and the value of each line
      */
-    public static void sendHeaders(ResponseContract response, BiConsumer<String, String> consumer) {
+    public void sendHeaders(ResponseContract response, BiConsumer<String, String> consumer) {
         for (HeaderContract header : response.getHeaders().getAll().values()) {
             sendHeader(header, consumer);
         }
@@ -353,7 +351,7 @@ public abstract class WorkerHttp extends App {
      * @param header the header
      * @param consumer receives the name and the value of each line
      */
-    public static void sendHeader(HeaderContract header, BiConsumer<String, String> consumer) {
+    public void sendHeader(HeaderContract header, BiConsumer<String, String> consumer) {
         for (String line : getHeaderLines(header)) {
             consumer.accept(header.getName(), line);
         }
@@ -365,7 +363,7 @@ public abstract class WorkerHttp extends App {
      * @param header the header
      * @return the value of each line, without the name
      */
-    public static List<String> getHeaderLines(HeaderContract header) {
+    public List<String> getHeaderLines(HeaderContract header) {
         // A browser does not split a Set-Cookie line, so each cookie needs its own
         if (header.getNormalizedName().equals("set-cookie")) {
             return header.getValues().stream()
@@ -383,7 +381,7 @@ public abstract class WorkerHttp extends App {
      * @param response the framework response
      * @return the bytes of the body
      */
-    public static byte[] getBodyBytes(ResponseContract response) {
+    public byte[] getBodyBytes(ResponseContract response) {
         StreamContract body = response.getBody();
 
         // A middleware can leave the stream at its end
@@ -403,7 +401,7 @@ public abstract class WorkerHttp extends App {
      *
      * @param app the bootstrapped parent application
      */
-    public static void bootstrapParentServices(ApplicationContract app) {
+    public void bootstrapParentServices(ApplicationContract app) {
         // Subclasses may force-resolve expensive shared services here, e.g.:
         // app.getContainer().getSingleton(CollectionContract.class);
     }

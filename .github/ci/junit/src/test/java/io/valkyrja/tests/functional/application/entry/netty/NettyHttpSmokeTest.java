@@ -46,7 +46,7 @@ final class NettyHttpSmokeTest {
     void serverMarshalsTheRequestAndEmitsTheResponse() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();
@@ -76,7 +76,7 @@ final class NettyHttpSmokeTest {
     void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();
@@ -100,7 +100,7 @@ final class NettyHttpSmokeTest {
     void serverReadsEveryByteOfTheRequestBody() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();
@@ -135,7 +135,7 @@ final class NettyHttpSmokeTest {
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();

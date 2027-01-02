@@ -47,7 +47,9 @@ import io.valkyrja.http.middleware.handler.contract.ResponseSentHandlerContract;
 import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContract;
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+import io.valkyrja.tests.fixtures.application.entry.WorkerHttpFixture;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,29 +58,47 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
-/**
- * Test the {@link WorkerHttp} entry point.
- *
- * <p>Java static methods are not polymorphic, so the PHP {@code WorkerHttpClass} subclass-override
- * fixture does not translate. Instead the decomposed static lifecycle methods are exercised
- * directly, with the request handler and sending-response handler stubbed as contracts.
- */
+/** Test the {@link WorkerHttp} entry point. */
 final class WorkerHttpTest {
+
+    private final WorkerHttp entry = new WorkerHttpFixture();
 
     @Test
     void bootstrapReturnsApplicationWithItselfAsSingleton() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
 
         assertNotNull(app);
         assertSame(app, app.getContainer().getSingleton(ApplicationContract.class));
     }
 
     @Test
+    void bootstrapCallsTheStepsThatASubclassOverrides() {
+        var steps = new ArrayList<String>();
+        var overriding =
+                new WorkerHttp() {
+                    @Override
+                    public void bootstrapThrowableHandler(
+                            ApplicationContract app, ContainerContract container) {
+                        steps.add("throwable handler");
+                    }
+
+                    @Override
+                    public void bootstrapParentServices(ApplicationContract app) {
+                        steps.add("parent services");
+                    }
+                };
+
+        overriding.bootstrap(new HttpConfig());
+
+        assertEquals(List.of("throwable handler", "parent services"), steps);
+    }
+
+    @Test
     void getChildContainerReturnsIsolatedChildContainer() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
 
-        var child = WorkerHttp.getChildContainer(app, data);
+        var child = entry.getChildContainer(app, data);
 
         assertInstanceOf(ChildContainer.class, child);
         assertNotSame(app.getContainer(), child);
@@ -86,11 +106,11 @@ final class WorkerHttpTest {
 
     @Test
     void getChildApplicationWrapsChildContainer() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
-        var child = WorkerHttp.getChildContainer(app, data);
+        var child = entry.getChildContainer(app, data);
 
-        var childApp = WorkerHttp.getChildApplication(app, child);
+        var childApp = entry.getChildApplication(app, child);
 
         assertInstanceOf(ChildApplication.class, childApp);
         assertSame(child, childApp.getContainer());
@@ -99,12 +119,12 @@ final class WorkerHttpTest {
 
     @Test
     void bootstrapChildContainerBindsRequestScopedSingletons() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
-        var child = WorkerHttp.getChildContainer(app, data);
-        var childApp = WorkerHttp.getChildApplication(app, child);
+        var child = entry.getChildContainer(app, data);
+        var childApp = entry.getChildApplication(app, child);
 
-        WorkerHttp.bootstrapChildContainer(childApp, child);
+        entry.bootstrapChildContainer(childApp, child);
 
         assertSame(childApp, child.getSingleton(ApplicationContract.class));
         assertSame(child, child.getSingleton(ContainerContract.class));
@@ -112,7 +132,7 @@ final class WorkerHttpTest {
 
     @Test
     void dispatchHandlesRunsSendingResponseEmitsThenTerminates() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var handler = mock(RequestHandlerContract.class);
         var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
         var request = mock(ServerRequestContract.class);
@@ -126,7 +146,7 @@ final class WorkerHttpTest {
         var data = (ContainerData) app.getContainer().getData();
 
         AtomicReference<ResponseContract> emitted = new AtomicReference<>();
-        WorkerHttp.dispatch(app, data, request, emitted::set);
+        entry.dispatch(app, data, request, emitted::set);
 
         // The response emitted through the runtime is the one returned by the SendingResponse
         // stage.
@@ -142,7 +162,7 @@ final class WorkerHttpTest {
 
     @Test
     void dispatchGivesTheSendingResponseStageTheRequestThatWasDispatched() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var requestReceivedHandler = mock(RequestReceivedHandlerContract.class);
         var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
         var responseSentHandler = mock(ResponseSentHandlerContract.class);
@@ -161,7 +181,7 @@ final class WorkerHttpTest {
         container.setSingleton(RouterContract.class, router);
         var data = (ContainerData) container.getData();
 
-        WorkerHttp.dispatch(app, data, request, emitted -> {});
+        entry.dispatch(app, data, request, emitted -> {});
 
         verify(sendingResponseHandler).sendingResponse(same(replaced), any());
         verify(responseSentHandler).responseSent(same(replaced), any());
@@ -169,7 +189,7 @@ final class WorkerHttpTest {
 
     @Test
     void dispatchTerminatesTheHandlerWithTheRequestThatWasDispatched() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var handler = mock(RequestHandlerContract.class);
         var request = mock(ServerRequestContract.class);
         var replaced = mock(ServerRequestContract.class);
@@ -194,7 +214,7 @@ final class WorkerHttpTest {
                                 Map.of()));
         var data = (ContainerData) app.getContainer().getData();
 
-        WorkerHttp.dispatch(app, data, request, emitted -> {});
+        entry.dispatch(app, data, request, emitted -> {});
 
         verify(handler).terminate(same(replaced), any());
         assertFalse(app.getContainer().isSingleton(ServerRequestContract.class));
@@ -202,7 +222,7 @@ final class WorkerHttpTest {
 
     @Test
     void dispatchRunsResponseSentEvenWhenTheEmitterThrows() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var handler = mock(RequestHandlerContract.class);
         var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
         var request = mock(ServerRequestContract.class);
@@ -220,7 +240,7 @@ final class WorkerHttpTest {
         assertThrows(
                 IllegalStateException.class,
                 () ->
-                        WorkerHttp.dispatch(
+                        entry.dispatch(
                                 app,
                                 data,
                                 request,
@@ -237,7 +257,7 @@ final class WorkerHttpTest {
         headers.put("Host", "example.com");
 
         var request =
-                WorkerHttp.request(
+                entry.request(
                         "GET",
                         "/path?a=1",
                         "a=1",
@@ -259,8 +279,7 @@ final class WorkerHttpTest {
         headers.put("Content-Type", "text/plain");
         headers.put("Content-Length", "5");
 
-        var server =
-                WorkerHttp.serverParams("POST", "/p?x=1", "x=1", "HTTP/1.1", "1.2.3.4", headers);
+        var server = entry.serverParams("POST", "/p?x=1", "x=1", "HTTP/1.1", "1.2.3.4", headers);
 
         assertEquals("POST", server.get("REQUEST_METHOD"));
         assertEquals("/p?x=1", server.get("REQUEST_URI"));
@@ -274,10 +293,10 @@ final class WorkerHttpTest {
 
     @Test
     void handleAnswers400ToAJsonBodyThatIsNotValid() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
         var server =
-                WorkerHttp.serverParams(
+                entry.serverParams(
                         "POST",
                         "/",
                         null,
@@ -286,7 +305,7 @@ final class WorkerHttpTest {
                         Map.of("Host", "localhost", "Content-Type", "application/json"));
         var emitted = new AtomicReference<ResponseContract>();
 
-        WorkerHttp.handle(
+        entry.handle(
                 app,
                 data,
                 () ->
@@ -301,10 +320,10 @@ final class WorkerHttpTest {
     void getHeaderLinesGivesALineForEachCookieOnly() {
         assertEquals(
                 List.of("a=1", "b=2"),
-                WorkerHttp.getHeaderLines(new Header("SET-COOKIE", "a=1", "", "b=2")));
+                entry.getHeaderLines(new Header("SET-COOKIE", "a=1", "", "b=2")));
         assertEquals(
                 List.of("no-cache, no-store"),
-                WorkerHttp.getHeaderLines(new Header("Cache-Control", "no-cache", "no-store")));
+                entry.getHeaderLines(new Header("Cache-Control", "no-cache", "no-store")));
     }
 
     @Test
@@ -312,10 +331,8 @@ final class WorkerHttpTest {
         var response = Response.create("Café", StatusCode.OK, new HeaderCollection());
         response.getBody().getContents();
 
-        assertArrayEquals(
-                "Café".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
-        assertArrayEquals(
-                "Café".getBytes(StandardCharsets.UTF_8), WorkerHttp.getBodyBytes(response));
+        assertArrayEquals("Café".getBytes(StandardCharsets.UTF_8), entry.getBodyBytes(response));
+        assertArrayEquals("Café".getBytes(StandardCharsets.UTF_8), entry.getBodyBytes(response));
     }
 
     @Test
@@ -324,7 +341,7 @@ final class WorkerHttpTest {
         var response = new Response();
         response.getBody().writeBytes(bytes);
 
-        assertArrayEquals(bytes, WorkerHttp.getBodyBytes(response));
+        assertArrayEquals(bytes, entry.getBodyBytes(response));
     }
 
     @Test
@@ -335,7 +352,7 @@ final class WorkerHttpTest {
         var response = mock(ResponseContract.class);
         when(response.getBody()).thenReturn(body);
 
-        assertArrayEquals(new byte[] {(byte) 0xff}, WorkerHttp.getBodyBytes(response));
+        assertArrayEquals(new byte[] {(byte) 0xff}, entry.getBodyBytes(response));
         verify(body, never()).rewind();
     }
 
@@ -345,14 +362,14 @@ final class WorkerHttpTest {
         headers.put("X-Name", "a");
         headers.put("x-name", "b");
 
-        var server = WorkerHttp.serverParams("GET", "/", null, "HTTP/1.1", null, headers);
+        var server = entry.serverParams("GET", "/", null, "HTTP/1.1", null, headers);
 
         assertEquals("a, b", server.get("HTTP_X_NAME"));
     }
 
     @Test
     void serverParamsOmitsBlankQueryString() {
-        var server = WorkerHttp.serverParams("GET", "/", "", "HTTP/1.1", "1.2.3.4", Map.of());
+        var server = entry.serverParams("GET", "/", "", "HTTP/1.1", "1.2.3.4", Map.of());
 
         assertFalse(server.containsKey("QUERY_STRING"));
         assertTrue(server.containsKey("REMOTE_ADDR"));
@@ -360,7 +377,7 @@ final class WorkerHttpTest {
 
     @Test
     void serverParamsOmitsNullQueryStringAndRemoteAddr() {
-        var server = WorkerHttp.serverParams("GET", "/", null, "HTTP/1.1", null, Map.of());
+        var server = entry.serverParams("GET", "/", null, "HTTP/1.1", null, Map.of());
 
         assertFalse(server.containsKey("QUERY_STRING"));
         assertFalse(server.containsKey("REMOTE_ADDR"));
@@ -368,15 +385,15 @@ final class WorkerHttpTest {
 
     @Test
     void getRequestReturnsServerRequest() {
-        assertNotNull(WorkerHttp.getRequest());
+        assertNotNull(entry.getRequest());
     }
 
     @Test
     void bootstrapParentServicesIsNoOp() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
 
         // Base implementation is a no-op — invoked for coverage, must not throw.
-        WorkerHttp.bootstrapParentServices(app);
+        entry.bootstrapParentServices(app);
     }
 
     @Test
@@ -388,7 +405,7 @@ final class WorkerHttpTest {
 
     @Test
     void dispatchResolvesServicesAgainstTheRequestScopedApplication() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var handler = mock(RequestHandlerContract.class);
         when(handler.handle(any())).thenReturn(mock(ResponseContract.class));
         var sendingResponseHandler = mock(SendingResponseHandlerContract.class);
@@ -411,7 +428,7 @@ final class WorkerHttpTest {
                         Map.of(),
                         Map.of());
 
-        WorkerHttp.dispatch(app, data, mock(ServerRequestContract.class), response -> {});
+        entry.dispatch(app, data, mock(ServerRequestContract.class), response -> {});
 
         assertInstanceOf(ChildApplication.class, resolved.get());
     }

@@ -29,7 +29,7 @@ final class TomcatGrpcSmokeTest {
 
     @Test
     void serverBootsWithTheGrpcServletMounted() throws Exception {
-        Tomcat tomcat = TomcatGrpc.server(EntryConfigFixture.grpcOnPort(0));
+        Tomcat tomcat = new TomcatGrpc().server(EntryConfigFixture.grpcOnPort(0));
 
         try {
             assertTrue(tomcat.getServer().getState().isAvailable());

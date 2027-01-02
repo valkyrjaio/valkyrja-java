@@ -54,7 +54,7 @@ public class NettyHttp extends WorkerHttp {
      * @param config the HTTP configuration
      * @throws InterruptedException if the server thread is interrupted
      */
-    public static void run(HttpConfigContract config) throws InterruptedException {
+    public void run(HttpConfigContract config) throws InterruptedException {
         server(config).closeFuture().sync();
     }
 
@@ -72,7 +72,7 @@ public class NettyHttp extends WorkerHttp {
      * @return the bound server channel
      * @throws InterruptedException if the bind is interrupted
      */
-    public static Channel server(HttpConfigContract config) throws InterruptedException {
+    public Channel server(HttpConfigContract config) throws InterruptedException {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
@@ -149,7 +149,7 @@ public class NettyHttp extends WorkerHttp {
      * @param nettyRequest the incoming Netty HTTP request
      * @return the current server request
      */
-    public static ServerRequestContract getRequest(
+    public ServerRequestContract getRequest(
             ChannelHandlerContext ctx, FullHttpRequest nettyRequest) {
         String uri = nettyRequest.uri();
         int queryStart = uri.indexOf('?');
@@ -183,7 +183,7 @@ public class NettyHttp extends WorkerHttp {
      * @param response the framework response
      * @param ctx the Netty channel handler context to write through
      */
-    public static void emit(ResponseContract response, ChannelHandlerContext ctx) {
+    public void emit(ResponseContract response, ChannelHandlerContext ctx) {
         byte[] body = getBodyBytes(response);
 
         FullHttpResponse nettyResponse =

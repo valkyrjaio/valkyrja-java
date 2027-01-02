@@ -57,6 +57,56 @@ published key too. Replace it.
 Warning: the framework does not check the key. Code that encrypts or signs with an empty key
 can run without an error, so make your application fail when the key is empty.
 
+#### The entry points are instances
+
+This change affects every application. Each method of the entry classes in
+`io.valkyrja.application.entry` is now an instance method, except
+`App.getAppStart()`. A static method has no override, so version 26 ran the method of
+the framework and ignored yours without an error.
+
+1. Construct the entry point, and call the method on it:
+
+   ```java
+   // Before
+   ExchangeHttp.run(new HttpConfig());
+
+   // After
+   new ExchangeHttp().run(new HttpConfig());
+   ```
+
+2. Remove `static` from each method in a class of yours that extends an entry class, and
+   add `@Override` where the method replaces one of the framework:
+
+   ```java
+   // Before
+   public class OrdersHttp extends ExchangeHttp {
+
+       public static void bootstrapThrowableHandler(
+               ApplicationContract app, ContainerContract container) {}
+   }
+
+   // After
+   public class OrdersHttp extends ExchangeHttp {
+
+       @Override
+       public void bootstrapThrowableHandler(
+               ApplicationContract app, ContainerContract container) {}
+   }
+   ```
+
+   Warning: the framework now runs such a method. Read the body of each one first.
+
+3. Give `GrpcBridge.registry()` and `GrpcBridge.handler()` the entry point as the first
+   argument. The bridge dispatches each call through it:
+
+   ```java
+   // Before
+   HandlerRegistry registry = GrpcBridge.registry(app, data);
+
+   // After
+   HandlerRegistry registry = GrpcBridge.registry(entry, app, data);
+   ```
+
 #### Only `start()` sets the default time zone
 
 This change affects code that calls `App.app()`, or that constructs `Valkyrja`, without
@@ -68,17 +118,18 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
 
    ```java
    // Before
-   ApplicationContract app = App.app(config);
+   ApplicationContract app = Http.app(config);
 
    // After
-   App.bootstrapTimezone(config.timezone());
+   Http entry = new Http();
+   entry.bootstrapTimezone(config.timezone());
 
-   ApplicationContract app = App.app(config);
+   ApplicationContract app = entry.app(config);
    ```
 
 2. Remove an override of `bootstrapTimezone()` from your kernel class. The method is now
-   public and static on `io.valkyrja.application.entry.abstract_.App`, and it takes the id.
-   A static method has no override, so call your own code from your `main()` method.
+   public on `io.valkyrja.application.entry.abstract_.App`, and it takes the id. Override
+   it in your entry class.
 3. Correct a `timezone` that does not exist. `start()` now throws
    `ApplicationInvalidTimezoneIdException` for it. In version 26 the application ran in the
    zone `GMT` without an error.
@@ -334,11 +385,11 @@ This change affects an application that calls `RequestMethod.from()`,
    }
    ```
 
-   In a worker entry, call `WorkerHttp.handle()` in place of `WorkerHttp.dispatch()`.
+   In a worker entry, call `handle()` in place of `dispatch()`.
    It answers 400 for you, so the entry needs no `catch`:
 
    ```java
-   WorkerHttp.handle(app, data, () -> RequestFactory.fromGlobals(server, body), emitter);
+   entry.handle(app, data, () -> RequestFactory.fromGlobals(server, body), emitter);
    ```
 
 #### `JsonServerRequest` parses only `application/json`, and reports a body that it cannot read
@@ -467,7 +518,7 @@ so the methods of version 26 damage content that is not text, such as an image.
    output.write(response.getBody().getContents().getBytes(StandardCharsets.UTF_8));
 
    // After
-   output.write(WorkerHttp.getBodyBytes(response));
+   output.write(entry.getBodyBytes(response));
    ```
 
 #### A request body is bytes

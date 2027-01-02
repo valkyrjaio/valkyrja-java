@@ -34,7 +34,7 @@ public class NettyGrpc extends WorkerGrpc {
      * @throws IOException if the server fails to bind
      * @throws InterruptedException if the server thread is interrupted
      */
-    public static void run(GrpcConfigContract config) throws IOException, InterruptedException {
+    public void run(GrpcConfigContract config) throws IOException, InterruptedException {
         Server server = server(config);
 
         // Drain in-flight calls on JVM termination (SIGTERM / Ctrl-C) instead of dropping them.
@@ -65,12 +65,12 @@ public class NettyGrpc extends WorkerGrpc {
      * @return the started grpc-netty server
      * @throws IOException if the server fails to bind
      */
-    public static Server server(GrpcConfigContract config) throws IOException {
+    public Server server(GrpcConfigContract config) throws IOException {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
         return NettyServerBuilder.forPort(config.port())
-                .fallbackHandlerRegistry(GrpcBridge.registry(app, data))
+                .fallbackHandlerRegistry(GrpcBridge.registry(this, app, data))
                 .build()
                 .start();
     }

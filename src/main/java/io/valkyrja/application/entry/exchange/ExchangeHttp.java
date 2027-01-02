@@ -47,7 +47,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @param config the HTTP configuration
      * @throws IOException if the server socket cannot be opened
      */
-    public static void run(HttpConfigContract config) throws IOException {
+    public void run(HttpConfigContract config) throws IOException {
         server(config);
     }
 
@@ -62,7 +62,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @return the started Sun HTTP server
      * @throws IOException if the server socket cannot be opened
      */
-    public static HttpServer server(HttpConfigContract config) throws IOException {
+    public HttpServer server(HttpConfigContract config) throws IOException {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
@@ -90,7 +90,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @param exchange the incoming Sun HTTP exchange
      * @return the current server request
      */
-    public static ServerRequestContract getRequest(HttpExchange exchange) {
+    public ServerRequestContract getRequest(HttpExchange exchange) {
         URI uri = exchange.getRequestURI();
         String query = uri.getRawQuery();
         String requestUri = uri.getRawPath() + (query != null ? "?" + query : "");
@@ -121,7 +121,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @param response the framework response
      * @param exchange the Sun HTTP exchange to write through
      */
-    public static void emit(ResponseContract response, HttpExchange exchange) {
+    public void emit(ResponseContract response, HttpExchange exchange) {
         sendHeaders(response, exchange.getResponseHeaders()::add);
 
         byte[] body = getBodyBytes(response);
@@ -147,7 +147,7 @@ public class ExchangeHttp extends WorkerHttp {
      * @param exchange the incoming Sun HTTP exchange
      * @return the raw request body
      */
-    protected static byte[] readBody(HttpExchange exchange) {
+    public byte[] readBody(HttpExchange exchange) {
         try {
             return exchange.getRequestBody().readAllBytes();
         } catch (IOException e) {
