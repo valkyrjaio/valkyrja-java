@@ -623,10 +623,9 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 #### A request body has a limit
 
 This change affects an application that receives a request body above 8 MiB, that receives
-`multipart/form-data` without its boundary, that has its own
+`multipart/form-data` without its boundary, that has an entry of its own, that has its own
 implementation of `io.valkyrja.application.data.contract.HttpConfigContract`, that calls the
-constructor of `HttpConfig` with every argument, that calls `WorkerHttp.handle()` in an entry of
-its own, or that calls or overrides one of these methods:
+constructor of `HttpConfig` with every argument, or that calls or overrides one of these methods:
 
 - `getRequest()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
 - `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
