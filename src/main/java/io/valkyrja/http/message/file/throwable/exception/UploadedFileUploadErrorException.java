@@ -27,7 +27,7 @@ public class UploadedFileUploadErrorException extends UploadedFileRuntimeExcepti
     }
 
     /** Get the message for an upload error. */
-    protected static String getUploadErrorMessage(UploadError uploadError) {
+    private static String getUploadErrorMessage(UploadError uploadError) {
         return switch (uploadError) {
             case INI_SIZE -> UploadErrorExceptionMessage.INI_SIZE_MESSAGE;
             case FORM_SIZE -> UploadErrorExceptionMessage.FORM_SIZE_MESSAGE;

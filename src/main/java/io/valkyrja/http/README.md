@@ -470,6 +470,7 @@ field.
 An uploaded file reports its upload error with `getError()`, which is `UploadError.OK` for a file
 that has its contents. `getStream()` and `moveTo()` throw `UploadedFileUploadErrorException` for
 every other value. The server entry points build each file with `UploadError.OK`.
+A browser also sends a part for an empty file input, so check `hasClientFilename()` too.
 
 `JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the
