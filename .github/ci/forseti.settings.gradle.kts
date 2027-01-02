@@ -8,7 +8,7 @@
 
 // Every CI build that compiles the tests applies this file. It fetches the Forseti test vector
 // harness at one commit, and that build then compiles `io.valkyrja:ci-forseti` from the source.
-val revision = "199bb85b720722b89d57565d2e693ab040620cd2"
+val revision = "2fd6e7df000e5f037f5c948d8154e7199449e6e2"
 val repository = "https://github.com/valkyrjaio/ci-forseti-java.git"
 val checkout = file(".forseti/$revision")
 val download = file(".forseti/$revision.download")
