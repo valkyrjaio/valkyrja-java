@@ -61,14 +61,10 @@ import org.jspecify.annotations.Nullable;
  * that must live in the frozen parent container. {@link #dispatch} creates an isolated {@link
  * ChildContainer} per request so state never bleeds between requests.
  *
- * <p>Unlike the CGI {@link io.valkyrja.http.application.entry.App} entry — whose {@code run()}
- * pipeline ends in {@link ResponseContract#send()}, writing the response through the ambient {@code
- * System.out} SAPI sink — a persistent worker must write the response back through the runtime's
- * own response object. {@link #dispatch} therefore splits the pipeline: it runs the request handler
- * then the {@code SendingResponse} middleware, hands the resulting response to the adapter's {@code
- * emitter} (which writes it to the native runtime response), and only then runs {@code terminate}
- * ({@code ResponseSent}) — mirroring {@link WorkerGrpc#dispatch} and the PHP OpenSwoole /
- * RoadRunner worker entries.
+ * <p>A worker writes the response through the response object of the runtime, and not through
+ * {@link ResponseContract#send()}. {@link #dispatch} therefore runs the request handler, then the
+ * {@code SendingResponse} middleware, then the {@code emitter} of the adapter, and only then {@code
+ * terminate} ({@code ResponseSent}).
  *
  * <p>Concrete subclasses add the server-specific request loop (e.g. registering a Sun HTTP handler,
  * attaching a Netty pipeline, etc.), translate the native request via {@link #getRequest()} (see
@@ -112,8 +108,8 @@ public abstract class WorkerApp extends App {
      * mutated.
      *
      * <p>{@code terminate} runs in a {@code finally} so {@code ResponseSent} fires even when the
-     * emit fails, matching {@link WorkerGrpc#dispatch} and the CGI {@code run()} ordering (the
-     * response is emitted before {@code ResponseSent}).
+     * emit fails, matching {@link WorkerGrpc#dispatch} (the response is emitted before {@code
+     * ResponseSent}).
      *
      * @param app the frozen parent application (returned by {@link #bootstrap})
      * @param data the container data snapshot captured after {@link #bootstrap}

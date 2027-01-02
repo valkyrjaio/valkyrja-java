@@ -9,27 +9,26 @@ hierarchy.
 
 ## Entry points
 
-An entry class is grouped by its runtime.
+An entry class is grouped by its runtime. Each one boots once, and it serves each
+request in a child container.
 
-| Class                           | Runtime              | Boots        |
-| :------------------------------ | :------------------- | :----------- |
-| `entry.App`                     | CGI, or a servlet    | Each request |
-| `entry.exchange.ExchangeApp`    | The JDK `HttpServer` | Once         |
-| `entry.exchange.ExchangeCgiApp` | The JDK `HttpServer` | Each request |
-| `entry.jetty.JettyApp`          | Jetty                | Once         |
-| `entry.netty.NettyApp`          | Netty                | Once         |
-| `entry.tomcat.TomcatApp`        | Tomcat               | Once         |
+| Class                    | Runtime              |
+| :----------------------- | :------------------- |
+| `entry.App`              | The JDK `HttpServer` |
+| `entry.jetty.JettyApp`   | Jetty                |
+| `entry.netty.NettyApp`   | Netty                |
+| `entry.tomcat.TomcatApp` | Tomcat               |
 
 ```java
 public final class Orders {
 
     public static void main(String[] args) throws IOException {
-        new ExchangeApp().run(new HttpConfig());
+        new App().run(new HttpConfig());
     }
 }
 ```
 
-The JDK `HttpServer` needs no dependency, so `ExchangeApp` is the default. The
+The JDK `HttpServer` needs no dependency, so `entry.App` is the default. The
 [application component](../../application/README.md) describes the dependency of each
 other runtime.
 
@@ -83,7 +82,7 @@ for that request. Each worker HTTP entry calls `handle()`. `NettyApp` gives the
 same 400 before that call for a request that Netty cannot decode.
 
 ```java
-ExchangeApp entry = new ExchangeApp();
+App entry = new App();
 ApplicationContract app = entry.bootstrap(config);
 ContainerData data = (ContainerData) app.getContainer().getData();
 

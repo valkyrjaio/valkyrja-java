@@ -6,7 +6,7 @@
  * Released under the MIT License. See LICENSE.md for details.
  */
 
-package io.valkyrja.tests.functional.http.application.entry.exchange;
+package io.valkyrja.tests.functional.http.application.entry;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sun.net.httpserver.HttpServer;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
-import io.valkyrja.http.application.entry.exchange.ExchangeApp;
+import io.valkyrja.http.application.entry.App;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
@@ -31,21 +31,21 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Smoke test for the {@link ExchangeApp} adapter over a real JDK {@link HttpServer}.
+ * Smoke test for the {@link App} adapter over a real JDK {@link HttpServer}.
  *
- * <p>Drives the adapter's own {@link ExchangeApp#server} — the exact server the blocking {@code
- * run(...)} builds — on an ephemeral port, then confirms a full round trip: the adapter marshals
- * the incoming request (captured through the probe) and emits the framework response back through
- * the exchange (the distinctive status and body are read off the socket).
+ * <p>Drives the adapter's own {@link App#server} — the exact server the blocking {@code run(...)}
+ * builds — on an ephemeral port, then confirms a full round trip: the adapter marshals the incoming
+ * request (captured through the probe) and emits the framework response back through the exchange
+ * (the distinctive status and body are read off the socket).
  */
 @Timeout(20)
-final class ExchangeAppSmokeTest {
+final class AppSmokeTest {
 
     @Test
     void serverMarshalsTheRequestAndEmitsTheResponse() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server = new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
@@ -74,7 +74,7 @@ final class ExchangeAppSmokeTest {
     void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server = new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
@@ -97,7 +97,7 @@ final class ExchangeAppSmokeTest {
     void serverReadsEveryByteOfTheRequestBody() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server = new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
@@ -132,7 +132,7 @@ final class ExchangeAppSmokeTest {
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server = new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -155,7 +155,7 @@ final class ExchangeAppSmokeTest {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
         HttpServer server =
-                new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -177,7 +177,7 @@ final class ExchangeAppSmokeTest {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
         HttpServer server =
-                new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -201,7 +201,7 @@ final class ExchangeAppSmokeTest {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
         HttpServer server =
-                new ExchangeApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();

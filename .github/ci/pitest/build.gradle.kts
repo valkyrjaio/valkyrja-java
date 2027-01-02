@@ -115,7 +115,7 @@ tasks.register<JavaExec>("pitest") {
             "--targetClasses", "io.valkyrja.$component.*",
             "--excludedClasses", listOf(
                 "*.benchmark.*",
-                "io.valkyrja.http.application.entry.exchange.*",
+                "io.valkyrja.http.application.entry.App",
                 "io.valkyrja.application.entry.jetty.*",
                 "io.valkyrja.http.application.entry.jetty.*",
                 "io.valkyrja.application.entry.netty.*",

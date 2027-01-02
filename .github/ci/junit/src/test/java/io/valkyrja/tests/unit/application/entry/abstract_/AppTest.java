@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.application.entry.abstract_;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -28,6 +29,8 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.application.data.HttpConfig;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.support.time.Microtime;
 import io.valkyrja.tests.fixtures.application.entry.AppFixture;
 import java.util.ArrayList;
@@ -180,6 +183,18 @@ final class AppTest {
     }
 
     @Test
+    void bootstrapServicesBindsNoHttpConfig() {
+        var container = new Container();
+        var config = new HttpConfig();
+        var app = entry.getApplication(container, config);
+
+        entry.bootstrapServices(app, container, config);
+
+        assertSame(config, container.getSingleton(ConfigContract.class));
+        assertFalse(container.isSingleton(HttpConfigContract.class));
+    }
+
+    @Test
     void startWithDebugModeEnabled() {
         var app = entry.start(debugConfig(true));
 
@@ -192,7 +207,13 @@ final class AppTest {
         var steps = new ArrayList<String>();
         var container = new Container();
         var overriding =
-                new AppFixture() {
+                new App<ApplicationContract>() {
+                    @Override
+                    public ApplicationContract getApplication(
+                            ContainerContract container, ConfigContract config) {
+                        return new Valkyrja(container, config);
+                    }
+
                     @Override
                     public void defaultExceptionHandler() {
                         steps.add("exception handler");

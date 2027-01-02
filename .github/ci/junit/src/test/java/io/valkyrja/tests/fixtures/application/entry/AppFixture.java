@@ -15,7 +15,7 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 
 /** An entry class that adds only the application to the shared boot. */
-public class AppFixture extends App<ApplicationContract> {
+public final class AppFixture extends App<ApplicationContract> {
 
     @Override
     public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {

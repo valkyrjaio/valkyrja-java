@@ -14,9 +14,7 @@ import io.valkyrja.http.application.kernel.contract.ApplicationContract;
 public class ChildApplication extends io.valkyrja.application.kernel.abstract_.ChildApplication
         implements ApplicationContract {
 
-    public ChildApplication(
-            io.valkyrja.application.kernel.contract.ApplicationContract parent,
-            ContainerContract container) {
+    public ChildApplication(ApplicationContract parent, ContainerContract container) {
         super(parent, container);
     }
 }

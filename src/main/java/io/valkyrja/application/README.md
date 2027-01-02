@@ -163,7 +163,7 @@ Each step is a public instance method. An application extends its entry class an
 overrides the step that it replaces:
 
 ```java
-public class OrdersHttp extends ExchangeApp {
+public class OrdersHttp extends App {
 
     @Override
     public void defaultExceptionHandler() {
@@ -200,6 +200,10 @@ List<GrpcRouteProviderContract> getGrpcProviders(ApplicationContract app);
 
 A component provider returns the component providers it depends on from
 `getComponentProviders`, and its own providers from the other five methods.
+
+Warning: an HTTP application reads `getHttpProviders` only on a provider that implements the
+contract of the [HTTP application](../http/application/README.md). It ignores the method of
+any other provider, and it reports no error.
 
 ### Loading order
 
@@ -301,10 +305,12 @@ at startup, so the first request does not pay for it. The second is the seam for
 registering an error handler. The [throwable component](../throwable/README.md)
 describes the handler contract.
 
-Override either one in your own entry class:
+Override either one in your own entry class. In an HTTP entry class,
+`bootstrapParentServices()` takes the `ApplicationContract` of
+`io.valkyrja.http.application`, and `bootstrapThrowableHandler()` takes the shared one:
 
 ```java
-public class OrdersHttp extends ExchangeApp {
+public class OrdersHttp extends App {
 
     @Override
     public void bootstrapParentServices(ApplicationContract app) {

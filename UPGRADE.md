@@ -77,6 +77,10 @@ public class OrdersEntry extends App<ApplicationContract> {
 }
 ```
 
+An entry class that serves HTTP extends `io.valkyrja.http.application.entry.abstract_.App`
+instead, or `WorkerApp` of the same package for a server. Each one builds the HTTP
+application, and it binds the HTTP config.
+
 #### The entry points are instances
 
 This change affects every application. Each method of the entry classes is now an
@@ -90,7 +94,7 @@ instance method, except `App.getAppStart()`. A static method has no override, so
    ExchangeHttp.run(new HttpConfig());
 
    // After
-   new ExchangeApp().run(new HttpConfig());
+   new App().run(new HttpConfig());
    ```
 
    A class of yours that extends an entry class constructs itself in `main()`, which
@@ -108,8 +112,9 @@ instance method, except `App.getAppStart()`. A static method has no override, so
    }
    ```
 
-   `App`, `WorkerHttp` and `WorkerGrpc` are abstract. Where your code calls a step on one
-   of them, extend the class, or construct a concrete entry such as `ExchangeApp`.
+   The classes of `entry.abstract_` are abstract. Where your code calls a step on one of
+   them, extend the class, or construct a concrete entry such as
+   `io.valkyrja.http.application.entry.App`.
 
 2. In a class of yours that extends an entry class, find each method that has the name of
    a method of the framework. Make it public, remove `static`, and add `@Override`:
@@ -123,7 +128,7 @@ instance method, except `App.getAppStart()`. A static method has no override, so
    }
 
    // After
-   public class OrdersHttp extends ExchangeApp {
+   public class OrdersHttp extends App {
 
        @Override
        public void bootstrapThrowableHandler(
@@ -183,10 +188,8 @@ table starts at `io.valkyrja.`:
 | :------------------------------------------------------ | :----------------------------------------------------------- |
 | `application.data.contract.HttpConfigContract`          | `http.application.data.contract.HttpConfigContract`          |
 | `application.data.HttpConfig`                           | `http.application.data.HttpConfig`                           |
-| `application.entry.Http`                                | `http.application.entry.App`                                 |
 | `application.entry.abstract_.WorkerHttp`                | `http.application.entry.abstract_.WorkerApp`                 |
-| `application.entry.exchange.ExchangeHttp`               | `http.application.entry.exchange.ExchangeApp`                |
-| `application.entry.exchange.ExchangeCgiHttp`            | `http.application.entry.exchange.ExchangeCgiApp`             |
+| `application.entry.exchange.ExchangeHttp`               | `http.application.entry.App`                                 |
 | `application.entry.jetty.JettyHttp`                     | `http.application.entry.jetty.JettyApp`                      |
 | `application.entry.netty.NettyHttp`                     | `http.application.entry.netty.NettyApp`                      |
 | `application.entry.tomcat.TomcatHttp`                   | `http.application.entry.tomcat.TomcatApp`                    |
@@ -215,16 +218,75 @@ public class AppComponentProvider
         implements io.valkyrja.http.application.provider.contract.ComponentProviderContract {}
 ```
 
+#### The HTTP entry classes for one request are gone
+
+This change affects an application that uses `Http` or `ExchangeCgiHttp` of
+`io.valkyrja.application.entry`. Use `io.valkyrja.http.application.entry.App`, which boots
+once and serves each request in a child container:
+
+```java
+// Before
+ExchangeCgiHttp.run(new HttpConfig());
+
+// After
+new App().run(new HttpConfig());
+```
+
+Warning: a service that holds the state of one request must not be in the parent container,
+because every request shares the parent.
+
+An application that a web server starts once for each request writes its own entry class:
+
+```java
+public class CgiApp extends io.valkyrja.http.application.entry.abstract_.App {
+
+    public void run(HttpConfigContract config) {
+        ApplicationContract app = start(config);
+        RequestHandlerContract handler =
+                app.getContainer().getSingleton(RequestHandlerContract.class);
+
+        handler.run(getRequest());
+    }
+}
+```
+
+#### Only an HTTP entry class binds `HttpConfigContract`
+
+This change affects an application that starts through another entry class, with a config
+that implements `HttpConfigContract`. The HTTP middleware handlers and the router resolve
+the contract, so each one throws `ContainerInvalidReferenceException` without the binding.
+Bind the contract in your entry class:
+
+```java
+public class OrdersCli extends Cli {
+
+    @Override
+    public void bootstrapServices(
+            ApplicationContract app, ContainerContract container, ConfigContract config) {
+        if (config instanceof HttpConfigContract httpConfig) {
+            container.setSingleton(HttpConfigContract.class, httpConfig);
+        }
+
+        super.bootstrapServices(app, container, config);
+    }
+}
+```
+
 #### The HTTP entry classes build the HTTP application
 
-This change affects an entry class of yours that overrides or calls one of these methods:
+This change affects an entry class of yours that overrides or calls one of these methods.
+The HTTP contract is `io.valkyrja.http.application.kernel.contract.ApplicationContract`:
 
-| Method                      | Change                                                                         |
-| :-------------------------- | :----------------------------------------------------------------------------- |
-| `getApplication()`          | It returns `io.valkyrja.http.application.kernel.contract.ApplicationContract`  |
-| `getChildApplication()`     | It returns `io.valkyrja.http.application.kernel.contract.ApplicationContract`  |
-| `bootstrapChildContainer()` | It takes that contract, and it binds the application under both contracts      |
-| `bootstrapServices()`       | `bindConfig()` and `bindApplication()` do the bindings, and each one is a step |
+| Method                                                                          | Change                                                                         |
+| :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------- |
+| `getApplication()`, `start()`, `app()` and `bootstrap()`                        | It returns the HTTP contract                                                   |
+| `getChildApplication()`                                                         | It takes and returns the HTTP contract                                         |
+| `bootstrapParentServices()`, `getChildContainer()`, `dispatch()` and `handle()` | It takes the HTTP contract                                                     |
+| `bootstrapChildContainer()`                                                     | It takes the HTTP contract, and it binds the application under both contracts  |
+| `bootstrapServices()`                                                           | `bindConfig()` and `bindApplication()` do the bindings, and each one is a step |
+
+`bootstrapThrowableHandler()` still takes the shared `ApplicationContract`. A class that
+overrides it and one of the methods above writes one of the two contracts with its package.
 
 #### `HttpApplicationComponentProvider` registers no CLI provider
 
@@ -647,7 +709,7 @@ It also affects an application that calls or overrides one of these methods:
 - `parse()`, `parseMultipart()` and `addPart()` of
   `io.valkyrja.http.message.request.factory.RequestBodyFactory`
 - `request()` of `io.valkyrja.http.application.entry.abstract_.WorkerApp`
-- `readBody()` of `ExchangeApp`, `JettyApp` and `TomcatApp`
+- `readBody()` of `App`, `JettyApp` and `TomcatApp`
 
 Each method takes or returns the body as a `byte[]`. Version 26 used a `String`, which damaged an
 uploaded image.
