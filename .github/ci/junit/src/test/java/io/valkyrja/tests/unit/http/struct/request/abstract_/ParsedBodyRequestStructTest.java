@@ -35,10 +35,11 @@ final class ParsedBodyRequestStructTest {
                                                 "email",
                                                 List.of("e"),
                                                 "extra",
-                                                List.of("x"))));
+                                                List.of("x", "y"))));
         var struct = new ParsedBodyStructFixture();
 
         assertEquals(Map.of("name", "bob", "email", "e"), struct.getDataFromRequest(request));
+        assertEquals(Map.of("extra", "x"), struct.getExtraParams(request));
         assertTrue(struct.determineIfRequestContainsExtraData(request));
     }
 }

@@ -12,6 +12,7 @@ import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.contract.RequestStructContract;
 import io.valkyrja.validation.rule.contract.RuleContract;
 import io.valkyrja.validation.validator.contract.ValidatorContract;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,4 +48,12 @@ public abstract class RequestStruct implements RequestStructContract {
 
     protected abstract Map<String, Object> getExceptParamsFromRequest(
             ServerRequestContract request, String... values);
+
+    /** Get the first value of each name, as {@code get()} of the collection gives it. */
+    protected Map<String, Object> getFirstValues(Map<String, List<String>> params) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        params.forEach((name, list) -> values.put(name, list.get(0)));
+
+        return values;
+    }
 }

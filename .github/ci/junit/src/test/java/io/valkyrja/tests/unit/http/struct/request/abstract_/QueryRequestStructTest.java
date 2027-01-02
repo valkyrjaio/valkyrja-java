@@ -29,10 +29,15 @@ final class QueryRequestStructTest {
                 new ServerRequest()
                         .withQueryParams(
                                 new QueryParamCollection(
-                                        Map.of("page", List.of("2", "3"), "extra", List.of("x"))));
+                                        Map.of(
+                                                "page",
+                                                List.of("2", "3"),
+                                                "extra",
+                                                List.of("x", "y"))));
         var struct = new QueryStructFixture();
 
         assertEquals(Map.of("page", "2"), struct.getDataFromRequest(request));
+        assertEquals(Map.of("extra", "x"), struct.getExtraParams(request));
         assertTrue(struct.determineIfRequestContainsExtraData(request));
     }
 }
