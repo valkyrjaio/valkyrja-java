@@ -41,7 +41,7 @@ public class TomcatHttp extends WorkerHttp {
      * @param config the HTTP configuration
      * @throws LifecycleException if Tomcat fails to start
      */
-    public static void run(HttpConfigContract config) throws LifecycleException {
+    public void run(HttpConfigContract config) throws LifecycleException {
         server(config).getServer().await();
     }
 
@@ -56,7 +56,7 @@ public class TomcatHttp extends WorkerHttp {
      * @return the started Tomcat server
      * @throws LifecycleException if Tomcat fails to start
      */
-    public static Tomcat server(HttpConfigContract config) throws LifecycleException {
+    public Tomcat server(HttpConfigContract config) throws LifecycleException {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
@@ -89,7 +89,7 @@ public class TomcatHttp extends WorkerHttp {
      * @param request the incoming servlet request
      * @return the current server request
      */
-    public static ServerRequestContract getRequest(HttpServletRequest request) {
+    public ServerRequestContract getRequest(HttpServletRequest request) {
         String queryString = request.getQueryString();
         String requestUri =
                 queryString != null
@@ -120,7 +120,7 @@ public class TomcatHttp extends WorkerHttp {
      * @param response the framework response
      * @param servletResponse the servlet response to write through
      */
-    public static void emit(ResponseContract response, HttpServletResponse servletResponse) {
+    public void emit(ResponseContract response, HttpServletResponse servletResponse) {
         servletResponse.setStatus(response.getStatusCode().getValue());
 
         sendHeaders(response, servletResponse::addHeader);
@@ -140,7 +140,7 @@ public class TomcatHttp extends WorkerHttp {
      * @param request the incoming servlet request
      * @return the raw request body
      */
-    protected static byte[] readBody(HttpServletRequest request) {
+    public byte[] readBody(HttpServletRequest request) {
         try {
             return request.getInputStream().readAllBytes();
         } catch (IOException e) {

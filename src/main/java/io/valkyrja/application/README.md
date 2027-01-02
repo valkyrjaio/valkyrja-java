@@ -35,8 +35,8 @@ runtime, and the protocol is the name of the class.
 | `io.valkyrja.application.entry.tomcat.TomcatHttp`        | Tomcat               | Once         |
 | `io.valkyrja.application.entry.tomcat.TomcatGrpc`        | Tomcat               | Once         |
 
-Each entry class holds static methods that take the config of its protocol. Ten
-of the eleven hold a `run` method.
+Construct an entry class, and call `run` with the config of its protocol. Every
+entry class except `Grpc` holds a `run` method.
 
 Warning: `io.valkyrja.application.entry.Grpc` holds no `run` method. It holds
 `bootstrap(config)`, which returns the application, and `handle(config, call)`,
@@ -46,7 +46,7 @@ which dispatches one call.
 public final class App {
 
     public static void main(String[] args) throws IOException {
-        ExchangeHttp.run(new HttpConfig());
+        new ExchangeHttp().run(new HttpConfig());
     }
 }
 ```
@@ -54,7 +54,7 @@ public final class App {
 The CLI entry takes the arguments of the process as well.
 
 ```java
-Cli.run(new CliConfig(), args);
+new Cli().run(new CliConfig(), args);
 ```
 
 ### The optional adapters
@@ -143,7 +143,7 @@ HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
 
 ## The bootstrap sequence
 
-`App.start(config)` runs seven steps.
+`start(config)` of an entry class runs seven steps.
 
 1. `defaultExceptionHandler()` runs when `debugMode` is `true`.
 2. `appStart()` records the start value from `Microtime.get()`. The
@@ -170,8 +170,25 @@ all. The guard reads `isSingleton`, so publish the key with `bindSingleton` or
 with `setSingleton`. A key that `bind` registered leaves the guard `false`, and
 the framework ignores the generated class in silence.
 
-Each method of `App` is `public static`, so a runtime that cannot extend the
-class still reproduces the sequence.
+Each step is a public instance method. An application extends its entry class and
+overrides the step that it replaces:
+
+```java
+public class OrdersHttp extends ExchangeHttp {
+
+    @Override
+    public void defaultExceptionHandler() {
+        Thread.setDefaultUncaughtExceptionHandler(new OrdersExceptionHandler());
+    }
+}
+```
+
+```java
+new OrdersHttp().run(new HttpConfig());
+```
+
+A runtime that cannot extend the entry class constructs one, and calls the steps
+in order itself.
 
 ## The provider hierarchy
 
@@ -294,11 +311,12 @@ for that request. Each worker HTTP entry calls `handle()`. `NettyHttp` gives the
 same 400 before that call for a request that Netty cannot decode.
 
 ```java
-ApplicationContract app = ExchangeHttp.bootstrap(config);
+ExchangeHttp entry = new ExchangeHttp();
+ApplicationContract app = entry.bootstrap(config);
 ContainerData data = (ContainerData) app.getContainer().getData();
 
 // For each request:
-ExchangeHttp.handle(app, data, () -> ExchangeHttp.getRequest(exchange), emitter);
+entry.handle(app, data, () -> entry.getRequest(exchange), emitter);
 ```
 
 An emitter of your own writes each header line with `sendHeaders()`. It
@@ -306,14 +324,14 @@ gives each cookie a line of its own, because a browser does not split a
 `Set-Cookie` line:
 
 ```java
-WorkerHttp.sendHeaders(response, nativeResponse::addHeader);
+entry.sendHeaders(response, nativeResponse::addHeader);
 ```
 
 It takes the body from `getBodyBytes()`. A middleware can read the body of a
 response, and `getBodyBytes()` still gives all of it:
 
 ```java
-nativeResponse.getOutputStream().write(WorkerHttp.getBodyBytes(response));
+nativeResponse.getOutputStream().write(entry.getBodyBytes(response));
 ```
 
 Capture the snapshot once, after the bootstrap. Each request reads that one
@@ -325,32 +343,13 @@ at startup, so the first request does not pay for it. The second is the seam for
 registering an error handler. The [throwable component](../throwable/README.md)
 describes the handler contract.
 
-Warning: neither method can be overridden. Both are `public static`, and Java
-hides a static method in a subclass instead of overriding it, so `bootstrap`
-still calls the empty base method. A subclass that declares either name
-compiles, runs, and does nothing.
-
-Every method that an entry class calls is `public static` for that reason: an
-application reproduces the sequence in its own entry class rather than extending
-one. Call the steps in order, and call your own method where a seam sits.
+Override either one in your own entry class:
 
 ```java
-public final class AppHttp {
+public class OrdersHttp extends ExchangeHttp {
 
-    public static ApplicationContract bootstrap(HttpConfigContract config) {
-        ApplicationContract app = WorkerHttp.start(config);
-
-        registerThrowableHandler(app);
-        warmTheRouteCollection(app);
-
-        return app;
-    }
-
-    private static void registerThrowableHandler(ApplicationContract app) {
-        // Bind the throwable handler of the application here.
-    }
-
-    private static void warmTheRouteCollection(ApplicationContract app) {
+    @Override
+    public void bootstrapParentServices(ApplicationContract app) {
         app.getContainer().getSingleton(RouteCollectionContract.class);
     }
 }
@@ -359,7 +358,7 @@ public final class AppHttp {
 ## Directories
 
 `io.valkyrja.application.directory.Directory` builds a path from the base path.
-`App.start` sets the base path from `config.dir()`.
+`start` of an entry class sets the base path from `config.dir()`.
 
 | Method                            | Returns                                 |
 | :-------------------------------- | :-------------------------------------- |

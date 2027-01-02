@@ -66,11 +66,13 @@ public final class GrpcBridge {
      * Build the generic fallback registry that maps any inbound method to {@link
      * WorkerGrpc#dispatch}.
      *
+     * @param entry the entry point that dispatches each call
      * @param app the frozen parent application
      * @param data the container data snapshot
      * @return the fallback handler registry
      */
-    public static HandlerRegistry registry(ApplicationContract app, ContainerData data) {
+    public static HandlerRegistry registry(
+            WorkerGrpc entry, ApplicationContract app, ContainerData data) {
         return new HandlerRegistry() {
             @Override
             public ServerMethodDefinition<byte[], byte[]> lookupMethod(
@@ -84,7 +86,7 @@ public final class GrpcBridge {
                                 .build();
 
                 return ServerMethodDefinition.create(
-                        descriptor, handler(app, data, fullMethodName));
+                        descriptor, handler(entry, app, data, fullMethodName));
             }
         };
     }
@@ -94,13 +96,14 @@ public final class GrpcBridge {
      * deadline expiry to a {@link CancellationToken}, dispatches on half-close, and writes the
      * response back to the wire.
      *
+     * @param entry the entry point that dispatches each call
      * @param app the frozen parent application
      * @param data the container data snapshot
      * @param fullMethodName the grpc method name (no leading slash)
      * @return the server call handler
      */
     public static ServerCallHandler<byte[], byte[]> handler(
-            ApplicationContract app, ContainerData data, String fullMethodName) {
+            WorkerGrpc entry, ApplicationContract app, ContainerData data, String fullMethodName) {
         // The buffered path caps and rejects; the streaming path uses this as a flow-control
         // high-water mark. Configurable via GrpcConfig.
         int maxInboundMessages =
@@ -124,7 +127,7 @@ public final class GrpcBridge {
 
             if (streaming) {
                 return streamingListener(
-                        app, data, call, headers, fullMethodName, token, maxInboundMessages);
+                        entry, app, data, call, headers, fullMethodName, token, maxInboundMessages);
             }
 
             // Ask for one message at a time so the transport applies backpressure instead of the
@@ -178,7 +181,7 @@ public final class GrpcBridge {
                             .name("grpc-call-" + fullMethodName)
                             .start(
                                     () ->
-                                            WorkerGrpc.dispatch(
+                                            entry.dispatch(
                                                     app,
                                                     data,
                                                     serviceCall,
@@ -223,6 +226,7 @@ public final class GrpcBridge {
      * transport thread, where the gRPC {@link Context} is bound) rather than on the virtual thread.
      */
     private static ServerCall.Listener<byte[]> streamingListener(
+            WorkerGrpc entry,
             ApplicationContract app,
             ContainerData data,
             ServerCall<byte[], byte[]> call,
@@ -249,7 +253,7 @@ public final class GrpcBridge {
                 .name("grpc-stream-" + fullMethodName)
                 .start(
                         () ->
-                                WorkerGrpc.dispatchStreaming(
+                                entry.dispatchStreaming(
                                         app,
                                         data,
                                         sink ->

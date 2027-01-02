@@ -31,14 +31,14 @@ import java.util.function.Function;
  * <p>Usage — once at worker startup:
  *
  * <pre>{@code
- * ApplicationContract app  = WorkerGrpc.bootstrap(config);
+ * ApplicationContract app  = entry.bootstrap(config);
  * ContainerData       data = (ContainerData) app.getContainer().getData();
  * }</pre>
  *
  * <p>Then per call inside the server's request loop:
  *
  * <pre>{@code
- * WorkerGrpc.dispatch(app, data, call, response -> writeToWire(response));
+ * entry.dispatch(app, data, call, response -> writeToWire(response));
  * }</pre>
  *
  * <p>{@link #bootstrap} performs the full application bootstrap and force-resolves the service map
@@ -46,8 +46,8 @@ import java.util.function.Function;
  * ChildContainer} per call so state never bleeds between calls; the adapter's {@code writer} runs
  * between {@code SendingResponse} and {@code ResponseSent}, matching the wire order.
  *
- * <p>All methods are {@code public static} so the lifecycle can be reproduced without extending
- * this class — useful for runtimes that already have their own class hierarchy.
+ * <p>A subclass overrides the step that it replaces. Each step is public, so a runtime that already
+ * has its own class hierarchy calls the steps in order itself.
  */
 public abstract class WorkerGrpc extends App {
 
@@ -57,7 +57,7 @@ public abstract class WorkerGrpc extends App {
      * @param config the gRPC configuration
      * @return the bootstrapped, frozen application
      */
-    public static ApplicationContract bootstrap(GrpcConfigContract config) {
+    public ApplicationContract bootstrap(GrpcConfigContract config) {
         ApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
 
@@ -79,7 +79,7 @@ public abstract class WorkerGrpc extends App {
      * @param call the inbound call
      * @param writer writes the response to the wire (invoked before {@code ResponseSent})
      */
-    public static void dispatch(
+    public void dispatch(
             ApplicationContract app,
             ContainerData data,
             ServiceCallContract call,
@@ -120,7 +120,7 @@ public abstract class WorkerGrpc extends App {
      *     outbound sink (so the call carries its live inbound stream and push sink)
      * @param outbound the transport-side outbound stream
      */
-    public static void dispatchStreaming(
+    public void dispatchStreaming(
             ApplicationContract app,
             ContainerData data,
             Function<Consumer<Object>, ServiceCallContract> callFactory,
@@ -165,8 +165,13 @@ public abstract class WorkerGrpc extends App {
      * Commit the stream's initial headers exactly once. {@code SendingResponse} governs the
      * headers; at open the final status is unknown, so it runs against an OK shell whose initial
      * metadata is sent as the response headers.
+     *
+     * @param handler the service handler
+     * @param call the inbound call
+     * @param outbound the stream that receives the headers
+     * @param opened one flag that states whether the stream is open
      */
-    private static void openStream(
+    public void openStream(
             ServiceHandlerContract handler,
             ServiceCallContract call,
             OutboundStreamContract outbound,
@@ -186,7 +191,7 @@ public abstract class WorkerGrpc extends App {
      * @param data the container data snapshot
      * @return the child container
      */
-    public static ContainerContract getChildContainer(ApplicationContract app, ContainerData data) {
+    public ContainerContract getChildContainer(ApplicationContract app, ContainerData data) {
         return new ChildContainer(app.getContainer(), data);
     }
 
@@ -197,7 +202,7 @@ public abstract class WorkerGrpc extends App {
      * @param container the call-scoped child container
      * @return the child application for this call
      */
-    public static ApplicationContract getChildApplication(
+    public ApplicationContract getChildApplication(
             ApplicationContract app, ContainerContract container) {
         return new ChildApplication(app, container);
     }
@@ -208,8 +213,7 @@ public abstract class WorkerGrpc extends App {
      * @param app the call-scoped child application
      * @param container the call-scoped child container
      */
-    public static void bootstrapChildContainer(
-            ApplicationContract app, ContainerContract container) {
+    public void bootstrapChildContainer(ApplicationContract app, ContainerContract container) {
         container.setSingleton(ApplicationContract.class, app);
         container.setSingleton(ContainerContract.class, container);
     }
@@ -220,7 +224,7 @@ public abstract class WorkerGrpc extends App {
      *
      * @param app the bootstrapped parent application
      */
-    public static void bootstrapParentServices(ApplicationContract app) {
+    public void bootstrapParentServices(ApplicationContract app) {
         app.getContainer().getSingleton(RouteCollectionContract.class);
     }
 }

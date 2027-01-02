@@ -29,7 +29,7 @@ final class JettyGrpcSmokeTest {
 
     @Test
     void serverBootsWithTheGrpcServletMounted() throws Exception {
-        Server server = JettyGrpc.server(EntryConfigFixture.grpcOnPort(0));
+        Server server = new JettyGrpc().server(EntryConfigFixture.grpcOnPort(0));
 
         try {
             assertTrue(server.isStarted());

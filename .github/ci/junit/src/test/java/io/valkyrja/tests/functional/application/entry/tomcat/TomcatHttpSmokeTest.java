@@ -46,7 +46,7 @@ final class TomcatHttpSmokeTest {
     void serverMarshalsTheRequestAndEmitsTheResponse() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -78,7 +78,7 @@ final class TomcatHttpSmokeTest {
     void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -104,7 +104,7 @@ final class TomcatHttpSmokeTest {
     void serverReadsEveryByteOfTheRequestBody() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -139,7 +139,7 @@ final class TomcatHttpSmokeTest {
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();

@@ -18,7 +18,7 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 
 public class Cli extends App {
 
-    public static void run(CliConfigContract config, String[] args) {
+    public void run(CliConfigContract config, String[] args) {
 
         ApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
@@ -30,7 +30,7 @@ public class Cli extends App {
         handler.run(input);
     }
 
-    protected static InputContract getInput(CliConfigContract config, String[] args) {
+    public InputContract getInput(CliConfigContract config, String[] args) {
         return InputFactory.fromGlobals(
                 args, config.applicationName(), config.defaultCommandName());
     }

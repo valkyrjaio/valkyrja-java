@@ -16,12 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.entry.jetty.JettyHttp;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.application.entry.HttpSmokeClientFixture;
 import io.valkyrja.tests.fixtures.application.entry.WorkerHttpProbeFixture;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -45,7 +47,7 @@ final class JettyHttpSmokeTest {
     void serverMarshalsTheRequestAndEmitsTheResponse() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
@@ -72,10 +74,37 @@ final class JettyHttpSmokeTest {
     }
 
     @Test
+    void serverRunsTheStepThatASubclassOverrides() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+        AtomicInteger requests = new AtomicInteger();
+        JettyHttp overriding =
+                new JettyHttp() {
+                    @Override
+                    public void bootstrapChildContainer(
+                            ApplicationContract app, ContainerContract container) {
+                        super.bootstrapChildContainer(app, container);
+                        requests.incrementAndGet();
+                    }
+                };
+
+        Server server = overriding.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture.bind(appRef.get());
+
+            HttpSmokeClientFixture.get(
+                    ((ServerConnector) server.getConnectors()[0]).getLocalPort());
+
+            assertEquals(1, requests.get());
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
     void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
@@ -99,7 +128,7 @@ final class JettyHttpSmokeTest {
     void serverReadsEveryByteOfTheRequestBody() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
@@ -132,7 +161,7 @@ final class JettyHttpSmokeTest {
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();

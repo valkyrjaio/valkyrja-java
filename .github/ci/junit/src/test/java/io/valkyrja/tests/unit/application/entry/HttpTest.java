@@ -26,7 +26,7 @@ final class HttpTest {
 
     @Test
     void runBootstrapsAndHandlesARequest() {
-        assertDoesNotThrow(() -> Http.run(new HttpConfig()));
+        assertDoesNotThrow(() -> new Http().run(new HttpConfig()));
     }
 
     @Test
@@ -38,12 +38,14 @@ final class HttpTest {
     void runHandsTheRequestToTheBoundHandler() {
         var handler = mock(RequestHandlerContract.class);
 
-        Http.run(
-                EntryConfigFixture.httpOnPort(
-                        8080,
-                        app ->
-                                app.getContainer()
-                                        .setSingleton(RequestHandlerContract.class, handler)));
+        new Http()
+                .run(
+                        EntryConfigFixture.httpOnPort(
+                                8080,
+                                app ->
+                                        app.getContainer()
+                                                .setSingleton(
+                                                        RequestHandlerContract.class, handler)));
 
         // The matcher refuses null, so the handler received a request.
         verify(handler).run(any(ServerRequestContract.class));

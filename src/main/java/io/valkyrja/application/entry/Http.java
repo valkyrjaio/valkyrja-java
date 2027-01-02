@@ -31,7 +31,7 @@ public class Http extends App {
      *
      * @param config the HTTP configuration
      */
-    public static void run(HttpConfigContract config) {
+    public void run(HttpConfigContract config) {
         ApplicationContract app = start(config);
         ContainerContract container = app.getContainer();
 
@@ -47,7 +47,7 @@ public class Http extends App {
      *
      * @return the current server request
      */
-    public static ServerRequestContract getRequest() {
+    public ServerRequestContract getRequest() {
         return RequestFactory.fromGlobals();
     }
 }

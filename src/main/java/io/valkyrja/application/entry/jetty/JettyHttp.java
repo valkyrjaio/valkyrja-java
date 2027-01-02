@@ -44,7 +44,7 @@ public class JettyHttp extends WorkerHttp {
      * @param config the HTTP configuration
      * @throws Exception if Jetty fails to start
      */
-    public static void run(HttpConfigContract config) throws Exception {
+    public void run(HttpConfigContract config) throws Exception {
         server(config).join();
     }
 
@@ -59,7 +59,7 @@ public class JettyHttp extends WorkerHttp {
      * @return the started Jetty server
      * @throws Exception if Jetty fails to start
      */
-    public static Server server(HttpConfigContract config) throws Exception {
+    public Server server(HttpConfigContract config) throws Exception {
         ApplicationContract app = bootstrap(config);
         ContainerData data = (ContainerData) app.getContainer().getData();
 
@@ -68,7 +68,7 @@ public class JettyHttp extends WorkerHttp {
                 new Handler.Abstract() {
                     @Override
                     public boolean handle(Request request, Response response, Callback callback) {
-                        WorkerHttp.handle(
+                        JettyHttp.this.handle(
                                 app,
                                 data,
                                 () -> getRequest(request),
@@ -87,7 +87,7 @@ public class JettyHttp extends WorkerHttp {
      * @param jettyRequest the incoming Jetty request
      * @return the current server request
      */
-    public static ServerRequestContract getRequest(Request jettyRequest) {
+    public ServerRequestContract getRequest(Request jettyRequest) {
         HttpURI uri = jettyRequest.getHttpURI();
         String requestUri = uri.getPathQuery() != null ? uri.getPathQuery() : uri.getPath();
 
@@ -123,7 +123,7 @@ public class JettyHttp extends WorkerHttp {
      * @param jettyResponse the Jetty response to write through
      * @param callback the Jetty callback completed by the write
      */
-    public static void emit(ResponseContract response, Response jettyResponse, Callback callback) {
+    public void emit(ResponseContract response, Response jettyResponse, Callback callback) {
         jettyResponse.setStatus(response.getStatusCode().getValue());
 
         sendHeaders(response, jettyResponse.getHeaders()::add);
@@ -139,7 +139,7 @@ public class JettyHttp extends WorkerHttp {
      * @param jettyRequest the incoming Jetty request
      * @return the raw request body
      */
-    protected static byte[] readBody(Request jettyRequest) {
+    public byte[] readBody(Request jettyRequest) {
         try {
             return Request.asInputStream(jettyRequest).readAllBytes();
         } catch (IOException e) {

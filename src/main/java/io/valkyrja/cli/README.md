@@ -18,7 +18,7 @@ five sub-components.
 and the config.
 
 ```java
-Cli.run(new CliConfig(), args);
+new Cli().run(new CliConfig(), args);
 ```
 
 ## The input

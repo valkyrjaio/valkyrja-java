@@ -29,7 +29,10 @@ import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdE
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
+import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.support.time.Microtime;
+import io.valkyrja.tests.fixtures.application.entry.AppFixture;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
@@ -41,6 +44,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link App} application entry point. */
 final class AppTest {
+
+    private final App entry = new AppFixture();
 
     private String originalBasePath;
     private TimeZone originalTimezone;
@@ -86,14 +91,14 @@ final class AppTest {
     void appStartSetsAppStartTime() {
         Microtime.freeze();
 
-        App.appStart();
+        entry.appStart();
 
         assertEquals(Microtime.get(), App.getAppStart());
     }
 
     @Test
     void directorySetsBasePath() {
-        App.directory("/app/test/path");
+        entry.directory("/app/test/path");
 
         assertEquals("/app/test/path", Directory.basePath(null));
     }
@@ -103,7 +108,7 @@ final class AppTest {
     void startSetsTheDefaultTimezone(String timezone) {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
 
-        App.start(config("/app/start/path", false, timezone));
+        entry.start(config("/app/start/path", false, timezone));
 
         assertEquals(timezone, TimeZone.getDefault().getID());
     }
@@ -116,7 +121,8 @@ final class AppTest {
         var config = config("/app/start/path", false, timezone);
 
         var exception =
-                assertThrows(ApplicationInvalidTimezoneIdException.class, () -> App.start(config));
+                assertThrows(
+                        ApplicationInvalidTimezoneIdException.class, () -> entry.start(config));
 
         assertEquals("Timezone id `" + timezone + "` does not exist.", exception.getMessage());
         assertEquals("Asia/Tokyo", TimeZone.getDefault().getID());
@@ -126,15 +132,15 @@ final class AppTest {
     void appDoesNotSetTheDefaultTimezone() {
         TimeZone.setDefault(TimeZone.getTimeZone("America/Denver"));
 
-        App.app(config("/app/start/path", false, "Asia/Tokyo"));
+        entry.app(config("/app/start/path", false, "Asia/Tokyo"));
 
         assertEquals("America/Denver", TimeZone.getDefault().getID());
     }
 
     @Test
     void getContainerReturnsDistinctContainers() {
-        var first = App.getContainer();
-        var second = App.getContainer();
+        var first = entry.getContainer();
+        var second = entry.getContainer();
 
         assertInstanceOf(Container.class, first);
         assertNotSame(first, second);
@@ -144,7 +150,7 @@ final class AppTest {
     void getApplicationReturnsValkyrjaBackedByContainer() {
         var container = new Container();
 
-        var app = App.getApplication(container, new Config());
+        var app = entry.getApplication(container, new Config());
 
         assertInstanceOf(Valkyrja.class, app);
         assertSame(container, app.getContainer());
@@ -154,7 +160,7 @@ final class AppTest {
     void appBindsCoreSingletonsAndContainerData() {
         var config = new Config();
 
-        var app = App.app(config);
+        var app = entry.app(config);
         var container = app.getContainer();
 
         assertSame(app, container.getSingleton(ApplicationContract.class));
@@ -166,9 +172,9 @@ final class AppTest {
     void bootstrapServicesBindsCliConfig() {
         var container = new Container();
         var config = new CliConfig();
-        var app = App.getApplication(container, config);
+        var app = entry.getApplication(container, config);
 
-        App.bootstrapServices(app, container, config);
+        entry.bootstrapServices(app, container, config);
 
         assertTrue(container.isSingleton(CliConfigContract.class));
         assertSame(config, container.getSingleton(CliConfigContract.class));
@@ -178,9 +184,9 @@ final class AppTest {
     void bootstrapServicesBindsHttpConfig() {
         var container = new Container();
         var config = new HttpConfig();
-        var app = App.getApplication(container, config);
+        var app = entry.getApplication(container, config);
 
-        App.bootstrapServices(app, container, config);
+        entry.bootstrapServices(app, container, config);
 
         assertTrue(container.isSingleton(HttpConfigContract.class));
         assertSame(config, container.getSingleton(HttpConfigContract.class));
@@ -188,15 +194,43 @@ final class AppTest {
 
     @Test
     void startWithDebugModeEnabled() {
-        var app = App.start(debugConfig(true));
+        var app = entry.start(debugConfig(true));
 
         assertTrue(app.getDebugMode());
         assertSame(app, app.getContainer().getSingleton(ApplicationContract.class));
     }
 
     @Test
+    void startCallsTheStepsThatASubclassOverrides() {
+        var steps = new ArrayList<String>();
+        var container = new Container();
+        var overriding =
+                new App() {
+                    @Override
+                    public void defaultExceptionHandler() {
+                        steps.add("exception handler");
+                    }
+
+                    @Override
+                    public void bootstrapTimezone(String timezone) {
+                        steps.add(timezone);
+                    }
+
+                    @Override
+                    public ContainerContract getContainer() {
+                        return container;
+                    }
+                };
+
+        var app = overriding.start(debugConfig(true));
+
+        assertEquals(List.of("exception handler", "UTC"), steps);
+        assertSame(container, app.getContainer());
+    }
+
+    @Test
     void startWithDebugModeDisabled() {
-        var app = App.start(debugConfig(false));
+        var app = entry.start(debugConfig(false));
 
         assertTrue(App.getAppStart() > 0);
         assertSame(app, app.getContainer().getSingleton(ApplicationContract.class));
@@ -204,12 +238,12 @@ final class AppTest {
 
     @Test
     void loadContainerDataSkipsPublishWhenAlreadyPresent() {
-        var app = App.app(new Config());
+        var app = entry.app(new Config());
         var container = app.getContainer();
 
         // ContainerData is already bound from the first app() call; this exercises the
         // branch that skips republishing and re-imports the existing snapshot.
-        App.loadContainerData(container);
+        entry.loadContainerData(container);
 
         assertTrue(container.isSingleton(ContainerDataContract.class));
     }
@@ -217,11 +251,11 @@ final class AppTest {
     @Test
     void bootstrapThrowableHandlerAndDefaultExceptionHandlerAreNoOps() {
         var container = new Container();
-        var app = App.getApplication(container, new Config());
+        var app = entry.getApplication(container, new Config());
 
         // No-op hooks — invoked for coverage, must not throw.
-        App.bootstrapThrowableHandler(app, container);
-        App.defaultExceptionHandler();
+        entry.bootstrapThrowableHandler(app, container);
+        entry.defaultExceptionHandler();
     }
 
     @Test
@@ -235,7 +269,7 @@ final class AppTest {
     void startRecordsTheStartTimeAndSetsTheBasePath() {
         Microtime.freeze();
 
-        App.start(config("/app/start/path", false));
+        entry.start(config("/app/start/path", false));
 
         assertEquals(Microtime.get(), App.getAppStart());
         assertEquals("/app/start/path", Directory.basePath(null));
@@ -249,7 +283,7 @@ final class AppTest {
                 new ContainerData(
                         Map.of(CharSequence.class, String.class), Map.of(), Map.of(), Map.of()));
 
-        App.loadContainerData(container);
+        entry.loadContainerData(container);
 
         assertTrue(container.isAlias(CharSequence.class));
     }

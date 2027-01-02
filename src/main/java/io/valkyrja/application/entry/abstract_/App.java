@@ -22,16 +22,17 @@ import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.ContainerServiceProvider;
 import io.valkyrja.support.time.Microtime;
 import java.util.TimeZone;
+import java.util.concurrent.atomic.AtomicLong;
 
 public abstract class App {
 
-    private static Long APP_START = 0L;
+    private static final AtomicLong APP_START = new AtomicLong();
 
     public static Long getAppStart() {
-        return APP_START;
+        return APP_START.get();
     }
 
-    public static ApplicationContract start(ConfigContract config) {
+    public ApplicationContract start(ConfigContract config) {
         if (config.debugMode()) {
             defaultExceptionHandler();
         }
@@ -43,11 +44,11 @@ public abstract class App {
         return app(config);
     }
 
-    public static void appStart() {
-        APP_START = Microtime.get();
+    public void appStart() {
+        APP_START.set(Microtime.get());
     }
 
-    public static void directory(String dir) {
+    public void directory(String dir) {
         Directory.setBasePath(dir);
     }
 
@@ -57,7 +58,7 @@ public abstract class App {
      * @param timezone the timezone id
      * @throws ApplicationInvalidTimezoneIdException when the timezone id does not exist
      */
-    public static void bootstrapTimezone(String timezone) {
+    public void bootstrapTimezone(String timezone) {
         TimeZone zone = TimeZone.getTimeZone(timezone);
 
         // getTimeZone() returns the zone GMT for an id that it does not know.
@@ -68,7 +69,7 @@ public abstract class App {
         TimeZone.setDefault(zone);
     }
 
-    public static ApplicationContract app(ConfigContract config) {
+    public ApplicationContract app(ConfigContract config) {
         ContainerContract container = getContainer();
         ApplicationContract app = getApplication(container, config);
 
@@ -77,16 +78,15 @@ public abstract class App {
         return app;
     }
 
-    public static ContainerContract getContainer() {
+    public ContainerContract getContainer() {
         return new Container();
     }
 
-    public static ApplicationContract getApplication(
-            ContainerContract container, ConfigContract config) {
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
         return new Valkyrja(container, config);
     }
 
-    public static void bootstrapServices(
+    public void bootstrapServices(
             ApplicationContract app, ContainerContract container, ConfigContract config) {
         container.setSingleton(ApplicationContract.class, app);
         container.setSingleton(ConfigContract.class, config);
@@ -108,7 +108,7 @@ public abstract class App {
         loadContainerData(container);
     }
 
-    public static void loadContainerData(ContainerContract container) {
+    public void loadContainerData(ContainerContract container) {
         if (!container.isSingleton(ContainerDataContract.class)) {
             publishContainerData(container);
         }
@@ -118,7 +118,7 @@ public abstract class App {
         container.setFromData(containerData);
     }
 
-    public static void publishContainerData(ContainerContract container) {
+    public void publishContainerData(ContainerContract container) {
         ContainerServiceProvider.publishData(container);
     }
 
@@ -129,11 +129,10 @@ public abstract class App {
      * No-op by default — Java does not ship a universal display-errors handler the way PHP ships
      * Whoops.
      */
-    public static void bootstrapThrowableHandler(
-            ApplicationContract app, ContainerContract container) {
+    public void bootstrapThrowableHandler(ApplicationContract app, ContainerContract container) {
         // Subclasses may register a debug-mode throwable handler here
     }
 
     /** Set a default exception handler used before the container-bound one is available. */
-    public static void defaultExceptionHandler() {}
+    public void defaultExceptionHandler() {}
 }

@@ -166,15 +166,6 @@
     </Match>
 
     <!--
-        Intentional design: ExchangeCgiHttp.run() hides Http.run() to provide a
-        CGI-specific entry point with a different signature.
-    -->
-    <Match>
-        <Class name="io.valkyrja.application.entry.exchange.ExchangeCgiHttp" />
-        <Bug pattern="HSM_HIDING_METHOD" />
-    </Match>
-
-    <!--
         Intentional framework design: the embedded Tomcat HTTP entry adapter registers an
         anonymous HttpServlet (which implements Serializable) that captures the frozen
         application and the container-data snapshot. The servlet is only ever invoked inside

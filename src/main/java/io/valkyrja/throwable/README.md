@@ -99,10 +99,9 @@ that.
 The framework ships no concrete handler. `App.bootstrapThrowableHandler` does
 nothing.
 
-Warning: the method is `public static`, so a subclass cannot override it. An
-application registers its handler in its own entry class, which reproduces the
-bootstrap sequence. The [application component](../application/README.md)
-describes that sequence.
+An application extends its entry class, and overrides the method to register its
+handler. The [application component](../application/README.md) describes the
+bootstrap sequence.
 
 ## Component throwables
 

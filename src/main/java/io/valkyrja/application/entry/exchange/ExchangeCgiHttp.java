@@ -30,7 +30,8 @@ public class ExchangeCgiHttp extends Http {
      *
      * @param config the HTTP configuration
      */
-    public static void run(HttpConfigContract config) {
+    @Override
+    public void run(HttpConfigContract config) {
         HttpServer server = null;
 
         try {
@@ -39,7 +40,7 @@ public class ExchangeCgiHttp extends Http {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }
 
-        server.createContext("/", exchange -> Http.run(config));
+        server.createContext("/", exchange -> super.run(config));
         server.start();
     }
 }

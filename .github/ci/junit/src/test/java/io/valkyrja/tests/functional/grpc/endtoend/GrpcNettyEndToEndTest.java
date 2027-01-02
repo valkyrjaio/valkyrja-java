@@ -27,6 +27,7 @@ import io.valkyrja.application.entry.abstract_.WorkerGrpc;
 import io.valkyrja.application.entry.grpc.GrpcBridge;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
+import io.valkyrja.tests.fixtures.application.entry.WorkerGrpcFixture;
 import io.valkyrja.tests.fixtures.grpc.GreeterComponentProviderFixture;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +50,8 @@ import org.junit.jupiter.api.Timeout;
  */
 @Timeout(20)
 final class GrpcNettyEndToEndTest {
+
+    private final WorkerGrpc entry = new WorkerGrpcFixture();
 
     private static final MethodDescriptor.Marshaller<byte[]> BYTES =
             GrpcBridge.ByteMarshaller.INSTANCE;
@@ -78,10 +81,10 @@ final class GrpcNettyEndToEndTest {
     }
 
     private Server startServer() throws IOException {
-        ApplicationContract app = WorkerGrpc.bootstrap(config());
+        ApplicationContract app = entry.bootstrap(config());
         ContainerData data = (ContainerData) app.getContainer().getData();
         return NettyServerBuilder.forPort(0)
-                .fallbackHandlerRegistry(GrpcBridge.registry(app, data))
+                .fallbackHandlerRegistry(GrpcBridge.registry(entry, app, data))
                 .build()
                 .start();
     }
