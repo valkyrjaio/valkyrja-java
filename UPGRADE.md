@@ -536,6 +536,18 @@ or that implements this contract.
 
 3. Return the route name as the key from `getAll()` of your own implementation.
 
+#### The host of a full uri target replaces the `Host` header
+
+This change affects an application that reads the host of a request, when a client sends a
+whole uri as the request target, such as `GET http://shop.example/cart`. Version 26 took the
+host of the uri from the `Host` header there.
+
+1. Expect the host of the target from `getUri()` and from the `Host` header. The server params
+   keep the header that the server received.
+
+2. Expect the path `/` and the host `example.com` for the target `http://example.com?next=/admin`.
+   Version 26 gave the path `/admin`.
+
 #### The request factory rejects a request that is not valid
 
 `RequestFactory` throws for a request method, a protocol version and a `Host`

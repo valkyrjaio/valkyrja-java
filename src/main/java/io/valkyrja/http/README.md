@@ -594,6 +594,22 @@ Name the status code to send a 301.
 Warning: the factory holds no method for `HtmlResponse`, `XmlResponse`, and
 `EmptyResponse`. Construct one of the three directly.
 
+A client can send a whole uri as the request target. The host of that uri then replaces the
+`Host` header, because a server must ignore the header there:
+
+```java
+// GET http://shop.example/cart
+// Host: other.example
+request.getHeaders().getHeaderLine(HeaderName.HOST); // "shop.example"
+request.getUri().getHost();                          // "shop.example"
+```
+
+The scheme is the one of the connection, and not the one of the target. `JettyHttp` and
+`TomcatHttp` answer 400 when the target and the header name different hosts.
+
+Warning: the server params keep what the server received. Read the host from the uri or from
+the header, and not from `getServerParams()`.
+
 ## The client
 
 `io.valkyrja.http.client.manager.contract.ClientContract` declares one method.

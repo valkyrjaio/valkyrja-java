@@ -94,7 +94,11 @@ public class App extends WorkerApp {
     public ServerRequestContract getRequest(HttpExchange exchange, int requestBodyLimit) {
         URI uri = exchange.getRequestURI();
         String query = uri.getRawQuery();
-        String requestUri = uri.getRawPath() + (query != null ? "?" + query : "");
+        // The host of a full uri target replaces the Host header, so the request needs all of it
+        String requestUri =
+                uri.isAbsolute()
+                        ? uri.toString()
+                        : uri.getRawPath() + (query != null ? "?" + query : "");
 
         Map<String, String> headers = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> header : exchange.getRequestHeaders().entrySet()) {

@@ -31,6 +31,10 @@ public abstract class MarshalUriFactory {
             Pattern.compile(
                     "(?!.*%(?![0-9A-Fa-f]{2}))(\\[[0-9A-Za-z:._~!$&'()*+,;=-]+\\]|[0-9A-Za-z._~!$&'()*+,;=%-]+)(?::(\\d{0,5}))?");
 
+    /** The scheme and the authority of a request target that is a full uri. */
+    private static final Pattern FULL_URI_TARGET_PATTERN =
+            Pattern.compile("^https?://([^/?#]*)", Pattern.CASE_INSENSITIVE);
+
     public static UriContract marshalUriFromServer(
             Map<String, String> server, Map<String, HeaderContract> headers) {
         UriContract uri = new Uri();
@@ -60,8 +64,11 @@ public abstract class MarshalUriFactory {
             HostPortAccumulator accumulator,
             Map<String, String> server,
             Map<String, HeaderContract> headers) {
-        if (!getHeader("host", headers).isEmpty()) {
-            marshalHostAndPortFromHeader(accumulator, getHeader("host", headers));
+        String targetHost = getHostFromFullUriTarget(server);
+        String host = targetHost != null ? targetHost : getHeader("host", headers);
+
+        if (targetHost != null || !host.isEmpty()) {
+            marshalHostAndPortFromHeader(accumulator, host);
             return;
         }
 
@@ -101,12 +108,29 @@ public abstract class MarshalUriFactory {
         }
 
         if (requestUri != null && !requestUri.isEmpty()) {
-            return requestUri.replaceAll("^[^/:]+://[^/]+", "");
+            String path = requestUri.replaceFirst("^[^/:]+://[^/?#]+", "");
+
+            // RFC 9110 section 4.2.3: an empty path of a full uri is equal to /
+            return path.equals(requestUri) || path.startsWith("/") ? path : "/" + path;
         }
 
         String origPathInfo = marshalRequestUriFromOrigPathInfo(server);
 
         return origPathInfo != null ? origPathInfo : "/";
+    }
+
+    /**
+     * Get the host, with its port, of a request target that is a full uri.
+     *
+     * @param server the server params
+     * @return the host, or null for any other target
+     */
+    public static @Nullable String getHostFromFullUriTarget(Map<String, String> server) {
+        Matcher matcher = FULL_URI_TARGET_PATTERN.matcher(server.getOrDefault("REQUEST_URI", ""));
+
+        return matcher.find()
+                ? matcher.group(1).substring(matcher.group(1).lastIndexOf('@') + 1)
+                : null;
     }
 
     public static String stripQueryString(String path) {

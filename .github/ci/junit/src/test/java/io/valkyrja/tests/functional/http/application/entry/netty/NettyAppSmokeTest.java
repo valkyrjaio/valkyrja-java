@@ -19,6 +19,7 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.http.application.entry.netty.NettyApp;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.message.uri.factory.UriFactory;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.HttpSmokeClientFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.WorkerAppProbeFixture;
@@ -220,6 +221,32 @@ final class NettyAppSmokeTest {
             assertEquals("", response);
             assertNull(
                     probe.capturedRequest(), "the adapter dispatched a request that did not end");
+        } finally {
+            channel.close().sync();
+        }
+    }
+
+    @Test
+    void serverTakesTheHostOfAFullUriTarget() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            ((InetSocketAddress) channel.localAddress()).getPort(),
+                            "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: other.example\r\nConnection: close\r\n\r\n");
+
+            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertEquals(
+                    "http://shop.example:8080/cart?probe=1", UriFactory.toString(request.getUri()));
+            assertEquals("shop.example:8080", request.getHeaders().getHeaderLine("Host"));
+            assertEquals("1", request.getQueryParams().get("probe"));
         } finally {
             channel.close().sync();
         }
