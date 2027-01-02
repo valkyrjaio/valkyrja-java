@@ -131,7 +131,7 @@ final class RequestBodyFactoryTest {
                 RequestBodyFactory.parse(
                         "multipart/form-data; Boundary=B", body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("b", parsed.parsedBody().get("a"));
+        assertEquals(List.of("b"), parsed.parsedBody().get("a"));
     }
 
     @Test
