@@ -39,6 +39,10 @@ public class Value implements ValueContract, Iterable<ComponentContract> {
             parts = new String[] {value};
         }
 
+        for (int i = 0; i < parts.length; i++) {
+            parts[i] = parts[i].trim();
+        }
+
         return new Value((Object[]) parts);
     }
 
@@ -72,8 +76,8 @@ public class Value implements ValueContract, Iterable<ComponentContract> {
     public String toString() {
         return components.stream()
                 .map(c -> c instanceof ComponentContract ? c.toString() : (String) c)
-                .filter(s -> !s.isEmpty())
                 .map(String::trim)
+                .filter(s -> !s.isEmpty())
                 .collect(Collectors.joining("; "));
     }
 

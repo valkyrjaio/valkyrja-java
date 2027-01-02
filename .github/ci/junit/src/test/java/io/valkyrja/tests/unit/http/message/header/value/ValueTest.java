@@ -17,6 +17,7 @@ import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupported
 import io.valkyrja.http.message.header.throwable.exception.HttpHeaderUnsupportedOffsetUnsetException;
 import io.valkyrja.http.message.header.value.Value;
 import io.valkyrja.http.message.header.value.component.Component;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Test the {@link Value} header value. */
@@ -26,7 +27,13 @@ final class ValueTest {
     void fromValueSplitsOnSemicolon() {
         var value = Value.fromValue("a; b; c");
 
-        assertEquals(3, value.getComponents().size());
+        assertEquals(List.of("a", "b", "c"), value.getComponents());
+        assertEquals(List.of("a"), Value.fromValue(" a ").getComponents());
+    }
+
+    @Test
+    void aComponentOfSpacesAloneIsNotWritten() {
+        assertEquals("a; b", new Value("a", "  ", "b").toString());
     }
 
     @Test
