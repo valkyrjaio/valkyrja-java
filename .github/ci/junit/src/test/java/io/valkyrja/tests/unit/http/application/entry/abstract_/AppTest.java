@@ -20,7 +20,6 @@ import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.http.application.entry.abstract_.App;
 import io.valkyrja.http.application.kernel.Valkyrja;
 import io.valkyrja.http.application.kernel.contract.ApplicationContract;
-import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.tests.fixtures.http.application.entry.HttpAppFixture;
 import org.junit.jupiter.api.Test;
 
@@ -55,10 +54,5 @@ final class AppTest {
 
         assertSame(config, container.getSingleton(ConfigContract.class));
         assertFalse(container.isSingleton(HttpConfigContract.class));
-    }
-
-    @Test
-    void getRequestReadsTheGlobals() {
-        assertInstanceOf(ServerRequestContract.class, entry.getRequest());
     }
 }

@@ -34,8 +34,9 @@ The JDK `HttpServer` needs no dependency, so `entry.App` is the default. The
 [application component](../../application/README.md) describes the dependency of each
 other runtime.
 
-`entry.abstract_.App` holds the boot steps that every HTTP entry class shares, and
-`entry.abstract_.WorkerApp` is the base for a persistent runtime.
+`entry.abstract_.App` holds the steps that every HTTP entry class shares. They boot the
+application, serve one request, and read a response for the runtime.
+`entry.abstract_.WorkerApp` extends it for a persistent runtime.
 
 ## Configuration
 
@@ -69,6 +70,43 @@ no error.
 `provider.HttpApplicationComponentProvider` loads the application component, the HTTP
 message, middleware, routing and server components, and the log component. It registers no
 command.
+
+## One request in one process
+
+`entry.cgi.CgiApp` serves the request that a web server gives to a process with the Common
+Gateway Interface (CGI):
+
+| Step                       | Does                                                        |
+| :------------------------- | :---------------------------------------------------------- |
+| `getServerParams()`        | Reads the environment of the process                        |
+| `getContentLength(server)` | Gets the length of the body from `CONTENT_LENGTH`           |
+| `readInput(length)`        | Reads that many bytes from the standard input               |
+| `readBody(length, limit)`  | Reads the body, and refuses one above the limit             |
+| `getRequest(limit)`        | Builds the request                                          |
+| `emit(response)`           | Sends the head and the body                                 |
+| `getHead(response)`        | Gets the `Status` line, the other headers and an empty line |
+| `write(bytes)`             | Writes to the standard output                               |
+
+```java
+public final class OrdersCgi extends CgiApp {
+    public static void main(String[] args) {
+        new OrdersCgi().run(new HttpConfig());
+    }
+}
+```
+
+The path comes from `REQUEST_URI`. Configure the web server to set it, because CGI itself
+does not define that variable.
+
+A request with an invalid method, protocol version, `Host` or content length gets the response of
+`getInvalidRequestResponse()`, which is a 400. No middleware runs for that request.
+
+The body has `CONTENT_LENGTH` bytes, so a request without that variable has an empty body. A
+body above `requestBodyLimit` of the config gets the response of `getTooLargeRequestResponse()`, which is
+a 413. Where the client breaks off, `run()` throws `HttpRequestIncompleteBodyException`, and
+the process ends with no response.
+
+Warning: write nothing else to the standard output. The web server reads it as the response.
 
 ## Persistent workers
 

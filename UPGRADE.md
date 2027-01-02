@@ -266,6 +266,33 @@ new io.valkyrja.http.application.entry.App().run(new HttpConfig());
 Warning: a service that holds the state of one request must not be in the parent container of
 `App`, because every request shares the parent.
 
+#### `CgiApp` reads the request of the process
+
+This change affects an application that extends or runs the entry class for one request. The
+class built an empty request, and it started the response with an HTTP status line. It now
+reads the environment and the standard input of the process, and it writes a response that
+starts with a `Status` header.
+
+- Remove your own `getRequest()`, and give the limit in a call. `CgiApp` holds
+  `getRequest(int requestBodyLimit)` only, which reads the environment and the standard input,
+  and keeps no more than `requestBodyLimit`.
+- Configure the web server to set `REQUEST_URI`. Without it, each request has the path `/`.
+- Move an override of `run()` or `send()` in a request handler, or of `send()` in a response,
+  into an override of `emit()` in the entry class. The entry calls `handle()` and
+  `terminate()` of the handler only, and it writes the response itself.
+
+```java
+// Before, in a class that extends the entry
+public static ServerRequestContract getRequest() {
+    return RequestFactory.fromGlobals(System.getenv(), readInput());
+}
+
+// After: no method, because CgiApp reads both
+```
+
+Warning: a `getRequest()` that stays in your class gives no error, and the entry does not
+call it.
+
 #### Only an HTTP entry class binds `HttpConfigContract`
 
 This change affects an application that starts through another entry class, with a config
