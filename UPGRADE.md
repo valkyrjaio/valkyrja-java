@@ -1087,9 +1087,9 @@ of `io.valkyrja.grpc.application.entry`. The gRPC contract is
 
 - `getApplication()`, `start()`, `app()`, `bootstrap()` and `getChildApplication()` return the
   gRPC contract.
-- `bootstrapServices()`, `bootstrapParentServices()`, `dispatch()`, `dispatchStreaming()`,
-  `getChildContainer()`, `getChildApplication()` and `bootstrapChildContainer()` take it. So do
-  `registry()` and `handler()` of `GrpcBridge`.
+- `bootstrapServices()`, `bindApplication()`, `bootstrapParentServices()`, `dispatch()`,
+  `dispatchStreaming()`, `getChildContainer()`, `getChildApplication()` and
+  `bootstrapChildContainer()` take it. So do `registry()` and `handler()` of `GrpcBridge`.
 - `bootstrapThrowableHandler()` still takes the shared `ApplicationContract`.
 
 Only these classes bind `GrpcConfigContract` and the gRPC contract of the application. The

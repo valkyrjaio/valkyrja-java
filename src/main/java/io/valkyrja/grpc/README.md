@@ -13,7 +13,8 @@ sub-components.
 | `server`      | The service handler and the adapter contract                                                         |
 | `application` | The gRPC application, its entry classes, its component provider, and its config                      |
 
-The component references no gRPC library and no generated protobuf type. A
+Only the entry classes in `application` reference a gRPC library, which is grpc-java. The rest
+of the component references none, and no part references a generated protobuf type. A
 message crosses the boundary as an `Object`, and the handler of the application
 decodes it. An adapter connects a gRPC server to the component.
 
