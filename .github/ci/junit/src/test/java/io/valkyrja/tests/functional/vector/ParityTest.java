@@ -11,7 +11,6 @@ package io.valkyrja.tests.functional.vector;
 import io.valkyrja.forseti.vector.VectorParity;
 import io.valkyrja.forseti.vector.VectorReporter;
 import io.valkyrja.tests.fixtures.vector.ForsetiFixture;
-import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +23,7 @@ final class ParityTest {
     private static final VectorParity PARITY = ForsetiFixture.getParity();
 
     private static final List<String> CONSUMED =
-            PARITY.getConsumedOperations(Path.of("../junit/src/test/java"));
+            PARITY.getConsumedOperations(ForsetiFixture.getTestDirectory());
 
     static List<String> provideKnownComponents() {
         return ForsetiFixture.getLoader().getKnownComponents();

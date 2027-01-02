@@ -8,14 +8,19 @@
 
 // Every CI build that compiles the tests applies this file. It fetches the Forseti test vector
 // harness at one commit, and that build then compiles `io.valkyrja:ci-forseti` from the source.
-val revision = "8bb78403ea847081a618dcd4d0851c676d3917d6"
+val revision = "199bb85b720722b89d57565d2e693ab040620cd2"
 val repository = "https://github.com/valkyrjaio/ci-forseti-java.git"
 val checkout = file(".forseti/$revision")
+val download = file(".forseti/$revision.download")
 
 fun git(vararg arguments: String) {
     val execution = providers.exec {
-        commandLine("git", "-C", checkout.path, *arguments)
+        commandLine("git", "-C", download.path, *arguments)
         environment("GIT_TERMINAL_PROMPT", "0")
+        // A Git hook sets these three to its own repository.
+        environment("GIT_DIR", download.resolve(".git").path)
+        environment("GIT_WORK_TREE", download.path)
+        environment("GIT_INDEX_FILE", download.resolve(".git/index").path)
         isIgnoreExitValue = true
     }
 
@@ -27,12 +32,14 @@ fun git(vararg arguments: String) {
     }
 }
 
-// The build script is there only after the last command, so a fetch that stopped runs again.
-if (!checkout.resolve("build.gradle.kts").exists()) {
-    checkout.mkdirs()
+if (!checkout.exists()) {
+    download.deleteRecursively()
+    download.mkdirs()
     git("init", "--quiet")
     git("fetch", "--quiet", "--depth", "1", repository, revision)
     git("checkout", "--quiet", "--detach", "FETCH_HEAD")
+    // The last step gives the checkout its name, so a fetch that stopped runs again.
+    check(download.renameTo(checkout)) { "Could not rename $download to $checkout." }
 }
 
 includeBuild(checkout)
