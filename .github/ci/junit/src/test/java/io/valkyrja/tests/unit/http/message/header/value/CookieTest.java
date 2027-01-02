@@ -13,10 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.enum_.SameSite;
+import io.valkyrja.http.message.header.factory.CookieFactory;
 import io.valkyrja.http.message.header.value.Cookie;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
@@ -115,6 +118,16 @@ final class CookieTest {
 
         assertTrue(rendered.startsWith("session=delete; expires="));
         assertFalse(rendered.contains("max-age="));
+    }
+
+    @Test
+    void aSpaceAndAPlusSignInTheValueAreEscaped() {
+        assertEquals(
+                "test=Jane%20Doe%2Ba%2520%3B; path=/; httponly; samesite=lax",
+                new Cookie("test", "Jane Doe+a%20;").toString());
+        assertEquals(
+                Map.of("test", List.of("Jane Doe+a%20;")),
+                CookieFactory.parseCookieHeader("test=Jane%20Doe%2Ba%2520%3B"));
     }
 
     @Test

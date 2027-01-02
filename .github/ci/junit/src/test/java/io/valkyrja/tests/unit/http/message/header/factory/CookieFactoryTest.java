@@ -53,6 +53,13 @@ final class CookieFactoryTest {
     }
 
     @Test
+    void parseCookieHeaderReadsAPlusSignAndAnEscapedSpaceAsASpace() {
+        assertEquals(
+                Map.of("a", List.of("Jane Doe", "Jane Doe", "a+b")),
+                CookieFactory.parseCookieHeader("a=Jane+Doe; a=Jane%20Doe; a=a%2Bb"));
+    }
+
+    @Test
     void parseCookieHeaderKeepsAMalformedEscape() {
         var cookies = CookieFactory.parseCookieHeader("a=100%; b=%zz%2F; c=%2");
 
