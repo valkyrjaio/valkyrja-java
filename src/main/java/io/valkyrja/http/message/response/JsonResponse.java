@@ -125,7 +125,7 @@ public class JsonResponse extends Response implements JsonResponseContract {
     }
 
     private void verifyCallback(String callback) {
-        for (String part : callback.split("\\.")) {
+        for (String part : callback.split("\\.", -1)) {
             if (!JS_IDENTIFIER.matcher(part).matches()) {
                 throw new HttpRequestInvalidJsonCallbackException(
                         "The callback name is not valid.");
