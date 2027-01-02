@@ -698,8 +698,7 @@ attributes, or the parsed JSON, and that does not extend `ParamCollection`. A cl
 extends it inherits the method.
 
 1. Add `getValues()`. Return a list of the one value, or an empty list for a name that the
-   collection does not hold. A class for the parsed JSON also returns the elements of a JSON
-   array:
+   collection does not hold:
 
    ```java
    @Override
@@ -707,6 +706,9 @@ extends it inherits the method.
        return has(key) ? Collections.singletonList(get(key)) : List.of();
    }
    ```
+
+2. In a class for the parsed JSON, return the elements of the array for a name that holds a JSON
+   array.
 
 ### Cli
 
