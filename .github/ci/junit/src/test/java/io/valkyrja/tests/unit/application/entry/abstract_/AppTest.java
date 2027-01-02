@@ -28,6 +28,8 @@ import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.grpc.application.data.GrpcConfig;
+import io.valkyrja.grpc.application.data.contract.GrpcConfigContract;
 import io.valkyrja.http.application.data.HttpConfig;
 import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.support.time.Microtime;
@@ -192,6 +194,18 @@ final class AppTest {
 
         assertSame(config, container.getSingleton(ConfigContract.class));
         assertFalse(container.isSingleton(HttpConfigContract.class));
+    }
+
+    @Test
+    void bootstrapServicesBindsNoGrpcConfig() {
+        var container = new Container();
+        var config = new GrpcConfig();
+        var app = entry.getApplication(container, config);
+
+        entry.bootstrapServices(app, container, config);
+
+        assertSame(config, container.getSingleton(ConfigContract.class));
+        assertFalse(container.isSingleton(GrpcConfigContract.class));
     }
 
     @Test

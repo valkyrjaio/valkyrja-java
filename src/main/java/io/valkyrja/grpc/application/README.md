@@ -27,9 +27,14 @@ public final class OrdersGrpc {
 }
 ```
 
-Each of these three needs the SDK of its runtime and its gRPC transport, and the build of your
-application declares both. See
-[The optional adapters](../../application/README.md#the-optional-adapters).
+The build of your application declares what the entry class needs
+([The optional adapters](../../application/README.md#the-optional-adapters)):
+
+| Class       | Needs                                                                                                            |
+| :---------- | :--------------------------------------------------------------------------------------------------------------- |
+| `NettyApp`  | `io.grpc:grpc-netty-shaded`                                                                                      |
+| `JettyApp`  | `io.grpc:grpc-servlet-jakarta`, `org.eclipse.jetty:jetty-server` and `org.eclipse.jetty.ee10:jetty-ee10-servlet` |
+| `TomcatApp` | `io.grpc:grpc-servlet-jakarta` and `org.apache.tomcat.embed:tomcat-embed-core`                                   |
 
 Warning: `entry.App` holds no `run` method. `handle(config, call)` boots the application and
 dispatches one call, and `bootstrap(config)` boots it alone:

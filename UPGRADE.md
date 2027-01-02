@@ -72,7 +72,14 @@ public class OrdersEntry extends App<ApplicationContract> {
 
     @Override
     public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
-        return new Valkyrja(container, config);
+        return new OrdersApplication(container, config);
+    }
+}
+
+public class OrdersApplication extends io.valkyrja.application.kernel.abstract_.Valkyrja {
+
+    public OrdersApplication(ContainerContract container, ConfigContract config) {
+        super(container, config);
     }
 }
 ```
@@ -80,7 +87,8 @@ public class OrdersEntry extends App<ApplicationContract> {
 An entry class that serves HTTP extends `io.valkyrja.http.application.entry.abstract_.App`
 instead, or `WorkerApp` of the same package for a server. Each one builds the HTTP
 application, and it binds the HTTP config. An entry class that runs commands extends
-`io.valkyrja.cli.application.entry.App`, which does the same for the CLI.
+`io.valkyrja.cli.application.entry.App`, and one that serves gRPC extends
+`io.valkyrja.grpc.application.entry.abstract_.App`. Each does the same for its protocol.
 
 #### The entry points are instances
 
@@ -1090,6 +1098,7 @@ of `io.valkyrja.grpc.application.entry`. The gRPC contract is
 - `bootstrapServices()`, `bindApplication()`, `bootstrapParentServices()`, `dispatch()`,
   `dispatchStreaming()`, `getChildContainer()`, `getChildApplication()` and
   `bootstrapChildContainer()` take it. So do `registry()` and `handler()` of `GrpcBridge`.
+- `bootstrapChildContainer()` binds the application under both contracts.
 - `bootstrapThrowableHandler()` still takes the shared `ApplicationContract`.
 
 Only these classes bind `GrpcConfigContract` and the gRPC contract of the application. The

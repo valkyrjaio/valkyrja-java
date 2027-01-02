@@ -34,7 +34,10 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Test the {@link ChildApplication}: own container, all other methods delegate to parent. */
+/**
+ * Test the {@link io.valkyrja.application.kernel.abstract_.ChildApplication}: own container, all
+ * other methods delegate to parent.
+ */
 final class ChildApplicationTest {
 
     private ValkyrjaFixture parent;

@@ -49,7 +49,7 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
-/** Test the {@link Valkyrja} application kernel. */
+/** Test the {@link io.valkyrja.application.kernel.abstract_.Valkyrja} application kernel. */
 final class ValkyrjaTest {
 
     /** Build a config that overrides only providers and callbacks, keeping all other defaults. */
