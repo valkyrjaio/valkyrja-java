@@ -110,10 +110,23 @@ final class CookieTest {
 
     @Test
     void deleteRendersDeletionCookie() {
-        var rendered = ((Cookie) new Cookie("session", "abc").delete()).toString();
+        int future = (int) (System.currentTimeMillis() / 1000) + 10_000;
+        var rendered = new Cookie("session", "abc").withExpire(future).delete().toString();
 
-        assertTrue(rendered.contains("session=delete"));
-        assertTrue(rendered.contains("max-age="));
+        assertTrue(rendered.startsWith("session=delete; expires="));
+        assertFalse(rendered.contains("max-age="));
+    }
+
+    @Test
+    void aCookieWithNoValueKeepsTheEqualsSign() {
+        assertEquals("session=; path=/; httponly; samesite=lax", new Cookie("session").toString());
+    }
+
+    @Test
+    void aCookieThatExpiredHasNoMaxAge() {
+        assertEquals(
+                "test=test; expires=Thu, 01 Jan 1970 00:00:10 GMT; path=/; httponly; samesite=lax",
+                new Cookie("test", "test").withExpire(10).toString());
     }
 
     @Test
