@@ -75,8 +75,17 @@ public class RedirectResponse extends Response implements RedirectResponseContra
 
     @Override
     public RedirectResponseContract secure(String path, ServerRequestContract request) {
+        UriContract requestUri = request.getUri();
         UriContract secureUri =
-                new Uri(Scheme.HTTPS, "", "", request.getUri().getHostPort(), 0, path, "", "");
+                new Uri(
+                        Scheme.HTTPS,
+                        "",
+                        "",
+                        requestUri.getHost(),
+                        requestUri.getPort(),
+                        path,
+                        "",
+                        "");
         return withUri(secureUri);
     }
 

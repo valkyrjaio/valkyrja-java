@@ -24,6 +24,7 @@ import io.valkyrja.http.message.response.RedirectResponse;
 import io.valkyrja.http.message.response.throwable.exception.HttpRequestInvalidRedirectStatusCodeException;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
+import io.valkyrja.http.message.uri.factory.UriFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -92,6 +93,18 @@ final class RedirectResponseTest {
 
         assertTrue(response.getUri().isSecure());
         assertEquals("/secure", response.getUri().getPath());
+    }
+
+    @Test
+    void secureKeepsThePortOfTheRequest() {
+        var request = mock(ServerRequestContract.class);
+        when(request.getUri()).thenReturn(UriFactory.fromString("http://example.com:8080/a"));
+
+        var response = response("/old").secure("/x", request);
+
+        assertEquals("example.com", response.getUri().getHost());
+        assertEquals(8080, response.getUri().getPort());
+        assertEquals("https://example.com:8080/x", response.getHeaders().getHeaderLine("location"));
     }
 
     @Test
