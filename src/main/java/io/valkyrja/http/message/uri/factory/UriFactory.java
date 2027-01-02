@@ -35,11 +35,12 @@ public abstract class UriFactory {
             Pattern.compile(
                     "(?:(?:([^:@]*)(?::([^@]*))?@)?(\\[[^\\[\\]]+\\]|[^:@\\[\\]]+)(?::([0-9]{0,5}))?)?");
 
+    /** A path or a scheme. A host can start with {@code http} too, as {@code httpd:8080} does. */
+    private static final Pattern SCHEME_OR_PATH_PATTERN =
+            Pattern.compile("^(?:/|https?:|http[^/.:?#]*://)", Pattern.CASE_INSENSITIVE);
+
     public static UriContract fromString(String uri) {
-        if (!uri.isEmpty()
-                && !uri.startsWith("/")
-                && !uri.toLowerCase(Locale.ROOT).startsWith(Scheme.HTTP.getValue())) {
-            // A value starting with "https" already starts with "http", so the check covers both.
+        if (!uri.isEmpty() && !SCHEME_OR_PATH_PATTERN.matcher(uri).find()) {
             uri = "//" + uri;
         }
 

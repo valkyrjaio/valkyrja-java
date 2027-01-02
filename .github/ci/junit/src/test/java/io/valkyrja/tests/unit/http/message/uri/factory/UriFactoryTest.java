@@ -276,6 +276,10 @@ final class UriFactoryTest {
         "http://café.com/, caf%C3%A9.com, 0",
         "HTTPS://EXAMPLE.COM/, example.com, 0",
         "//my_host.com/, my_host.com, 0",
+        "httpbin.org/, httpbin.org, 0",
+        "HTTPBIN.org:8080/, httpbin.org, 8080",
+        "httpd:8080/, httpd, 8080",
+        "httpuser:secret@example.com/, example.com, 0",
         "'http://[2001:DB8::1]:8080/', '[2001:db8::1]', 8080"
     })
     void fromStringReadsTheHostAndThePort(String value, String host, int port) {
@@ -286,10 +290,20 @@ final class UriFactoryTest {
         assertEquals("/", uri.getPath());
     }
 
+    @Test
+    void fromStringReadsAHostThatAQueryWithAUriFollows() {
+        var uri = UriFactory.fromString("httpd?next=http://example.com/");
+
+        assertEquals("httpd", uri.getHost());
+        assertEquals("", uri.getPath());
+        assertEquals("next=http://example.com/", uri.getQuery());
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
                 "https:example.com",
+                "http:8080/a",
                 "https:/example.com",
                 "http:///example.com",
                 "httpx://example.com",
