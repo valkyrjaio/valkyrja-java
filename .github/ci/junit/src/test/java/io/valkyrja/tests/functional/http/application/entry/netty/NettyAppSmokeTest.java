@@ -230,16 +230,16 @@ final class NettyAppSmokeTest {
     void serverTakesTheHostOfAFullUriTarget() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
-            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
             String response =
                     HttpSmokeClientFixture.send(
                             ((InetSocketAddress) channel.localAddress()).getPort(),
                             "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: other.example\r\nConnection: close\r\n\r\n");
 
-            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+            assertTrue(response.contains(" " + WorkerAppProbeFixture.STATUS + " "), response);
 
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");

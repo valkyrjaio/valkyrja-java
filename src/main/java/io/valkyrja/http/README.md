@@ -507,9 +507,9 @@ request.getHeaders().getHeaderLine(HeaderName.HOST); // "shop.example"
 request.getUri().getHost();                          // "shop.example"
 ```
 
-The scheme is the one of the connection, and not the one of the target. `JettyHttp` and
-`TomcatHttp` answer 400 to an HTTP/1.1 request when the target and the header name different
-hosts. `ExchangeHttp` answers 404 to a target with no path, such as `http://example.com`,
+The scheme is the one of the connection, and not the one of the target. `JettyApp` and
+`TomcatApp` answer 400 to an HTTP/1.1 request when the target and the header name different
+hosts. The default entry `App` answers 404 to a target with no path, such as `http://example.com`,
 because the server of the JDK does not pass it on.
 
 Warning: the server params keep what the server received. Read the host from the uri or from

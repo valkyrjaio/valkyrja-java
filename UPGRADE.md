@@ -546,7 +546,8 @@ host of the uri from the `Host` header there.
    keep the header that the server received.
 
 2. Expect the path `/` and the host `example.com` for the target `http://example.com?next=/admin`.
-   Version 26 gave the path `/admin`. `ExchangeHttp` answers 404 to a target with no path.
+   Version 26 gave the path `/admin`. The default entry `App` answers 404 to a target with no
+   path.
 
 #### The request factory rejects a request that is not valid
 

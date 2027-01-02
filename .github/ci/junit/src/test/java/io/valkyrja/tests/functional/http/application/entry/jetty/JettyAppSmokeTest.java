@@ -255,16 +255,16 @@ final class JettyAppSmokeTest {
     void serverTakesTheHostOfAFullUriTarget() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
-            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
             String response =
                     HttpSmokeClientFixture.send(
                             ((ServerConnector) server.getConnectors()[0]).getLocalPort(),
                             "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: shop.example:8080\r\nConnection: close\r\n\r\n");
 
-            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+            assertTrue(response.contains(" " + WorkerAppProbeFixture.STATUS + " "), response);
 
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");
@@ -281,9 +281,9 @@ final class JettyAppSmokeTest {
     void serverRefusesAFullUriTargetWithAnotherHostHeader() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
-            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
             String response =
                     HttpSmokeClientFixture.send(

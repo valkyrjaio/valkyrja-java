@@ -236,16 +236,16 @@ final class TomcatAppSmokeTest {
     void serverTakesTheHostOfAFullUriTarget() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
-            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
             String response =
                     HttpSmokeClientFixture.send(
                             tomcat.getConnector().getLocalPort(),
                             "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: shop.example:8080\r\nConnection: close\r\n\r\n");
 
-            assertTrue(response.contains(" " + WorkerHttpProbeFixture.STATUS + " "), response);
+            assertTrue(response.contains(" " + WorkerAppProbeFixture.STATUS + " "), response);
 
             ServerRequestContract request = probe.capturedRequest();
             assertNotNull(request, "the adapter did not dispatch the incoming request");
@@ -263,9 +263,9 @@ final class TomcatAppSmokeTest {
     void serverRefusesAFullUriTargetWithAnotherHostHeader() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
-            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
 
             String response =
                     HttpSmokeClientFixture.send(
