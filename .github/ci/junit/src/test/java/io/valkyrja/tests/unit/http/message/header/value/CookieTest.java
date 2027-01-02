@@ -118,8 +118,7 @@ final class CookieTest {
 
     @Test
     void aCookieWithNoValueKeepsTheEqualsSign() {
-        assertEquals(
-                "session=; path=/; httponly; samesite=lax", new Cookie("session").toString());
+        assertEquals("session=; path=/; httponly; samesite=lax", new Cookie("session").toString());
     }
 
     @Test
