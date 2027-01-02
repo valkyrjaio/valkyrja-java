@@ -9,11 +9,13 @@
 package io.valkyrja.tests.unit.event.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.event.data.EventData;
 import io.valkyrja.event.data.Listener;
 import io.valkyrja.event.data.contract.ListenerContract;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -38,5 +40,17 @@ final class EventDataTest {
 
         assertEquals(events, data.events());
         assertEquals(listeners, data.listeners());
+    }
+
+    @Test
+    void theMapsCannotBeChanged() {
+        var data =
+                new EventData(
+                        new HashMap<>(Map.of(String.class, new HashMap<>())), new HashMap<>());
+
+        assertThrows(UnsupportedOperationException.class, () -> data.events().clear());
+        assertThrows(
+                UnsupportedOperationException.class, () -> data.events().get(String.class).clear());
+        assertThrows(UnsupportedOperationException.class, () -> data.listeners().clear());
     }
 }

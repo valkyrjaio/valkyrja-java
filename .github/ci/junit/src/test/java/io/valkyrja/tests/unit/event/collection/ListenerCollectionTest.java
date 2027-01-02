@@ -87,6 +87,60 @@ final class ListenerCollectionTest {
     }
 
     @Test
+    void getDataKeepsTheOrderOfTheListeners() {
+        var names = List.of("h", "c", "a", "g", "b", "f", "d", "e");
+        var collection = new ListenerCollection();
+        names.forEach(name -> collection.addListener(listener(name)));
+
+        var data = collection.getData();
+
+        assertEquals(names, List.copyOf(data.listeners().keySet()));
+        assertEquals(names, List.copyOf(data.events().get(EventFixture.class).keySet()));
+    }
+
+    @Test
+    void theOrderOfTheEventsStaysInACollectionFromTheData() {
+        List<Class<?>> events =
+                List.of(
+                        String.class,
+                        Integer.class,
+                        EventFixture.class,
+                        Long.class,
+                        Double.class,
+                        Boolean.class,
+                        Character.class,
+                        Short.class);
+        var collection = new ListenerCollection();
+        events.forEach(
+                event ->
+                        collection.addListener(
+                                new Listener(event, event.getSimpleName(), (c, a) -> null)));
+
+        var other = new ListenerCollection();
+        other.setFromData(collection.getData());
+
+        assertEquals(events, collection.getEvents());
+        assertEquals(events, other.getEvents());
+    }
+
+    @Test
+    void dataDoesNotChangeWithTheCollection() {
+        var collection = new ListenerCollection();
+        collection.addListener(listener("first"));
+        var data = collection.getData();
+
+        var other = new ListenerCollection();
+        other.setFromData(data);
+        other.addListener(listener("second"));
+        collection.removeListenerById("first");
+
+        assertEquals(Map.of(EventFixture.class, Map.of("first", "first")), data.events());
+        assertEquals(
+                List.of("first", "second"),
+                List.copyOf(other.getListenersForEventById(EventFixture.class).keySet()));
+    }
+
+    @Test
     void setFromDataReplacesState() {
         var listener = listener("listener");
         var listener2 = listener("listener2");

@@ -10,6 +10,8 @@ package io.valkyrja.event.data;
 
 import io.valkyrja.event.data.contract.EventDataContract;
 import io.valkyrja.event.data.contract.ListenerContract;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -24,8 +26,16 @@ public record EventData(
 
     // Compact constructor for defensive copying
     public EventData {
-        events = Map.copyOf(events);
-        listeners = Map.copyOf(listeners);
+        Map<Class<?>, Map<String, String>> eventsCopy = new LinkedHashMap<>();
+        events.forEach(
+                (eventId, listenerIds) ->
+                        eventsCopy.put(
+                                eventId,
+                                Collections.unmodifiableMap(new LinkedHashMap<>(listenerIds))));
+
+        // Map.copyOf makes no ordering promise, and a collection keeps the order of its data
+        events = Collections.unmodifiableMap(eventsCopy);
+        listeners = Collections.unmodifiableMap(new LinkedHashMap<>(listeners));
     }
 
     public EventData() {
