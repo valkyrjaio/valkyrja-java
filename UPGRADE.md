@@ -816,7 +816,8 @@ status code 413.
 
    // After
    ServerRequestContract request =
-           new ExchangeHttp().getRequest(exchange, config.requestBodyLimit());
+           new io.valkyrja.http.application.entry.App()
+                   .getRequest(exchange, config.requestBodyLimit());
    ```
 
 3. In an entry of your own, keep no more than the limit. Read and discard the rest of a larger

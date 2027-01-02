@@ -39,8 +39,9 @@ other runtime.
 
 ## Configuration
 
-`data.contract.HttpConfigContract` extends `ConfigContract`. It adds `port`, and one list
-for each HTTP middleware stage.
+`data.contract.HttpConfigContract` extends `ConfigContract`. It adds `port`, one list for
+each HTTP middleware stage, and `requestBodyLimit`
+([The limit of a request body](#the-limit-of-a-request-body)).
 
 `data.HttpConfig` is the record that implements it. The no-argument constructor sets the
 port `8080`, and it lists `HttpApplicationComponentProvider` and
@@ -77,8 +78,9 @@ A persistent entry class boots once, and it serves each request in a child conta
 `WorkerApp.handle(app, data, request, emitter)` takes a supplier that reads the
 request, and it hands the request to `dispatch()`. A request with an invalid
 method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
-the supplier. A supplier that calls `RequestFactory.jsonFromGlobals()` also
-throws one for an invalid JSON body. `handle()` then hands the response of
+the supplier. So does a `multipart/form-data` body that cannot be parsed, such as one
+with no boundary in the media type. A supplier that calls
+`RequestFactory.jsonFromGlobals()` also throws one for an invalid JSON body. `handle()` then hands the response of
 `getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
 for that request. Each worker HTTP entry calls `handle()`. `NettyApp` gives the
 same 400 before that call for a request that Netty cannot decode.
@@ -89,7 +91,7 @@ ApplicationContract app = entry.bootstrap(config);
 ContainerData data = (ContainerData) app.getContainer().getData();
 
 // For each request:
-entry.handle(app, data, () -> entry.getRequest(exchange), emitter);
+entry.handle(app, data, () -> entry.getRequest(exchange, config.requestBodyLimit()), emitter);
 ```
 
 An emitter of your own writes each header line with `sendHeaders()`. It
@@ -106,3 +108,29 @@ response, and `getBodyBytes()` still gives all of it:
 ```java
 nativeResponse.getOutputStream().write(entry.getBodyBytes(response));
 ```
+
+### The limit of a request body
+
+Each worker HTTP entry reads a request body into memory, and it keeps no more than
+`requestBodyLimit` of the config, which is 8 MiB by default. It answers 413 to a larger
+body, with a `Content-Length` or without one, and it sends no answer where the client
+breaks off. No middleware runs for such a request.
+
+The entry reads the rest of a larger body to its end and discards it, because a client that
+is still sending can miss the answer on a closed connection. A client can send without an
+end, so limit the size of a request body in the proxy in front of the server too.
+
+`handle()` throws `HttpRequestIncompleteBodyException` where the client breaks off. In an
+entry of your own, catch it and close the connection.
+
+Set the limit in your config:
+
+```java
+public record AppHttpConfig(..., Integer requestBodyLimit) implements HttpConfigContract {}
+
+new App().run(new AppHttpConfig(..., 32 * 1024 * 1024));
+```
+
+Warning: each request in progress can hold a body as large as the limit, and its form and
+its files take more memory. Send a very large file to a file store rather than raise the
+limit for every route.

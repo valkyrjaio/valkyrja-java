@@ -319,32 +319,6 @@ public class OrdersHttp extends io.valkyrja.http.application.entry.App {
 }
 ```
 
-### The limit of a request body
-
-Each worker HTTP entry reads a request body into memory, and it keeps no more than
-`requestBodyLimit` of the config, which is 8 MiB by default. It answers 413 to a larger
-body, with a `Content-Length` or without one, and it sends no answer where the client
-breaks off. No middleware runs for such a request.
-
-The entry reads the rest of a larger body to its end and discards it, because a client that
-is still sending can miss the answer on a closed connection. A client can send without an
-end, so limit the size of a request body in the proxy in front of the server too.
-
-`handle()` throws `HttpRequestIncompleteBodyException` where the client breaks off. In an
-entry of your own, catch it and close the connection.
-
-Set the limit in your config:
-
-```java
-public record AppHttpConfig(..., Integer requestBodyLimit) implements HttpConfigContract {}
-
-new ExchangeHttp().run(new AppHttpConfig(..., 32 * 1024 * 1024));
-```
-
-Warning: each request in progress can hold a body as large as the limit, and its form and
-its files take more memory. Send a very large file to a file store rather than raise the
-limit for every route.
-
 ## Directories
 
 `io.valkyrja.application.directory.Directory` builds a path from the base path.

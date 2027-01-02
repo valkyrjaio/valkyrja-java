@@ -166,8 +166,7 @@ final class TomcatAppSmokeTest {
     void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat =
-                new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -189,8 +188,7 @@ final class TomcatAppSmokeTest {
             throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat =
-                new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();

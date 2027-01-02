@@ -166,8 +166,7 @@ final class AppSmokeTest {
     void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server =
-                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -188,8 +187,7 @@ final class AppSmokeTest {
             throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server =
-                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -212,8 +210,7 @@ final class AppSmokeTest {
     void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server =
-                new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
