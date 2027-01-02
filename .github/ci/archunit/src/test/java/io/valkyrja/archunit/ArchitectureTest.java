@@ -51,13 +51,13 @@ public class ArchitectureTest {
     public static final ArchRule io_grpc_is_confined_to_the_entry_package =
             noClasses()
                     .that()
-                    .resideOutsideOfPackage("io.valkyrja.application.entry..")
+                    .resideOutsideOfPackage("io.valkyrja.grpc.application.entry..")
                     .should()
                     .dependOnClassesThat()
                     .resideInAPackage("io.grpc..")
                     .because(
                             "the native gRPC library is an optional (compileOnly) dependency; only"
-                                    + " the entry package — the bridge and the per-runtime worker"
+                                    + " the gRPC entry package — the bridge and the per-runtime worker"
                                     + " adapters — may touch it, so core stays library-agnostic");
 
     @ArchTest
