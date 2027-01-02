@@ -167,7 +167,9 @@ collection.
 
 1. The router reads `input.getCommandName()`, and it looks the name up in the
    collection. The match is exact.
-2. A name that the collection does not hold runs the `RouteNotMatched` stage.
+2. A name that the collection does not hold runs the `RouteNotMatched` stage. The
+   stage gets an output with the exit code `ERROR` and the message
+   "Command `name` was not found."
 3. The router binds each argument of the input to an argument of the route, in
    order of appearance. An argument whose value mode is `ARRAY` takes every
    remaining argument, so an array argument is last.

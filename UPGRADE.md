@@ -574,6 +574,27 @@ bin/app import users.csv
 [[ $? -eq 66 ]] && echo 'The file does not exist.'
 ```
 
+#### An unknown command reports an error
+
+This change affects an application with middleware for `RouteNotMatched`, and a script that
+runs a command that does not exist. The output that the stage receives now has the exit code
+`ERROR`, which is 1, and the message "Command `name` was not found." In version 26 it has the
+exit code `SUCCESS` and no message.
+
+Remove the message and the exit code that your middleware adds for the same purpose:
+
+```java
+// Before
+return handler.routeNotMatched(
+        input, output.withExitCode(ExitCode.ERROR).withAddedMessages(notFoundMessage));
+
+// After
+return handler.routeNotMatched(input, output);
+```
+
+Middleware that handles the command itself sets `ExitCode.SUCCESS` with `withExitCode()`, and
+replaces the message with `withMessages()`.
+
 #### A quiet output writes nothing when the exit code is the integer `0`
 
 This change affects an application that gives `withExitCode()` the integer `0` on a quiet
