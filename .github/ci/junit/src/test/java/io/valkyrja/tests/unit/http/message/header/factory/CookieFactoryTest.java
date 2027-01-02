@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.valkyrja.http.message.header.factory.CookieFactory;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -23,15 +24,40 @@ final class CookieFactoryTest {
     void parseCookieHeaderExtractsNameValuePairs() {
         var cookies = CookieFactory.parseCookieHeader("session=abc; theme=dark");
 
-        assertEquals("abc", cookies.get("session"));
-        assertEquals("dark", cookies.get("theme"));
+        assertEquals(List.of("abc"), cookies.get("session"));
+        assertEquals(List.of("dark"), cookies.get("theme"));
+    }
+
+    @Test
+    void parseCookieHeaderKeepsEveryValueOfARepeatedName() {
+        var cookies = CookieFactory.parseCookieHeader("b=2; a=1; b=3");
+
+        assertEquals(List.of("b", "a"), List.copyOf(cookies.keySet()));
+        assertEquals(List.of("2", "3"), cookies.get("b"));
+    }
+
+    @Test
+    void parseCookieHeaderDropsTheBlanksAroundTheHeader() {
+        var cookies = CookieFactory.parseCookieHeader(" \ta=1; b=2 \t");
+
+        assertEquals(Map.of("a", List.of("1"), "b", List.of("2")), cookies);
+    }
+
+    @Test
+    void parseCookieHeaderTakesNoCookieOutOfAnotherValue() {
+        var real = Map.of("sid", List.of("real"));
+
+        assertEquals(real, CookieFactory.parseCookieHeader("prefs=a,sid=x; sid=real"));
+        assertEquals(real, CookieFactory.parseCookieHeader("a=\"1 sid=x; sid=real"));
+        assertEquals(Map.of(), CookieFactory.parseCookieHeader("a=b;c=d"));
     }
 
     @Test
     void parseCookieHeaderKeepsAMalformedEscape() {
         var cookies = CookieFactory.parseCookieHeader("a=100%; b=%zz%2F; c=%2");
 
-        assertEquals(Map.of("a", "100%", "b", "%zz/", "c", "%2"), cookies);
+        assertEquals(
+                Map.of("a", List.of("100%"), "b", List.of("%zz/"), "c", List.of("%2")), cookies);
     }
 
     @Test

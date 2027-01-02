@@ -9,10 +9,10 @@
 package io.valkyrja.tests.unit.http.message.param;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.param.CookieParamCollection;
-import java.util.HashMap;
+import io.valkyrja.http.message.param.contract.CookieParamCollectionContract;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -20,25 +20,13 @@ import org.junit.jupiter.api.Test;
 final class CookieParamCollectionTest {
 
     @Test
-    void getCoercesValuesToString() {
-        var raw = new HashMap<String, Object>();
-        raw.put("name", "John");
-        raw.put("count", 7);
-        raw.put("nothing", null);
-        var collection = new CookieParamCollection(raw);
+    void keepsItsTypeInACopy() {
+        var collection = new CookieParamCollection(Map.of("a", List.of("1", "2")));
+        CookieParamCollectionContract added = collection.withAdded(Map.of("b", List.of("3")));
+        CookieParamCollectionContract replaced = added.with(Map.of("c", List.of("4")));
 
-        assertEquals("John", collection.get("name"));
-        assertEquals("7", collection.get("count"));
-        assertEquals("", collection.get("nothing"));
-        assertEquals("", collection.get("missing"));
-    }
-
-    @Test
-    void withCopiesAndFromArrayBuilds() {
-        var collection = new CookieParamCollection(Map.of("a", "1"));
-
-        assertTrue(collection.with(Map.of("x", "y")).has("x"));
-        assertTrue(collection.withAdded(Map.of("z", "w")).has("a"));
-        assertTrue(CookieParamCollection.fromArray(Map.of("q", "x")).has("q"));
+        assertEquals(List.of("1", "2"), added.getValues("a"));
+        assertEquals("3", added.get("b"));
+        assertEquals(Map.of("c", List.of("4")), replaced.getAll());
     }
 }

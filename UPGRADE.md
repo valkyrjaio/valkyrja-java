@@ -576,6 +576,50 @@ uploaded image.
    byte[] image = file.getStream().getBytes();
    ```
 
+#### The query, the parsed body and the cookies hold a list of values for each name
+
+This change affects an application that builds or reads one of these collections:
+`QueryParamCollection`, `ParsedBodyParamCollection` and `CookieParamCollection`. They no longer
+implement `ParamCollectionContract`. They implement the new `ListParamCollectionContract`.
+
+1. Give the constructor, `with()` and `withAdded()` a list for each name. `withAdded()` appends to
+   the list of a name, and version 26 replaced the value:
+
+   ```java
+   // Before
+   new QueryParamCollection(Map.of("id", "42"));
+
+   // After
+   new QueryParamCollection(Map.of("id", List.of("42")));
+   ```
+
+2. Replace `fromArray()` of these collections with the constructor.
+
+3. Read a list from `getAll()`, `getOnly()` and `getAllExcept()`. `get()` gives the first value:
+
+   ```java
+   // Before
+   Object id = request.getQueryParams().getAll().get("id");
+
+   // After
+   List<String> ids = request.getQueryParams().getValues("id");
+   String id = request.getQueryParams().get("id");
+   ```
+
+4. Handle `null` from `get()` for a missing name. Version 26 gave an empty string.
+
+5. Catch `HttpMessageInvalidParamException` for a list that is empty or that holds `null`.
+
+6. Expect the first value of a repeated name from `get()`, and from a struct. For `?id=42&id=43`,
+   `get("id")` gives `"42"`, and version 26 gave `"43"`.
+
+7. Read a list for each name from `parseUrlEncoded()` of `RequestBodyFactory`, from
+   `parseCookieHeader()` of `CookieFactory`, and from `parsedBody()` of `ParsedRequestBody`. Give
+   `addPart()` of `RequestBodyFactory` a map of lists.
+
+8. Separate two cookies with `; ` where your code writes a `Cookie` header. `a=1;b=2` gave the
+   cookie `b` in version 26, and now it gives none. A browser always writes the space.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

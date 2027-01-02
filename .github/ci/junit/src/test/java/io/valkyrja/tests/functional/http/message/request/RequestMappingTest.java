@@ -10,6 +10,7 @@ package io.valkyrja.tests.functional.http.message.request;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.constant.HeaderName;
@@ -19,6 +20,7 @@ import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.contract.HeaderContract;
+import io.valkyrja.http.message.param.contract.ListParamCollectionContract;
 import io.valkyrja.http.message.param.contract.ParamCollectionContract;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
@@ -296,7 +298,7 @@ final class RequestMappingTest {
                                 "page=2&sort=name&filter=active&q=hello+world&path=%2Fusers%2F42"),
                         null);
 
-        ParamCollectionContract query = request.getQueryParams();
+        ListParamCollectionContract query = request.getQueryParams();
 
         assertTrue(query.has("page"));
         assertEquals("2", query.get("page"));
@@ -307,9 +309,26 @@ final class RequestMappingTest {
         assertEquals("hello world", query.get("q"));
         assertEquals("/users/42", query.get("path"));
 
-        // A missing query param reads back as an empty string, never null.
-        assertEquals("", query.get("missing"));
+        // A missing query param reads back as null.
+        assertNull(query.get("missing"));
         assertFalse(query.has("missing"));
+    }
+
+    /** A name that the client repeats keeps every value, in the order of the request. */
+    @Test
+    void testRepeatedNamesMapFromGlobals() {
+        ServerRequest request =
+                RequestFactory.fromGlobals(
+                        server(
+                                "QUERY_STRING", "id=42&id=43",
+                                "HTTP_COOKIE", "sid=a; sid=b",
+                                "CONTENT_TYPE", FORM_CONTENT_TYPE),
+                        "tag=x&tag=y".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals("42", request.getQueryParams().get("id"));
+        assertEquals(List.of("42", "43"), request.getQueryParams().getValues("id"));
+        assertEquals(List.of("a", "b"), request.getCookieParams().getValues("sid"));
+        assertEquals(List.of("x", "y"), request.getParsedBody().getValues("tag"));
     }
 
     /** A form-encoded body maps onto the parsed-body collection verbatim. */
@@ -320,7 +339,7 @@ final class RequestMappingTest {
                         server("CONTENT_TYPE", FORM_CONTENT_TYPE),
                         "title=hello&count=3&note=a+b".getBytes(StandardCharsets.UTF_8));
 
-        ParamCollectionContract parsedBody = request.getParsedBody();
+        ListParamCollectionContract parsedBody = request.getParsedBody();
 
         assertTrue(parsedBody.has("title"));
         assertEquals("hello", parsedBody.get("title"));
@@ -330,8 +349,8 @@ final class RequestMappingTest {
         // The fields keep the order they were spelled in the body.
         assertEquals(List.of("title", "count", "note"), List.copyOf(parsedBody.getAll().keySet()));
 
-        // A missing parsed-body param reads back as an empty string, never null.
-        assertEquals("", parsedBody.get("missing"));
+        // A missing parsed-body param reads back as null.
+        assertNull(parsedBody.get("missing"));
         assertFalse(parsedBody.has("missing"));
 
         // The raw body is still readable verbatim off the body stream.
@@ -461,9 +480,9 @@ final class RequestMappingTest {
         ServerRequest request =
                 RequestFactory.fromGlobals(server("HTTP_COOKIE", "sid=abc123; theme=dark"), null);
 
-        ParamCollectionContract cookies = request.getCookieParams();
+        ListParamCollectionContract cookies = request.getCookieParams();
 
-        assertEquals(Map.of("sid", "abc123", "theme", "dark"), cookies.getAll());
+        assertEquals(Map.of("sid", List.of("abc123"), "theme", List.of("dark")), cookies.getAll());
         assertEquals("abc123", cookies.get("sid"));
         assertEquals("dark", cookies.get("theme"));
         assertEquals("sid=abc123; theme=dark", request.getHeaders().getHeaderLine("Cookie"));

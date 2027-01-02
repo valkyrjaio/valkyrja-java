@@ -11,6 +11,7 @@ package io.valkyrja.http.message.request.data;
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -21,11 +22,11 @@ import java.util.Map;
  * body and uploaded-file collections — the raw-runtime analog of the values PHP's SAPI exposes as
  * {@code $_POST} and {@code $_FILES}.
  *
- * @param parsedBody the parsed form fields (empty when the body carries none)
+ * @param parsedBody the list of values of each form field (empty when the body carries none)
  * @param files the uploaded files (empty when the body carries none)
  */
 public record ParsedRequestBody(
-        Map<String, Object> parsedBody, Map<String, UploadedFileContract> files) {
+        Map<String, List<String>> parsedBody, Map<String, UploadedFileContract> files) {
 
     public ParsedRequestBody {
         // Copied through a LinkedHashMap rather than Map.copyOf so the order the fields and files

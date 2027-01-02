@@ -16,12 +16,12 @@ public abstract class QueryRequestStruct extends RequestStruct {
     @Override
     protected Map<String, Object> getOnlyParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return request.getQueryParams().getOnly(values);
+        return getFirstValues(request.getQueryParams().getOnly(values));
     }
 
     @Override
     protected Map<String, Object> getExceptParamsFromRequest(
             ServerRequestContract request, String... values) {
-        return request.getQueryParams().getAllExcept(values);
+        return getFirstValues(request.getQueryParams().getAllExcept(values));
     }
 }

@@ -8,7 +8,7 @@
 
 package io.valkyrja.tests.unit.http.struct.request.abstract_;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.http.message.param.ParsedBodyParamCollection;
@@ -16,6 +16,7 @@ import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.abstract_.ParsedBodyRequestStruct;
 import io.valkyrja.tests.fixtures.http.struct.ParsedBodyStructFixture;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -28,10 +29,17 @@ final class ParsedBodyRequestStructTest {
                 new ServerRequest()
                         .withParsedBody(
                                 new ParsedBodyParamCollection(
-                                        Map.of("name", "bob", "email", "e", "extra", "x")));
+                                        Map.of(
+                                                "name",
+                                                List.of("bob", "eve"),
+                                                "email",
+                                                List.of("e"),
+                                                "extra",
+                                                List.of("x", "y"))));
         var struct = new ParsedBodyStructFixture();
 
-        assertFalse(struct.getDataFromRequest(request).isEmpty());
+        assertEquals(Map.of("name", "bob", "email", "e"), struct.getDataFromRequest(request));
+        assertEquals(Map.of("extra", "x"), struct.getExtraParams(request));
         assertTrue(struct.determineIfRequestContainsExtraData(request));
     }
 }

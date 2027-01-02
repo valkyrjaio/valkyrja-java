@@ -23,6 +23,7 @@ import io.valkyrja.http.struct.throwable.exception.HttpStructJsonServerRequestEx
 import io.valkyrja.tests.fixtures.http.struct.JsonStructFixture;
 import io.valkyrja.tests.fixtures.http.struct.ParsedBodyStructFixture;
 import io.valkyrja.tests.fixtures.http.struct.QueryStructFixture;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -35,10 +36,16 @@ final class RequestStructTest {
                 new ServerRequest()
                         .withParsedBody(
                                 new ParsedBodyParamCollection(
-                                        Map.of("name", "bob", "email", "e", "extra", "x")));
+                                        Map.of(
+                                                "name",
+                                                List.of("bob", "eve"),
+                                                "email",
+                                                List.of("e"),
+                                                "extra",
+                                                List.of("x"))));
         var struct = new ParsedBodyStructFixture();
 
-        assertEquals(2, struct.getDataFromRequest(request).size());
+        assertEquals(Map.of("name", "bob", "email", "e"), struct.getDataFromRequest(request));
         assertTrue(struct.determineIfRequestContainsExtraData(request));
         assertTrue(struct.getValidationRules(request).isEmpty());
         assertTrue(struct.validate(request).isValid());
@@ -47,10 +54,12 @@ final class RequestStructTest {
     @Test
     void queryStructSelectsConfiguredFields() {
         ServerRequestContract request =
-                new ServerRequest().withQueryParams(new QueryParamCollection(Map.of("page", "2")));
+                new ServerRequest()
+                        .withQueryParams(
+                                new QueryParamCollection(Map.of("page", List.of("2", "3"))));
         var struct = new QueryStructFixture();
 
-        assertTrue(struct.getDataFromRequest(request).containsKey("page"));
+        assertEquals(Map.of("page", "2"), struct.getDataFromRequest(request));
         assertFalse(struct.determineIfRequestContainsExtraData(request));
     }
 
@@ -70,7 +79,8 @@ final class RequestStructTest {
     void validatesDeclaredRules() {
         ServerRequestContract request =
                 new ServerRequest()
-                        .withParsedBody(new ParsedBodyParamCollection(Map.of("name", "bob")));
+                        .withParsedBody(
+                                new ParsedBodyParamCollection(Map.of("name", List.of("bob"))));
         var struct = new io.valkyrja.tests.fixtures.http.struct.ValidatingStructFixture();
 
         assertFalse(struct.getValidationRules(request).isEmpty());

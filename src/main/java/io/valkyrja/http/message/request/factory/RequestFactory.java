@@ -30,6 +30,7 @@ import io.valkyrja.http.message.throwable.exception.HttpMessageInvalidProtocolVe
 import io.valkyrja.http.message.uri.contract.UriContract;
 import io.valkyrja.http.message.uri.factory.MarshalUriFactory;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,12 +85,13 @@ public abstract class RequestFactory {
 
         Map<String, HeaderContract> headers = HeaderFactory.marshalHeaders(server);
 
-        Map<String, String> cookies =
+        Map<String, List<String>> cookies =
                 headers.containsKey("cookie")
                         ? CookieFactory.parseCookieHeader(headers.get("cookie").getHeaderLine())
                         : Map.of();
 
-        Map<String, Object> query = RequestBodyFactory.parseUrlEncoded(server.get("QUERY_STRING"));
+        Map<String, List<String>> query =
+                RequestBodyFactory.parseUrlEncoded(server.get("QUERY_STRING"));
 
         String contentType =
                 headers.containsKey("content-type")
@@ -115,7 +117,7 @@ public abstract class RequestFactory {
         ProtocolVersion protocol = getProtocolVersionFromServer(server);
         HeaderCollectionContract headerCollection = HeaderCollection.fromArray(headers);
         ServerParamCollection serverParams = new ServerParamCollection(toStringObjectMap(server));
-        CookieParamCollection cookieParams = new CookieParamCollection(toStringObjectMap(cookies));
+        CookieParamCollection cookieParams = new CookieParamCollection(cookies);
         QueryParamCollection queryParams = new QueryParamCollection(query);
         ParsedBodyParamCollection parsedBodyParams =
                 new ParsedBodyParamCollection(parsedBody.parsedBody());

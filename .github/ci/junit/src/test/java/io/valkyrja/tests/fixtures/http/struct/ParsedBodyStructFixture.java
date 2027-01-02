@@ -8,6 +8,7 @@
 
 package io.valkyrja.tests.fixtures.http.struct;
 
+import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.abstract_.ParsedBodyRequestStruct;
 import java.util.List;
 import java.util.Map;
@@ -23,5 +24,9 @@ public final class ParsedBodyStructFixture extends ParsedBodyRequestStruct {
     @Override
     public List<String> values() {
         return List.of("name", "email");
+    }
+
+    public Map<String, Object> getExtraParams(ServerRequestContract request) {
+        return getExceptParamsFromRequest(request, values().toArray(new String[0]));
     }
 }

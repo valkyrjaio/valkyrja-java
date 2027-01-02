@@ -26,6 +26,7 @@ import io.valkyrja.http.message.param.ServerParamCollection;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.uri.Uri;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -48,9 +49,9 @@ final class ServerRequestTest {
     void withParamCollectionsReturnCopies() {
         var request = new ServerRequest();
         var server = new ServerParamCollection(Map.of("k", "v"));
-        var cookies = new CookieParamCollection(Map.of("c", "1"));
-        var query = new QueryParamCollection(Map.of("q", "1"));
-        var parsedBody = new ParsedBodyParamCollection(Map.of("b", "1"));
+        var cookies = new CookieParamCollection(Map.of("c", List.of("1")));
+        var query = new QueryParamCollection(Map.of("q", List.of("1")));
+        var parsedBody = new ParsedBodyParamCollection(Map.of("b", List.of("1")));
         var files = new UploadedFileCollection(Map.of());
         var attributes = new AttributeParamCollection();
 

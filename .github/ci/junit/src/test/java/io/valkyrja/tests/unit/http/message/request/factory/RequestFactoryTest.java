@@ -64,8 +64,8 @@ final class RequestFactoryTest {
 
         var request = RequestFactory.fromGlobals(server, null);
 
-        assertEquals("1", request.getQueryParams().getAll().get("q"));
-        assertEquals("two", request.getQueryParams().getAll().get("r"));
+        assertEquals("1", request.getQueryParams().get("q"));
+        assertEquals("two", request.getQueryParams().get("r"));
     }
 
     @Test
@@ -75,7 +75,7 @@ final class RequestFactoryTest {
 
         var request = RequestFactory.fromGlobals(server, null);
 
-        assertEquals("abc", request.getCookieParams().getAll().get("session"));
+        assertEquals("abc", request.getCookieParams().get("session"));
     }
 
     @Test
@@ -87,8 +87,8 @@ final class RequestFactoryTest {
                 RequestFactory.fromGlobals(server, "a=1&b=2".getBytes(StandardCharsets.UTF_8));
 
         assertEquals("a=1&b=2", request.getBody().getContents());
-        assertEquals("1", request.getParsedBody().getAll().get("a"));
-        assertEquals("2", request.getParsedBody().getAll().get("b"));
+        assertEquals("1", request.getParsedBody().get("a"));
+        assertEquals("2", request.getParsedBody().get("b"));
     }
 
     @Test
@@ -116,7 +116,7 @@ final class RequestFactoryTest {
 
         var request = RequestFactory.fromGlobals(server, body.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("v", request.getParsedBody().getAll().get("field"));
+        assertEquals("v", request.getParsedBody().get("field"));
         assertTrue(request.getUploadedFiles().getAll().containsKey("file"));
     }
 
@@ -169,8 +169,8 @@ final class RequestFactoryTest {
                         server, "{\"b\":\"1\"}".getBytes(StandardCharsets.UTF_8));
 
         assertInstanceOf(JsonServerRequest.class, request);
-        assertEquals("1", request.getQueryParams().getAll().get("q"));
-        assertEquals("abc", request.getCookieParams().getAll().get("session"));
+        assertEquals("1", request.getQueryParams().get("q"));
+        assertEquals("abc", request.getCookieParams().get("session"));
         assertEquals("1", ((JsonServerRequestContract) request).getParsedJson().getAll().get("b"));
     }
 

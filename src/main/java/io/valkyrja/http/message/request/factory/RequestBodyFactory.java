@@ -15,7 +15,9 @@ import io.valkyrja.http.message.request.data.ParsedRequestBody;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.support.UrlEncoding;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -79,7 +81,7 @@ public abstract class RequestBodyFactory {
 
     /**
      * Parse an {@code application/x-www-form-urlencoded} string (a form body or a URL query string)
-     * into a map.
+     * into a map of each name to the list of its values.
      *
      * <p>Splits on {@code &}, decodes each {@code key=value} pair (percent- and {@code +}-decoded),
      * treats a pair with no {@code =} as an empty value, and tolerates a leading {@code ?} and
@@ -88,8 +90,8 @@ public abstract class RequestBodyFactory {
      * @param input the encoded string (with or without a leading {@code ?}), or {@code null}
      * @return the decoded params (empty when the input is absent or blank)
      */
-    public static Map<String, Object> parseUrlEncoded(@Nullable String input) {
-        Map<String, Object> params = new LinkedHashMap<>();
+    public static Map<String, List<String>> parseUrlEncoded(@Nullable String input) {
+        Map<String, List<String>> params = new LinkedHashMap<>();
 
         if (input == null || input.isEmpty()) {
             return params;
@@ -106,7 +108,8 @@ public abstract class RequestBodyFactory {
             String key = equals >= 0 ? pair.substring(0, equals) : pair;
             String pairValue = equals >= 0 ? pair.substring(equals + 1) : "";
 
-            params.put(UrlEncoding.decode(key), UrlEncoding.decode(pairValue));
+            params.computeIfAbsent(UrlEncoding.decode(key), name -> new ArrayList<>())
+                    .add(UrlEncoding.decode(pairValue));
         }
 
         return params;
@@ -132,7 +135,7 @@ public abstract class RequestBodyFactory {
      * @return the parsed fields and files
      */
     protected static ParsedRequestBody parseMultipart(byte[] body, String boundary) {
-        Map<String, Object> fields = new LinkedHashMap<>();
+        Map<String, List<String>> fields = new LinkedHashMap<>();
         Map<String, UploadedFileContract> files = new LinkedHashMap<>();
 
         String delimiter = "--" + boundary;
@@ -182,7 +185,7 @@ public abstract class RequestBodyFactory {
      * @param content the part's raw content
      */
     protected static void addPart(
-            Map<String, Object> fields,
+            Map<String, List<String>> fields,
             Map<String, UploadedFileContract> files,
             String headerBlock,
             byte[] content) {
@@ -208,7 +211,8 @@ public abstract class RequestBodyFactory {
         String filename = firstGroup(FILENAME, disposition);
 
         if (filename == null) {
-            fields.put(name, new String(content, StandardCharsets.UTF_8));
+            fields.computeIfAbsent(name, key -> new ArrayList<>())
+                    .add(new String(content, StandardCharsets.UTF_8));
 
             return;
         }
