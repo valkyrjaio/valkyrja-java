@@ -496,6 +496,22 @@ covers 3xx, `isClientError()` covers 4xx, `isServerError()` covers 5xx, and
 
 `MessageContract` holds the protocol version, the headers, and the body.
 `RequestContract` adds the request target, the request method, and the URI.
+A client can send a whole uri as the request target. The host of that uri then replaces the
+`Host` header, because a server must ignore the header there:
+
+```java
+// GET http://shop.example/cart
+// Host: other.example
+request.getHeaders().getHeaderLine(HeaderName.HOST); // "shop.example"
+request.getUri().getHost();                          // "shop.example"
+```
+
+The scheme is the one of the connection, and not the one of the target. `JettyHttp` and
+`TomcatHttp` answer 400 when the target and the header name different hosts.
+
+Warning: the server params keep what the server received. Read the host from the uri or from
+the header, and not from `getServerParams()`.
+
 `ServerRequestContract` adds six collections: the server params, the cookies,
 the query, the uploaded files, the parsed body, and the attributes. Five of the
 six live in the `param` package, and the uploaded file collection lives in the
@@ -593,22 +609,6 @@ Name the status code to send a 301.
 
 Warning: the factory holds no method for `HtmlResponse`, `XmlResponse`, and
 `EmptyResponse`. Construct one of the three directly.
-
-A client can send a whole uri as the request target. The host of that uri then replaces the
-`Host` header, because a server must ignore the header there:
-
-```java
-// GET http://shop.example/cart
-// Host: other.example
-request.getHeaders().getHeaderLine(HeaderName.HOST); // "shop.example"
-request.getUri().getHost();                          // "shop.example"
-```
-
-The scheme is the one of the connection, and not the one of the target. `JettyHttp` and
-`TomcatHttp` answer 400 when the target and the header name different hosts.
-
-Warning: the server params keep what the server received. Read the host from the uri or from
-the header, and not from `getServerParams()`.
 
 ## The client
 
