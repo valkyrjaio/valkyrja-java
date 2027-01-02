@@ -87,7 +87,9 @@ public class Cookie extends Value implements CookieContract {
         parts.add(
                 URLEncoder.encode(this.name, StandardCharsets.UTF_8)
                         + "="
-                        + URLEncoder.encode(cookieValue, StandardCharsets.UTF_8));
+                        // A server that decodes without the rules of a form keeps a plus sign
+                        + URLEncoder.encode(cookieValue, StandardCharsets.UTF_8)
+                                .replace("+", "%20"));
 
         if (cookieExpire != 0) {
             String expires = COOKIE_DATE_FORMATTER.format(Instant.ofEpochSecond(cookieExpire));
