@@ -97,7 +97,11 @@ mavenPublishing {
 // Forseti test vector harness.
 fun Exec.runCiBuild(directory: String, vararg names: String) {
     workingDir = file(".github/ci/$directory")
-    commandLine(gradle.gradleHomeDir!!.resolve("bin/gradle").path, *names)
+    // The new process does not take the options of this one.
+    val options = listOfNotNull(
+            "--refresh-dependencies".takeIf { gradle.startParameter.isRefreshDependencies },
+            "--offline".takeIf { gradle.startParameter.isOffline })
+    commandLine(listOf(gradle.gradleHomeDir!!.resolve("bin/gradle").path) + options + names)
 }
 
 tasks.register<Exec>("spotlessCheck") {
