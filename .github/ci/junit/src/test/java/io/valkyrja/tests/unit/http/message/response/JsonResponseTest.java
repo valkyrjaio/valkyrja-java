@@ -20,6 +20,8 @@ import io.valkyrja.http.message.response.JsonResponse;
 import io.valkyrja.http.message.response.throwable.exception.HttpRequestInvalidJsonCallbackException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link JsonResponse}. */
 final class JsonResponseTest {
@@ -67,11 +69,19 @@ final class JsonResponseTest {
                         .contains("javascript"));
     }
 
-    @Test
-    void withCallbackRejectsInvalidName() {
+    @ParameterizedTest
+    @ValueSource(strings = {"not valid!", "", ".", "a.", ".a", "a..b"})
+    void withCallbackRejectsInvalidName(String callback) {
         assertThrows(
                 HttpRequestInvalidJsonCallbackException.class,
-                () -> response().withCallback("not valid!"));
+                () -> response().withCallback(callback));
+    }
+
+    @Test
+    void withCallbackTakesANameWithDots() {
+        assertEquals(
+                "/**/a.b.c({\"key\":\"value\"});",
+                response().withCallback("a.b.c").getBody().toString());
     }
 
     @Test
