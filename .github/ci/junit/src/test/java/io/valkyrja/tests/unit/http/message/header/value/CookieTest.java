@@ -110,7 +110,8 @@ final class CookieTest {
 
     @Test
     void deleteRendersDeletionCookie() {
-        var rendered = ((Cookie) new Cookie("session", "abc").delete()).toString();
+        int future = (int) (System.currentTimeMillis() / 1000) + 10_000;
+        var rendered = new Cookie("session", "abc").withExpire(future).delete().toString();
 
         assertTrue(rendered.startsWith("session=delete; expires="));
         assertFalse(rendered.contains("max-age="));
