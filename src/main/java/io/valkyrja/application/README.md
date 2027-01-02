@@ -273,8 +273,9 @@ ApplicationContract app = container.getSingleton(ApplicationContract.class);
 ```
 
 `io.valkyrja.application.kernel.abstract_.Valkyrja` holds what the application of every
-protocol shares. `io.valkyrja.application.kernel.Valkyrja` is the application of the CLI
-and of gRPC, and the [HTTP application](../http/application/README.md) has its own.
+protocol shares. `io.valkyrja.application.kernel.Valkyrja` is the application of gRPC. The
+[HTTP application](../http/application/README.md) and the
+[CLI application](../cli/application/README.md) each have their own.
 
 ## Persistent workers
 
