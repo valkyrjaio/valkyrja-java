@@ -74,7 +74,7 @@ public class ExchangeHttp extends WorkerHttp {
                         handle(
                                 app,
                                 data,
-                                () -> getRequest(exchange),
+                                () -> getRequest(exchange, config.requestBodyLimit()),
                                 response -> emit(response, exchange));
                     } finally {
                         exchange.close();
@@ -88,9 +88,10 @@ public class ExchangeHttp extends WorkerHttp {
      * Get the framework request from a Sun HTTP exchange.
      *
      * @param exchange the incoming Sun HTTP exchange
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the current server request
      */
-    public ServerRequestContract getRequest(HttpExchange exchange) {
+    public ServerRequestContract getRequest(HttpExchange exchange, int requestBodyLimit) {
         URI uri = exchange.getRequestURI();
         String query = uri.getRawQuery();
         String requestUri = uri.getRawPath() + (query != null ? "?" + query : "");
@@ -112,7 +113,7 @@ public class ExchangeHttp extends WorkerHttp {
                 exchange.getProtocol(),
                 remoteAddr,
                 headers,
-                readBody(exchange));
+                readBody(exchange, requestBodyLimit));
     }
 
     /**
@@ -145,13 +146,15 @@ public class ExchangeHttp extends WorkerHttp {
      * Read the raw request body from a Sun HTTP exchange.
      *
      * @param exchange the incoming Sun HTTP exchange
+     * @param requestBodyLimit the largest request body, in bytes
      * @return the raw request body
      */
-    public byte[] readBody(HttpExchange exchange) {
-        try {
-            return exchange.getRequestBody().readAllBytes();
-        } catch (IOException e) {
-            throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
-        }
+    public byte[] readBody(HttpExchange exchange, int requestBodyLimit) {
+        String contentLength = exchange.getRequestHeaders().getFirst("Content-Length");
+
+        return readBody(
+                exchange.getRequestBody(),
+                contentLength != null ? Long.parseLong(contentLength) : -1,
+                requestBodyLimit);
     }
 }

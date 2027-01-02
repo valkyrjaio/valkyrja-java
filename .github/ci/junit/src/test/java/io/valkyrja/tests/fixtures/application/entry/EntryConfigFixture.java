@@ -32,6 +32,12 @@ public final class EntryConfigFixture {
      * before driving a request.
      */
     public static HttpConfig httpOnPort(int port, Consumer<ApplicationContract> onBootstrap) {
+        return httpOnPort(port, onBootstrap, new HttpConfig().requestBodyLimit());
+    }
+
+    /** An {@link HttpConfig} that also limits a request body to {@code requestBodyLimit} bytes. */
+    public static HttpConfig httpOnPort(
+            int port, Consumer<ApplicationContract> onBootstrap, int requestBodyLimit) {
         HttpConfig base = new HttpConfig();
 
         return new HttpConfig(
@@ -53,7 +59,8 @@ public final class EntryConfigFixture {
                 base.routeDispatchedMiddleware(),
                 base.throwableCaughtMiddleware(),
                 base.sendingResponseMiddleware(),
-                base.responseSentMiddleware());
+                base.responseSentMiddleware(),
+                requestBodyLimit);
     }
 
     /** A {@link GrpcConfig} with the framework defaults, bound to {@code port}. */

@@ -14,14 +14,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -32,12 +35,15 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
 import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.message.request.factory.RequestFactory;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestBodyTooLargeException;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestIncompleteBodyException;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.contract.StreamContract;
@@ -48,6 +54,7 @@ import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContra
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.tests.fixtures.application.entry.WorkerHttpFixture;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -314,6 +321,71 @@ final class WorkerHttpTest {
                 emitted::set);
 
         assertEquals(StatusCode.BAD_REQUEST, emitted.get().getStatusCode());
+    }
+
+    @Test
+    void handleAnswers413ToABodyThatIsTooLarge() {
+        var app = entry.bootstrap(new HttpConfig());
+        var data = (ContainerData) app.getContainer().getData();
+        var emitted = new AtomicReference<ResponseContract>();
+
+        entry.handle(
+                app,
+                data,
+                () -> {
+                    throw new HttpRequestBodyTooLargeException("too large");
+                },
+                emitted::set);
+
+        assertEquals(StatusCode.CONTENT_TOO_LARGE, emitted.get().getStatusCode());
+        assertEquals("close", emitted.get().getHeaders().getHeaderLine(HeaderName.CONNECTION));
+    }
+
+    @Test
+    void readBodyAcceptsABodyAsLargeAsTheLimit() {
+        byte[] bytes = {(byte) 0xff, (byte) 0xc3, 0};
+
+        assertArrayEquals(bytes, entry.readBody(new ByteArrayInputStream(bytes), 3, 3));
+        assertArrayEquals(bytes, entry.readBody(new ByteArrayInputStream(bytes), -1, 3));
+    }
+
+    @Test
+    void readBodyRefusesALargerBody() {
+        var input = new ByteArrayInputStream(new byte[4]);
+
+        assertThrows(HttpRequestBodyTooLargeException.class, () -> entry.readBody(input, -1, 3));
+        assertEquals(0, input.available());
+    }
+
+    @Test
+    void readBodyKeepsNoBodyWithAContentLengthAboveTheLimit() throws Exception {
+        var input = spy(new ByteArrayInputStream(new byte[4]));
+
+        assertThrows(HttpRequestBodyTooLargeException.class, () -> entry.readBody(input, 4, 3));
+        verify(input, never()).readNBytes(anyInt());
+        assertEquals(0, input.available());
+    }
+
+    @Test
+    void handleSendsNoAnswerWhereTheClientBreaksOff() {
+        var app = entry.bootstrap(new HttpConfig());
+        var data = (ContainerData) app.getContainer().getData();
+        var emitted = new AtomicReference<ResponseContract>();
+        var exception = new HttpRequestIncompleteBodyException("broke off");
+
+        assertSame(
+                exception,
+                assertThrows(
+                        HttpRequestIncompleteBodyException.class,
+                        () ->
+                                entry.handle(
+                                        app,
+                                        data,
+                                        () -> {
+                                            throw exception;
+                                        },
+                                        emitted::set)));
+        assertNull(emitted.get());
     }
 
     @Test

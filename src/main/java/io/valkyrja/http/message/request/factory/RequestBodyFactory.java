@@ -12,6 +12,7 @@ import io.valkyrja.http.message.constant.ContentTypeValue;
 import io.valkyrja.http.message.file.contract.UploadedFileContract;
 import io.valkyrja.http.message.file.factory.UploadedFileFactory;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidFormBodyException;
 import io.valkyrja.http.message.stream.Stream;
 import io.valkyrja.http.message.support.UrlEncoding;
 import java.nio.charset.StandardCharsets;
@@ -46,7 +47,8 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class RequestBodyFactory {
 
-    private static final Pattern BOUNDARY = Pattern.compile("boundary=\"?([^\";]+)\"?");
+    private static final Pattern BOUNDARY =
+            Pattern.compile("boundary=\"?([^\";]+)\"?", Pattern.CASE_INSENSITIVE);
     private static final Pattern NAME = Pattern.compile("name=\"([^\"]*)\"");
     private static final Pattern FILENAME = Pattern.compile("filename=\"([^\"]*)\"");
 
@@ -55,7 +57,9 @@ public abstract class RequestBodyFactory {
      *
      * @param contentType the request's {@code Content-Type} header line, or {@code null}
      * @param body the raw request body, or {@code null}
-     * @return the parsed fields and files (both empty when nothing is parseable)
+     * @return the parsed fields and files (both empty for an empty body, or for a body that is not
+     *     a form)
+     * @throws HttpRequestInvalidFormBodyException if a multipart body cannot be parsed
      */
     public static ParsedRequestBody parse(@Nullable String contentType, byte @Nullable [] body) {
         String type = contentType != null ? contentType : "";
@@ -64,8 +68,13 @@ public abstract class RequestBodyFactory {
         if (type.contains(ContentTypeValue.MULTIPART_FORM_DATA)) {
             String boundary = extractBoundary(type);
 
-            if (boundary == null || content.length == 0) {
+            if (content.length == 0) {
                 return new ParsedRequestBody(Map.of(), Map.of());
+            }
+
+            if (boundary == null) {
+                throw new HttpRequestInvalidFormBodyException(
+                        "The media type of the multipart body has no boundary");
             }
 
             return parseMultipart(content, boundary);
@@ -133,6 +142,7 @@ public abstract class RequestBodyFactory {
      * @param body the raw multipart body
      * @param boundary the boundary token
      * @return the parsed fields and files
+     * @throws HttpRequestInvalidFormBodyException if the body does not contain the boundary
      */
     protected static ParsedRequestBody parseMultipart(byte[] body, String boundary) {
         Map<String, List<String>> fields = new LinkedHashMap<>();
@@ -141,6 +151,11 @@ public abstract class RequestBodyFactory {
         String delimiter = "--" + boundary;
         // ISO-8859-1 gives one character for each byte, so the split loses no byte
         String text = new String(body, StandardCharsets.ISO_8859_1);
+
+        if (!text.contains(delimiter)) {
+            throw new HttpRequestInvalidFormBodyException(
+                    "The multipart body does not contain its boundary");
+        }
 
         for (String segment : text.split(Pattern.quote(delimiter))) {
             // Skip the preamble (empty leading segment) and the closing delimiter's "--" tail.

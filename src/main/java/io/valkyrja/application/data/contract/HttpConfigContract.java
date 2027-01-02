@@ -33,4 +33,6 @@ public interface HttpConfigContract extends ConfigContract {
     List<Class<? extends SendingResponseMiddlewareContract>> sendingResponseMiddleware();
 
     List<Class<? extends ResponseSentMiddlewareContract>> responseSentMiddleware();
+
+    Integer requestBodyLimit();
 }

@@ -642,6 +642,55 @@ implement `ParamCollectionContract`. They implement the new `ListParamCollection
 8. Separate two cookies with `; ` where your code writes a `Cookie` header. `a=1;b=2` gave the
    cookie `b` in version 26, and now it gives none. A browser always writes the space.
 
+#### A request body has a limit
+
+This change affects an application that receives a request body above 8 MiB, that receives
+`multipart/form-data` without its boundary, that has an entry of its own, that has its own
+implementation of `io.valkyrja.application.data.contract.HttpConfigContract`, that calls the
+constructor of `HttpConfig` with every argument, or that calls or overrides one of these methods:
+
+- `getRequest()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+- `readBody()` of `ExchangeHttp`, `JettyHttp` and `TomcatHttp`
+
+Version 26 read a body of any size into memory, and `NettyHttp` refused a body above 64 KiB. Each
+entry now keeps no more than `requestBodyLimit` of the config, and answers a larger body with the
+status code 413.
+
+1. Add `requestBodyLimit` to your config. It is the last argument of `HttpConfig`:
+
+   ```java
+   // Before
+   public record AppHttpConfig(...) implements HttpConfigContract {}
+
+   // After
+   public record AppHttpConfig(..., Integer requestBodyLimit) implements HttpConfigContract {}
+   ```
+
+2. Give the limit to `getRequest()` and `readBody()`, and take it in an override:
+
+   ```java
+   // Before
+   ServerRequestContract request = ExchangeHttp.getRequest(exchange);
+
+   // After
+   ServerRequestContract request =
+           new ExchangeHttp().getRequest(exchange, config.requestBodyLimit());
+   ```
+
+3. In an entry of your own, keep no more than the limit. Read and discard the rest of a larger
+   body, then throw `HttpRequestBodyTooLargeException`. Throw `HttpRequestIncompleteBodyException`
+   where the client breaks off. `handle()` answers 413 to the first and throws the second on, so
+   catch it and close the connection.
+
+4. Where your own client sends `multipart/form-data`, send the boundary in the media type:
+
+   ```http
+   Content-Type: multipart/form-data; boundary=form-part
+   ```
+
+   An entry answers a multipart body that it cannot parse with the status code 400. Version 26
+   ran the application with an empty form.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`

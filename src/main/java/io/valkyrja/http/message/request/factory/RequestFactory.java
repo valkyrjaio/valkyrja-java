@@ -23,6 +23,7 @@ import io.valkyrja.http.message.param.ServerParamCollection;
 import io.valkyrja.http.message.request.JsonServerRequest;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.data.ParsedRequestBody;
+import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidFormBodyException;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidJsonBodyException;
 import io.valkyrja.http.message.request.throwable.exception.HttpRequestInvalidMethodException;
 import io.valkyrja.http.message.stream.Stream;
@@ -59,6 +60,7 @@ public abstract class RequestFactory {
      * @param server the {@code $_SERVER}-style params
      * @param body the raw request body, or {@code null}
      * @return the server request
+     * @throws HttpRequestInvalidFormBodyException if a multipart body cannot be parsed
      */
     public static ServerRequest fromGlobals(Map<String, String> server, byte @Nullable [] body) {
         return build(server, body, false);
@@ -71,6 +73,7 @@ public abstract class RequestFactory {
      * @param server the {@code $_SERVER}-style params
      * @param body the raw request body, or {@code null}
      * @return the JSON server request
+     * @throws HttpRequestInvalidFormBodyException if a multipart body cannot be parsed
      * @throws HttpRequestInvalidJsonBodyException if the JSON body is not valid, is not an object
      *     or an array, or nests more than 512 levels
      */

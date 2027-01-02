@@ -30,6 +30,7 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -156,7 +157,10 @@ final class JettyHttpSmokeTest {
                 "PROPFIND / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
                 "get / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
                 "GET / HTTP/1.1\r\nHost: bad host\r\nConnection: close\r\n\r\n",
-                "GET / HTTP/1.1\r\nHost: user@localhost\r\nConnection: close\r\n\r\n"
+                "GET / HTTP/1.1\r\nHost: user@localhost\r\nConnection: close\r\n\r\n",
+                "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: abc\r\nConnection: close\r\n\r\n",
+                "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Type: multipart/form-data\r\nContent-Length: 4\r\nConnection: close\r\n\r\nbody",
+                "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 99999999999999999999\r\nConnection: close\r\n\r\n"
             })
     void serverAnswersBadRequestAndGoesOn(String request) throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
@@ -174,6 +178,72 @@ final class JettyHttpSmokeTest {
             String next = HttpSmokeClientFixture.get(port);
 
             assertTrue(next.contains(" " + WorkerHttpProbeFixture.STATUS + " "), next);
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
+
+            HttpSmokeClientFixture.sendBody(port, 1024, false);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertEquals(1024, request.getBody().getBytes().length);
+        } finally {
+            server.stop();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1025, false", "1025, true", "16777216, false", "16777216, true"})
+    void serverAnswersALargerBodyWithContentTooLargeAndGoesOn(int size, boolean chunked)
+            throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
+
+            String response = HttpSmokeClientFixture.sendBody(port, size, chunked);
+
+            assertTrue(response.startsWith("HTTP/1.1 413 "), response);
+            assertNull(
+                    probe.capturedRequest(), "the adapter dispatched a request that is too large");
+
+            String next = HttpSmokeClientFixture.get(port);
+
+            assertTrue(next.contains(" " + WorkerHttpProbeFixture.STATUS + " "), next);
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
+            int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
+
+            String response =
+                    HttpSmokeClientFixture.breakOff(
+                            port,
+                            "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc");
+
+            assertEquals("", response);
+            assertNull(
+                    probe.capturedRequest(), "the adapter dispatched a request that did not end");
         } finally {
             server.stop();
         }
