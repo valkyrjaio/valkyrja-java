@@ -108,8 +108,7 @@ public abstract class WorkerApp extends App {
      * mutated.
      *
      * <p>{@code terminate} runs in a {@code finally} so {@code ResponseSent} fires even when the
-     * emit fails, matching {@link WorkerGrpc#dispatch} (the response is emitted before {@code
-     * ResponseSent}).
+     * emit fails.
      *
      * @param app the frozen parent application (returned by {@link #bootstrap})
      * @param data the container data snapshot captured after {@link #bootstrap}

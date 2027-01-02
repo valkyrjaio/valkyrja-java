@@ -163,7 +163,7 @@ Each step is a public instance method. An application extends its entry class an
 overrides the step that it replaces:
 
 ```java
-public class OrdersHttp extends App {
+public class OrdersHttp extends io.valkyrja.http.application.entry.App {
 
     @Override
     public void defaultExceptionHandler() {
@@ -310,7 +310,7 @@ Override either one in your own entry class. In an HTTP entry class,
 `io.valkyrja.http.application`, and `bootstrapThrowableHandler()` takes the shared one:
 
 ```java
-public class OrdersHttp extends App {
+public class OrdersHttp extends io.valkyrja.http.application.entry.App {
 
     @Override
     public void bootstrapParentServices(ApplicationContract app) {

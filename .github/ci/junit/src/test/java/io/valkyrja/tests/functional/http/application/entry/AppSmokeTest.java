@@ -71,6 +71,18 @@ final class AppSmokeTest {
     }
 
     @Test
+    void serverAnswersWithTheHandlerOfTheFramework() throws Exception {
+        HttpServer server = new App().server(EntryConfigFixture.httpOnPort(0));
+        try {
+            String response = HttpSmokeClientFixture.get(server.getAddress().getPort());
+
+            assertTrue(response.contains(" 404 "), response);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void serverAnswersAHeaderWithANumberAsItsName() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 

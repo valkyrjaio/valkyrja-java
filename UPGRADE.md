@@ -94,7 +94,7 @@ instance method, except `App.getAppStart()`. A static method has no override, so
    ExchangeHttp.run(new HttpConfig());
 
    // After
-   new App().run(new HttpConfig());
+   new io.valkyrja.http.application.entry.App().run(new HttpConfig());
    ```
 
    A class of yours that extends an entry class constructs itself in `main()`, which
@@ -128,7 +128,7 @@ instance method, except `App.getAppStart()`. A static method has no override, so
    }
 
    // After
-   public class OrdersHttp extends App {
+   public class OrdersHttp extends io.valkyrja.http.application.entry.App {
 
        @Override
        public void bootstrapThrowableHandler(
@@ -163,7 +163,8 @@ constructor of `Valkyrja` no longer sets the default time zone of the JVM.
    ApplicationContract app = Http.app(config);
 
    // After
-   App entry = new App();
+   io.valkyrja.http.application.entry.App entry =
+           new io.valkyrja.http.application.entry.App();
    entry.bootstrapTimezone(config.timezone());
 
    ApplicationContract app = entry.app(config);
@@ -229,8 +230,10 @@ once and serves each request in a child container:
 ExchangeCgiHttp.run(new HttpConfig());
 
 // After
-new App().run(new HttpConfig());
+new io.valkyrja.http.application.entry.App().run(new HttpConfig());
 ```
+
+`run()` of that class declares `IOException`, so a caller declares or catches it.
 
 Warning: a service that holds the state of one request must not be in the parent container,
 because every request shares the parent.
@@ -242,6 +245,9 @@ public class CgiApp extends io.valkyrja.http.application.entry.abstract_.App {
 
     public void run(HttpConfigContract config) {
         ApplicationContract app = start(config);
+
+        bootstrapThrowableHandler(app, app.getContainer());
+
         RequestHandlerContract handler =
                 app.getContainer().getSingleton(RequestHandlerContract.class);
 
@@ -261,13 +267,12 @@ Bind the contract in your entry class:
 public class OrdersCli extends Cli {
 
     @Override
-    public void bootstrapServices(
-            ApplicationContract app, ContainerContract container, ConfigContract config) {
+    public void bindConfig(ConfigContract config, ContainerContract container) {
+        super.bindConfig(config, container);
+
         if (config instanceof HttpConfigContract httpConfig) {
             container.setSingleton(HttpConfigContract.class, httpConfig);
         }
-
-        super.bootstrapServices(app, container, config);
     }
 }
 ```
@@ -277,13 +282,13 @@ public class OrdersCli extends Cli {
 This change affects an entry class of yours that overrides or calls one of these methods.
 The HTTP contract is `io.valkyrja.http.application.kernel.contract.ApplicationContract`:
 
-| Method                                                                          | Change                                                                         |
-| :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------- |
-| `getApplication()`, `start()`, `app()` and `bootstrap()`                        | It returns the HTTP contract                                                   |
-| `getChildApplication()`                                                         | It takes and returns the HTTP contract                                         |
-| `bootstrapParentServices()`, `getChildContainer()`, `dispatch()` and `handle()` | It takes the HTTP contract                                                     |
-| `bootstrapChildContainer()`                                                     | It takes the HTTP contract, and it binds the application under both contracts  |
-| `bootstrapServices()`                                                           | `bindConfig()` and `bindApplication()` do the bindings, and each one is a step |
+| Method                                                                          | Change                                                                                 |
+| :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------- |
+| `getApplication()`, `start()`, `app()` and `bootstrap()`                        | It returns the HTTP contract                                                           |
+| `getChildApplication()`                                                         | It takes and returns the HTTP contract                                                 |
+| `bootstrapParentServices()`, `getChildContainer()`, `dispatch()` and `handle()` | It takes the HTTP contract                                                             |
+| `bootstrapChildContainer()`                                                     | It takes the HTTP contract, and it binds the application under both contracts          |
+| `bootstrapServices()`                                                           | It takes the HTTP contract, and `bindConfig()` and `bindApplication()` do the bindings |
 
 `bootstrapThrowableHandler()` still takes the shared `ApplicationContract`. A class that
 overrides it and one of the methods above writes one of the two contracts with its package.
