@@ -187,7 +187,7 @@ final class JettyHttpSmokeTest {
     void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
@@ -208,7 +208,7 @@ final class JettyHttpSmokeTest {
             throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();
@@ -231,7 +231,7 @@ final class JettyHttpSmokeTest {
     void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Server server = JettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Server server = new JettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((ServerConnector) server.getConnectors()[0]).getLocalPort();

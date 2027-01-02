@@ -166,7 +166,8 @@ final class TomcatHttpSmokeTest {
     void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Tomcat tomcat =
+                new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -188,7 +189,8 @@ final class TomcatHttpSmokeTest {
             throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Tomcat tomcat =
+                new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();
@@ -212,7 +214,7 @@ final class TomcatHttpSmokeTest {
     void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Tomcat tomcat = TomcatHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Tomcat tomcat = new TomcatHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = tomcat.getConnector().getLocalPort();

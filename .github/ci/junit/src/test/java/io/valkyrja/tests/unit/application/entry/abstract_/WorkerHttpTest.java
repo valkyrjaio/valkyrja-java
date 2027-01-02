@@ -322,11 +322,11 @@ final class WorkerHttpTest {
 
     @Test
     void handleAnswers413ToABodyThatIsTooLarge() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
         var emitted = new AtomicReference<ResponseContract>();
 
-        WorkerHttp.handle(
+        entry.handle(
                 app,
                 data,
                 () -> {
@@ -340,7 +340,7 @@ final class WorkerHttpTest {
 
     @Test
     void handleSendsNoAnswerWhereTheClientBreaksOff() {
-        var app = WorkerHttp.bootstrap(new HttpConfig());
+        var app = entry.bootstrap(new HttpConfig());
         var data = (ContainerData) app.getContainer().getData();
         var emitted = new AtomicReference<ResponseContract>();
         var exception = new HttpRequestIncompleteBodyException("broke off");
@@ -350,7 +350,7 @@ final class WorkerHttpTest {
                 assertThrows(
                         HttpRequestIncompleteBodyException.class,
                         () ->
-                                WorkerHttp.handle(
+                                entry.handle(
                                         app,
                                         data,
                                         () -> {

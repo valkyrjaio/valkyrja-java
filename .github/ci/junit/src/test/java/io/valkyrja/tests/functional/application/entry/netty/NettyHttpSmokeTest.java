@@ -161,7 +161,8 @@ final class NettyHttpSmokeTest {
     void serverAcceptsABodyAsLargeAsTheLimit() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Channel channel =
+                new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();
@@ -182,7 +183,8 @@ final class NettyHttpSmokeTest {
             throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+        Channel channel =
+                new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();
@@ -205,7 +207,7 @@ final class NettyHttpSmokeTest {
     void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        Channel channel = NettyHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        Channel channel = new NettyHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = ((InetSocketAddress) channel.localAddress()).getPort();

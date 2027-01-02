@@ -159,7 +159,7 @@ final class ExchangeHttpSmokeTest {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
         HttpServer server =
-                ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+                new ExchangeHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -181,7 +181,7 @@ final class ExchangeHttpSmokeTest {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
         HttpServer server =
-                ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
+                new ExchangeHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set, 1024));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();
@@ -204,7 +204,8 @@ final class ExchangeHttpSmokeTest {
     void serverSendsNoAnswerWhereTheClientBreaksOff() throws Exception {
         AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
 
-        HttpServer server = ExchangeHttp.server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        HttpServer server =
+                new ExchangeHttp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
         try {
             WorkerHttpProbeFixture probe = WorkerHttpProbeFixture.bind(appRef.get());
             int port = server.getAddress().getPort();

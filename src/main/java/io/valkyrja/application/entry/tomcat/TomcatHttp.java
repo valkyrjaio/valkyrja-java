@@ -130,8 +130,7 @@ public class TomcatHttp extends WorkerHttp {
      * @param requestBodyLimit the largest request body, in bytes
      * @return the current server request
      */
-    public ServerRequestContract getRequest(
-            HttpServletRequest request, int requestBodyLimit) {
+    public ServerRequestContract getRequest(HttpServletRequest request, int requestBodyLimit) {
         String queryString = request.getQueryString();
         String requestUri =
                 queryString != null
