@@ -19,11 +19,8 @@ import java.util.regex.Pattern;
 
 public abstract class HeaderFactory {
 
-    private static final Pattern CRLF_ATTACK_PATTERN =
-            Pattern.compile("(?:(?:(?<!\\r)\\n)|(?:\\r(?!\\n))|(?:\\r\\n(?![ \\t])))");
-
     private static final Pattern INVALID_CHARS_PATTERN =
-            Pattern.compile("[^\\x09\\x0a\\x0d\\x20-\\x7E\\x80-\\xFE]");
+            Pattern.compile("[^\\x09\\x20-\\x7E\\x80-\\xFE]");
 
     private static final Pattern VALID_NAME_PATTERN =
             Pattern.compile("^[a-zA-Z0-9'`#$%&*+.^_|~!\\-]+$");
@@ -45,21 +42,6 @@ public abstract class HeaderFactory {
         for (int i = 0; i < length; i++) {
             int ascii = value.charAt(i);
 
-            if (ascii == 13) {
-                if (i + 2 < length) {
-                    int lf = value.charAt(i + 1);
-                    int ws = value.charAt(i + 2);
-
-                    if (lf == 10 && (ws == 9 || ws == 32)) {
-                        string.append(value.charAt(i));
-                        string.append(value.charAt(i + 1));
-                        i++;
-                    }
-                }
-
-                continue;
-            }
-
             if (isInvalidValueAscii(ascii)) {
                 continue;
             }
@@ -78,15 +60,7 @@ public abstract class HeaderFactory {
     }
 
     public static boolean isValidValue(String value) {
-        if (CRLF_ATTACK_PATTERN.matcher(value).find()) {
-            return false;
-        }
-
-        if (INVALID_CHARS_PATTERN.matcher(value).find()) {
-            return false;
-        }
-
-        return true;
+        return !INVALID_CHARS_PATTERN.matcher(value).find();
     }
 
     public static void assertValidName(String name) {
