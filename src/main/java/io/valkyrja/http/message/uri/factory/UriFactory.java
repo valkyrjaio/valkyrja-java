@@ -37,7 +37,7 @@ public abstract class UriFactory {
 
     /** A path or a scheme. A host can start with {@code http} too, as {@code httpd:8080} does. */
     private static final Pattern SCHEME_OR_PATH_PATTERN =
-            Pattern.compile("^(?:/|https?:|http[^/.:]*://)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("^(?:/|https?:|http[^/.:?#]*://)", Pattern.CASE_INSENSITIVE);
 
     public static UriContract fromString(String uri) {
         if (!uri.isEmpty() && !SCHEME_OR_PATH_PATTERN.matcher(uri).find()) {

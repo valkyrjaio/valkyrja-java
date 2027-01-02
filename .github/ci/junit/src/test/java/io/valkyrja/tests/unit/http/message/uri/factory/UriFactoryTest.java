@@ -279,6 +279,7 @@ final class UriFactoryTest {
         "httpbin.org/, httpbin.org, 0",
         "HTTPBIN.org:8080/, httpbin.org, 8080",
         "httpd:8080/, httpd, 8080",
+        "httpd?next=http://example.com/, httpd, 0",
         "httpuser:secret@example.com/, example.com, 0",
         "'http://[2001:DB8::1]:8080/', '[2001:db8::1]', 8080"
     })
