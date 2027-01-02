@@ -9,6 +9,7 @@
 package io.valkyrja.tests.unit.http.message.param;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -77,6 +78,18 @@ final class ParsedJsonParamCollectionTest {
 
         assertThrows(UnsupportedOperationException.class, () -> values.add("b"));
         assertEquals(List.of("a"), collection.getValues("array"));
+    }
+
+    @Test
+    void getValuesReadsAChangedCopyOfAnArray() {
+        var json = ParsedJsonParamCollection.fromArray(Map.of("array", List.of("a")));
+        var array = assertInstanceOf(ParsedJsonParamCollection.class, json.get("array"));
+
+        var longer = json.with(Map.of("array", array.withAdded(Map.of("1", "b"))));
+        var named = array.withAdded(Map.of("name", "b"));
+
+        assertEquals(List.of("a", "b"), longer.getValues("array"));
+        assertEquals(List.of(named), json.with(Map.of("array", named)).getValues("array"));
     }
 
     @Test

@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 public class ParsedJsonParamCollection extends ParamCollection
         implements ParsedJsonParamCollectionContract {
 
-    /** Whether the collection holds the elements of a JSON array. */
+    /** Whether the collection comes from a JSON array. */
     private boolean isArray = false;
 
     public ParsedJsonParamCollection(Map<String, Object> params) {
@@ -55,14 +55,17 @@ public class ParsedJsonParamCollection extends ParamCollection
     @Override
     public List<@Nullable Object> getValues(String key) {
         // A JSON object can have the names of an array, such as "0", so the names do not tell
-        return get(key) instanceof ParsedJsonParamCollection collection && collection.isArray
+        return get(key) instanceof ParsedJsonParamCollection collection && collection.isList()
                 ? Collections.unmodifiableList(new ArrayList<>(collection.params.values()))
                 : super.getValues(key);
     }
 
     @Override
     protected ParsedJsonParamCollection copy() {
-        return new ParsedJsonParamCollection(params);
+        ParsedJsonParamCollection copy = new ParsedJsonParamCollection(params);
+        copy.isArray = isArray;
+
+        return copy;
     }
 
     @Override
@@ -73,6 +76,19 @@ public class ParsedJsonParamCollection extends ParamCollection
                         "Param must be scalar, null, or a parsed JSON collection");
             }
         }
+    }
+
+    private boolean isList() {
+        int position = 0;
+
+        // A copy of an array can have another name, and it is no list then
+        for (String name : params.keySet()) {
+            if (!name.equals(String.valueOf(position++))) {
+                return false;
+            }
+        }
+
+        return isArray;
     }
 
     @SuppressWarnings("unchecked")

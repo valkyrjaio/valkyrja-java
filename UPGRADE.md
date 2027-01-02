@@ -697,8 +697,9 @@ This change affects an application that has its own class for the server params,
 attributes, or the parsed JSON, and that does not extend `ParamCollection`. A class that
 extends it inherits the method.
 
-1. Add `getValues()`. Return a list of the one value, the elements of a JSON array, or an
-   empty list for a name that the collection does not hold:
+1. Add `getValues()`. Return a list of the one value, or an empty list for a name that the
+   collection does not hold. A class for the parsed JSON also returns the elements of a JSON
+   array:
 
    ```java
    @Override
