@@ -70,6 +70,34 @@ no error.
 message, middleware, routing and server components, and the log component. It registers no
 command.
 
+## One request in one process
+
+`entry.cgi.CgiApp` serves the request that a web server gives to a process with the Common
+Gateway Interface (CGI):
+
+| Step                | Does                                                                            |
+| :------------------ | :------------------------------------------------------------------------------ |
+| `getServerParams()` | Reads the environment of the process                                            |
+| `readBody(server)`  | Reads `CONTENT_LENGTH` bytes from the standard input                            |
+| `getRequest()`      | Builds the request from the two                                                 |
+| `emit(response)`    | Writes a `Status` header, the other headers and the body to the standard output |
+
+```java
+public final class OrdersCgi extends CgiApp {
+    public static void main(String[] args) {
+        new OrdersCgi().run(new HttpConfig());
+    }
+}
+```
+
+The path comes from `REQUEST_URI`. Configure the web server to set it, because CGI itself
+does not define that variable.
+
+A request with an invalid method, protocol version or `Host` gets the response of
+`getInvalidRequestResponse()`, which is a 400. No middleware runs for that request.
+
+Warning: write nothing else to the standard output. The web server reads it as the response.
+
 ## Persistent workers
 
 A persistent entry class boots once, and it serves each request in a child container. The
