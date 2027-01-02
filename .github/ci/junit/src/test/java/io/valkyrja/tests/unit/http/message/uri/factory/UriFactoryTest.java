@@ -279,7 +279,6 @@ final class UriFactoryTest {
         "httpbin.org/, httpbin.org, 0",
         "HTTPBIN.org:8080/, httpbin.org, 8080",
         "httpd:8080/, httpd, 8080",
-        "httpd?next=http://example.com/, httpd, 0",
         "httpuser:secret@example.com/, example.com, 0",
         "'http://[2001:DB8::1]:8080/', '[2001:db8::1]', 8080"
     })
@@ -289,6 +288,15 @@ final class UriFactoryTest {
         assertEquals(host, uri.getHost());
         assertEquals(port, uri.getPort());
         assertEquals("/", uri.getPath());
+    }
+
+    @Test
+    void fromStringReadsAHostThatAQueryWithAUriFollows() {
+        var uri = UriFactory.fromString("httpd?next=http://example.com/");
+
+        assertEquals("httpd", uri.getHost());
+        assertEquals("", uri.getPath());
+        assertEquals("next=http://example.com/", uri.getQuery());
     }
 
     @ParameterizedTest
