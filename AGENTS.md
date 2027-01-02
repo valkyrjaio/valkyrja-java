@@ -12,8 +12,8 @@ branch/commit/push/PR workflow this repo follows.
 
 ## Source folders
 
-- `src/gleipnir/java` holds every contract, and the enums and the throwables
-  that the contracts name.
+- `src/gleipnir/java` holds every contract, the enums and the throwables that
+  the contracts name, and the parent classes of those throwables.
 - `src/main/java` holds the rest of the framework.
 
 Both folders use the same `io.valkyrja` packages, and the build puts them in
