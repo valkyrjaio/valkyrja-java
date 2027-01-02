@@ -148,6 +148,7 @@ public class JettyHttp extends WorkerHttp {
      * @return the raw request body
      */
     public byte[] readBody(Request jettyRequest, int requestBodyLimit) {
-        return readBody(Request.asInputStream(jettyRequest), requestBodyLimit);
+        return readBody(
+                Request.asInputStream(jettyRequest), jettyRequest.getLength(), requestBodyLimit);
     }
 }

@@ -19,10 +19,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,6 +54,7 @@ import io.valkyrja.http.middleware.handler.contract.SendingResponseHandlerContra
 import io.valkyrja.http.routing.dispatcher.contract.RouterContract;
 import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
 import io.valkyrja.tests.fixtures.application.entry.WorkerHttpFixture;
+import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -336,6 +339,31 @@ final class WorkerHttpTest {
 
         assertEquals(StatusCode.CONTENT_TOO_LARGE, emitted.get().getStatusCode());
         assertEquals("close", emitted.get().getHeaders().getHeaderLine(HeaderName.CONNECTION));
+    }
+
+    @Test
+    void readBodyAcceptsABodyAsLargeAsTheLimit() {
+        byte[] bytes = {(byte) 0xff, (byte) 0xc3, 0};
+
+        assertArrayEquals(bytes, entry.readBody(new ByteArrayInputStream(bytes), 3, 3));
+        assertArrayEquals(bytes, entry.readBody(new ByteArrayInputStream(bytes), -1, 3));
+    }
+
+    @Test
+    void readBodyRefusesALargerBody() {
+        var input = new ByteArrayInputStream(new byte[4]);
+
+        assertThrows(HttpRequestBodyTooLargeException.class, () -> entry.readBody(input, -1, 3));
+        assertEquals(0, input.available());
+    }
+
+    @Test
+    void readBodyKeepsNoBodyWithAContentLengthAboveTheLimit() throws Exception {
+        var input = spy(new ByteArrayInputStream(new byte[4]));
+
+        assertThrows(HttpRequestBodyTooLargeException.class, () -> entry.readBody(input, 4, 3));
+        verify(input, never()).readNBytes(anyInt());
+        assertEquals(0, input.available());
     }
 
     @Test

@@ -184,7 +184,8 @@ public class TomcatHttp extends WorkerHttp {
      */
     public byte[] readBody(HttpServletRequest request, int requestBodyLimit) {
         try {
-            return readBody(request.getInputStream(), requestBodyLimit);
+            return readBody(
+                    request.getInputStream(), request.getContentLengthLong(), requestBodyLimit);
         } catch (IOException e) {
             throw new RuntimeException(e.getMessage() != null ? e.getMessage() : "", e);
         }

@@ -222,14 +222,15 @@ public abstract class WorkerHttp extends App {
      * Read the raw request body from a stream of the runtime.
      *
      * @param input the stream of the runtime
+     * @param contentLength the content length of the request, or a negative number for none
      * @param limit the largest body, in bytes
      * @return the raw request body
      * @throws HttpRequestBodyTooLargeException if the body holds more bytes than the limit
      * @throws HttpRequestIncompleteBodyException if the client breaks off
      */
-    public byte[] readBody(InputStream input, int limit) {
+    public byte[] readBody(InputStream input, long contentLength, int limit) {
         try {
-            byte[] body = input.readNBytes(limit);
+            byte[] body = contentLength > limit ? new byte[0] : input.readNBytes(limit);
 
             // A client that is still sending can miss the answer on a closed connection, so the
             // rest of a larger body is read and discarded.

@@ -150,6 +150,11 @@ public class ExchangeHttp extends WorkerHttp {
      * @return the raw request body
      */
     public byte[] readBody(HttpExchange exchange, int requestBodyLimit) {
-        return readBody(exchange.getRequestBody(), requestBodyLimit);
+        String contentLength = exchange.getRequestHeaders().getFirst("Content-Length");
+
+        return readBody(
+                exchange.getRequestBody(),
+                contentLength != null ? Long.parseLong(contentLength) : -1,
+                requestBodyLimit);
     }
 }
