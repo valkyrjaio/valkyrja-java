@@ -43,7 +43,7 @@ which dispatches one call.
 public final class OrdersCommand {
 
     public static void main(String[] args) {
-        new App().run(new CliConfig(), args);
+        new io.valkyrja.cli.application.entry.App().run(new CliConfig(), args);
     }
 }
 ```

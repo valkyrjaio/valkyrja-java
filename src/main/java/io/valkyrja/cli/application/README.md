@@ -31,7 +31,7 @@ public class WorkCommand extends App {
     @Override
     public InputContract getInput(CliConfigContract config, String[] args) {
         return InputFactory.fromGlobals(
-                new String[] {"cli", "queue:work"},
+                new String[] {"queue:work"},
                 config.applicationName(),
                 config.defaultCommandName());
     }
@@ -73,13 +73,15 @@ no error.
 
 `provider.CliApplicationComponentProvider` loads the application component, the CLI
 interaction, middleware, routing and server components, and the log component. It loads no
-HTTP component. A command that reads HTTP boots the HTTP application, and it resolves the
-service from the container of that application:
+HTTP component. A command that reads HTTP boots the HTTP application with the HTTP config of
+your application, and it resolves the service from the container of that application:
 
 ```java
-HttpConfig httpConfig = new HttpConfig();
+import io.valkyrja.http.application.kernel.contract.ApplicationContract;
+import io.valkyrja.http.routing.collection.contract.RouteCollectionContract;
+
 ApplicationContract httpApp =
-        new io.valkyrja.http.application.entry.App().app(httpConfig);
+        new io.valkyrja.http.application.entry.App().app(new AppHttpConfig());
 
 RouteCollectionContract routes =
         httpApp.getContainer().getSingleton(RouteCollectionContract.class);

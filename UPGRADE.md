@@ -875,10 +875,16 @@ A provider with HTTP routes and commands implements the contract of each protoco
 
 #### The CLI entry class builds the CLI application
 
-This change affects an entry class that overrides `getApplication()` of `Cli`, or that
-extends the shared `App` to run a command. Extend `io.valkyrja.cli.application.entry.App`.
-Its `getApplication()`, `start()` and `app()` return
-`io.valkyrja.cli.application.kernel.contract.ApplicationContract`.
+This change affects an entry class that overrides a method of `Cli`, or that extends the
+shared `App` to run a command. Extend `io.valkyrja.cli.application.entry.App`. The CLI
+contract is `io.valkyrja.cli.application.kernel.contract.ApplicationContract`:
+
+- `getApplication()`, `start()` and `app()` return the CLI contract.
+- `bootstrapServices()` takes the CLI contract.
+- `bootstrapThrowableHandler()` still takes the shared `ApplicationContract`.
+
+Warning: `run()` now calls `bootstrapThrowableHandler()`, which `Cli.run()` of version 26
+did not call. An override in your entry class therefore starts to run.
 
 Only this class binds `CliConfigContract`. An application that starts through another entry
 class, and that resolves the contract, binds it in `bindConfig()` of its entry class.

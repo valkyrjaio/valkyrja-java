@@ -23,6 +23,8 @@ import io.valkyrja.application.entry.abstract_.App;
 import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
+import io.valkyrja.cli.application.data.CliConfig;
+import io.valkyrja.cli.application.data.contract.CliConfigContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.data.contract.ContainerDataContract;
 import io.valkyrja.container.manager.Container;
@@ -166,6 +168,18 @@ final class AppTest {
         assertSame(config, container.getSingleton(ConfigContract.class));
         assertSame(container, container.getSingleton(ContainerContract.class));
         assertTrue(container.isSingleton(ContainerDataContract.class));
+    }
+
+    @Test
+    void bootstrapServicesBindsNoCliConfig() {
+        var container = new Container();
+        var config = new CliConfig();
+        var app = entry.getApplication(container, config);
+
+        entry.bootstrapServices(app, container, config);
+
+        assertSame(config, container.getSingleton(ConfigContract.class));
+        assertFalse(container.isSingleton(CliConfigContract.class));
     }
 
     @Test

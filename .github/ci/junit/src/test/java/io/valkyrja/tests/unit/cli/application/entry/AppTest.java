@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -58,7 +60,7 @@ final class AppTest {
 
     @Test
     void runDispatchesAnExplicitCommandFromArgs() {
-        assertDoesNotThrow(() -> new App().run(new CliConfig(), new String[] {"valkyrja", "list"}));
+        assertDoesNotThrow(() -> new App().run(new CliConfig(), new String[] {"list"}));
     }
 
     @Test
@@ -91,21 +93,31 @@ final class AppTest {
 
     @Test
     void runCallsTheThrowableHandlerStepThatASubclassOverrides() {
-        var applications =
-                new ArrayList<io.valkyrja.application.kernel.contract.ApplicationContract>();
+        var steps = new ArrayList<Object>();
+        var handler = mock(InputHandlerContract.class);
+        doAnswer(invocation -> steps.add("input handler")).when(handler).run(any());
+        var config =
+                EntryConfigFixture.cli(
+                        "my-app",
+                        "my-default",
+                        app ->
+                                app.getContainer()
+                                        .setSingleton(InputHandlerContract.class, handler));
         var overriding =
                 new App() {
                     @Override
                     public void bootstrapThrowableHandler(
                             io.valkyrja.application.kernel.contract.ApplicationContract app,
                             ContainerContract container) {
-                        applications.add(app);
+                        steps.add(app);
                     }
                 };
 
-        overriding.run(new CliConfig(), new String[] {});
+        overriding.run(config, new String[] {});
 
-        assertEquals(1, applications.size());
+        assertEquals(2, steps.size());
+        assertInstanceOf(Valkyrja.class, steps.get(0));
+        assertEquals("input handler", steps.get(1));
     }
 
     @Test
