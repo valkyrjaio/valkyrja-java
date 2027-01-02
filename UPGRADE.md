@@ -79,7 +79,8 @@ public class OrdersEntry extends App<ApplicationContract> {
 
 An entry class that serves HTTP extends `io.valkyrja.http.application.entry.abstract_.App`
 instead, or `WorkerApp` of the same package for a server. Each one builds the HTTP
-application, and it binds the HTTP config.
+application, and it binds the HTTP config. An entry class that runs commands extends
+`io.valkyrja.cli.application.entry.App`, which does the same for the CLI.
 
 #### The entry points are instances
 
