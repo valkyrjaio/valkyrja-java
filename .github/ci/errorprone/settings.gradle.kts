@@ -11,3 +11,5 @@ plugins {
 }
 
 rootProject.name = "errorprone"
+
+apply(from = "../forseti.settings.gradle.kts")

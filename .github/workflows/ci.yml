@@ -75,6 +75,7 @@ jobs:
       source-paths: |
         src/**/*.java
         .github/ci/junit/src/test/**/*.java
+        .github/ci/forseti.settings.gradle.kts
     secrets:
       VALKYRJA_GHA_APP_ID: ${{ secrets.VALKYRJA_GHA_APP_ID }}
       VALKYRJA_GHA_PRIVATE_KEY: ${{ secrets.VALKYRJA_GHA_PRIVATE_KEY }}

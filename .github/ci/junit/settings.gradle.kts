@@ -11,3 +11,5 @@ plugins {
 }
 
 rootProject.name = "junit"
+
+apply(from = "../forseti.settings.gradle.kts")

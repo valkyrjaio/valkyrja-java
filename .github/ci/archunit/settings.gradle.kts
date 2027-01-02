@@ -11,3 +11,5 @@ plugins {
 }
 
 rootProject.name = "archunit"
+
+apply(from = "../forseti.settings.gradle.kts")
