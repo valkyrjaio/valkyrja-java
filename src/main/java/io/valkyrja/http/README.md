@@ -499,6 +499,25 @@ covers 3xx, `isClientError()` covers 4xx, `isServerError()` covers 5xx, and
 
 `MessageContract` holds the protocol version, the headers, and the body.
 `RequestContract` adds the request target, the request method, and the URI.
+
+A client can send a whole uri as the request target. The host of that uri then replaces the
+`Host` header, because a server must ignore the header there:
+
+```java
+// GET http://shop.example/cart
+// Host: other.example
+request.getHeaders().getHeaderLine(HeaderName.HOST); // "shop.example"
+request.getUri().getHost();                          // "shop.example"
+```
+
+The scheme is the one of the connection, and not the one of the target. `JettyApp` and
+`TomcatApp` answer 400 to an HTTP/1.1 request when the target and the header name different
+hosts. The default entry `App` answers 404 to a target with no path, such as `http://example.com`,
+because the server of the JDK does not pass it on.
+
+Warning: the server params keep what the server received. Read the host from the uri or from
+the header, and not from `getServerParams()`.
+
 `ServerRequestContract` adds six collections: the server params, the cookies,
 the query, the uploaded files, the parsed body, and the attributes. Five of the
 six live in the `param` package, and the uploaded file collection lives in the

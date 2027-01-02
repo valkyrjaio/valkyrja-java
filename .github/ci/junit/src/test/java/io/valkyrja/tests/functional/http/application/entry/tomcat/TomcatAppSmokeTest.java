@@ -18,6 +18,7 @@ import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.http.application.entry.tomcat.TomcatApp;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.message.uri.factory.UriFactory;
 import io.valkyrja.tests.fixtures.application.entry.EntryConfigFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.HttpSmokeClientFixture;
 import io.valkyrja.tests.fixtures.http.application.entry.WorkerAppProbeFixture;
@@ -225,6 +226,54 @@ final class TomcatAppSmokeTest {
             assertEquals("", response);
             assertNull(
                     probe.capturedRequest(), "the adapter dispatched a request that did not end");
+        } finally {
+            tomcat.stop();
+            tomcat.destroy();
+        }
+    }
+
+    @Test
+    void serverTakesTheHostOfAFullUriTarget() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            tomcat.getConnector().getLocalPort(),
+                            "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: shop.example:8080\r\nConnection: close\r\n\r\n");
+
+            assertTrue(response.contains(" " + WorkerAppProbeFixture.STATUS + " "), response);
+
+            ServerRequestContract request = probe.capturedRequest();
+            assertNotNull(request, "the adapter did not dispatch the incoming request");
+            assertEquals(
+                    "http://shop.example:8080/cart?probe=1", UriFactory.toString(request.getUri()));
+            assertEquals("shop.example:8080", request.getHeaders().getHeaderLine("Host"));
+            assertEquals("1", request.getQueryParams().get("probe"));
+        } finally {
+            tomcat.stop();
+            tomcat.destroy();
+        }
+    }
+
+    @Test
+    void serverRefusesAFullUriTargetWithAnotherHostHeader() throws Exception {
+        AtomicReference<ApplicationContract> appRef = new AtomicReference<>();
+
+        Tomcat tomcat = new TomcatApp().server(EntryConfigFixture.httpOnPort(0, appRef::set));
+        try {
+            WorkerAppProbeFixture probe = WorkerAppProbeFixture.bind(appRef.get());
+
+            String response =
+                    HttpSmokeClientFixture.send(
+                            tomcat.getConnector().getLocalPort(),
+                            "GET http://shop.example:8080/cart?probe=1 HTTP/1.1\r\nHost: other.example\r\nConnection: close\r\n\r\n");
+
+            assertTrue(response.startsWith("HTTP/1.1 400 "), response);
+            assertNull(probe.capturedRequest());
         } finally {
             tomcat.stop();
             tomcat.destroy();

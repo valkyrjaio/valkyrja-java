@@ -8,9 +8,11 @@
 
 package io.valkyrja.http.message.request.factory;
 
+import io.valkyrja.http.message.constant.HeaderName;
 import io.valkyrja.http.message.enum_.ProtocolVersion;
 import io.valkyrja.http.message.enum_.RequestMethod;
 import io.valkyrja.http.message.file.collection.UploadedFileCollection;
+import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.collection.HeaderCollection;
 import io.valkyrja.http.message.header.collection.contract.HeaderCollectionContract;
 import io.valkyrja.http.message.header.contract.HeaderContract;
@@ -87,6 +89,12 @@ public abstract class RequestFactory {
         server = ServerFactory.normalizeServer(server);
 
         Map<String, HeaderContract> headers = HeaderFactory.marshalHeaders(server);
+        String targetHost = MarshalUriFactory.getHostFromFullUriTarget(server);
+
+        // RFC 9112 section 3.2.2: a server ignores the received header for such a target
+        if (targetHost != null) {
+            headers.put("host", new Header(HeaderName.HOST, targetHost));
+        }
 
         Map<String, List<String>> cookies =
                 headers.containsKey("cookie")

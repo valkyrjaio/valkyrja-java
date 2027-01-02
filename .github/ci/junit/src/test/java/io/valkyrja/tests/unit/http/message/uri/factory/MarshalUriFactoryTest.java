@@ -10,23 +10,34 @@ package io.valkyrja.tests.unit.http.message.uri.factory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.valkyrja.forseti.vector.VectorInput;
+import io.valkyrja.forseti.vector.VectorReporter;
+import io.valkyrja.forseti.vector.data.VectorCase;
 import io.valkyrja.http.message.header.Header;
 import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.uri.data.HostPortAccumulator;
 import io.valkyrja.http.message.uri.enum_.Scheme;
 import io.valkyrja.http.message.uri.factory.MarshalUriFactory;
+import io.valkyrja.http.message.uri.throwable.exception.HttpUriInvalidFromStringException;
 import io.valkyrja.http.message.uri.throwable.exception.abstract_.HttpUriInvalidArgumentException;
+import io.valkyrja.tests.fixtures.vector.ForsetiFixture;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** Test the {@link MarshalUriFactory}. */
 final class MarshalUriFactoryTest {
+
+    private static final VectorReporter REPORTER = ForsetiFixture.getReporter();
 
     private static Map<String, HeaderContract> headers(String name, String value) {
         Map<String, HeaderContract> headers = new LinkedHashMap<>();
@@ -311,5 +322,80 @@ final class MarshalUriFactoryTest {
         server.put("REQUEST_URI", "");
 
         assertEquals("/", MarshalUriFactory.marshalRequestUri(server));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "http://shop.example/cart, shop.example, 0, /cart",
+        "HTTP://shop.example:8080/cart, shop.example, 8080, /cart",
+        "https://user:pass@shop.example/cart, shop.example, 0, /cart",
+        "http://shop.example, shop.example, 0, /",
+        "http://shop.example?next=/admin, shop.example, 0, /",
+        "http://shop.example#a@b/c, shop.example, 0, /"
+    })
+    void marshalsTheHostOfAFullUriTarget(String target, String host, int port, String path) {
+        var uri =
+                MarshalUriFactory.marshalUriFromServer(
+                        Map.of("REQUEST_URI", target), headers("host", "other.example:9090"));
+
+        assertEquals(Scheme.HTTP, uri.getScheme());
+        assertEquals(host, uri.getHost());
+        assertEquals(port, uri.getPort());
+        assertEquals(path, uri.getPath());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http:///cart", "http://user@/cart", "http://a b/cart"})
+    void rejectsAFullUriTargetWithoutAValidHost(String target) {
+        var server = Map.of("REQUEST_URI", target);
+        var headers = headers("host", "other.example");
+
+        assertThrows(
+                HttpUriInvalidFromStringException.class,
+                () -> MarshalUriFactory.marshalUriFromServer(server, headers));
+    }
+
+    @Test
+    void givesNoHostForAnyOtherTarget() {
+        assertNull(MarshalUriFactory.getHostFromFullUriTarget(Map.of()));
+        assertNull(
+                MarshalUriFactory.getHostFromFullUriTarget(
+                        Map.of("REQUEST_URI", "/a?b=http://shop.example/")));
+    }
+
+    static List<VectorCase> provideMarshalUriFromServerVectors() {
+        return REPORTER.provideVectors(
+                "http.message.uri.factory.marshal-uri-factory.marshal-uri-from-server");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideMarshalUriFromServerVectors")
+    void marshalUriFromServerVectors(VectorCase item) {
+        Map<String, @Nullable Object> input = VectorInput.map(item.input());
+
+        REPORTER.assertVector(item, ignored -> marshalUriFromServer(input));
+    }
+
+    private static Map<String, Object> marshalUriFromServer(Map<String, @Nullable Object> input) {
+        Map<String, HeaderContract> headers = new LinkedHashMap<>();
+        strings(input.get("headers"))
+                .forEach((name, value) -> headers.put(name, new Header(name, value)));
+
+        var uri = MarshalUriFactory.marshalUriFromServer(strings(input.get("server")), headers);
+
+        return Map.of(
+                "scheme", uri.getScheme().getValue(),
+                "host", uri.getHost(),
+                "port", uri.getPort(),
+                "path", uri.getPath(),
+                "query", uri.getQuery(),
+                "fragment", uri.getFragment());
+    }
+
+    private static Map<String, String> strings(@Nullable Object value) {
+        Map<String, String> strings = new LinkedHashMap<>();
+        VectorInput.map(value).forEach((name, item) -> strings.put(name, VectorInput.string(item)));
+
+        return strings;
     }
 }
