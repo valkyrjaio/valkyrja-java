@@ -37,6 +37,13 @@ final class CookieFactoryTest {
     }
 
     @Test
+    void parseCookieHeaderDropsTheBlanksAroundTheHeader() {
+        var cookies = CookieFactory.parseCookieHeader(" \ta=1; b=2 \t");
+
+        assertEquals(Map.of("a", List.of("1"), "b", List.of("2")), cookies);
+    }
+
+    @Test
     void parseCookieHeaderTakesNoCookieOutOfAnotherValue() {
         var real = Map.of("sid", List.of("real"));
 

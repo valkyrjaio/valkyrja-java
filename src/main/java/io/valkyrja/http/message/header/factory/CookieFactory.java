@@ -21,11 +21,11 @@ public abstract class CookieFactory {
 
     private static final Pattern COOKIE_PATTERN =
             Pattern.compile(
-                    "(?:(?:^[\\n \\t]*)|; )(?<name>[!#$%&'*+\\-.0-9A-Z^_`a-z|~]+)=(?<DQUOTE>\"?)(?<value>[\\x21\\x23-\\x2b\\x2d-\\x3a\\x3c-\\x5b\\x5d-\\x7e]*)\\k<DQUOTE>(?=(?:[\\n \\t]*$)|; )");
+                    "(?:^|; )(?<name>[!#$%&'*+\\-.0-9A-Z^_`a-z|~]+)=(?<DQUOTE>\"?)(?<value>[\\x21\\x23-\\x2b\\x2d-\\x3a\\x3c-\\x5b\\x5d-\\x7e]*)\\k<DQUOTE>(?=; |$)");
 
     public static Map<String, List<String>> parseCookieHeader(String cookieHeader) {
         Map<String, List<String>> cookies = new LinkedHashMap<>();
-        Matcher matcher = COOKIE_PATTERN.matcher(cookieHeader);
+        Matcher matcher = COOKIE_PATTERN.matcher(cookieHeader.strip());
 
         while (matcher.find()) {
             String name = matcher.group("name");
