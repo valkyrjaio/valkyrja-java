@@ -296,7 +296,17 @@ overrides it and one of the methods above writes one of the two contracts with i
 #### `HttpApplicationComponentProvider` registers no CLI provider
 
 This change affects a CLI application that lists `HttpApplicationComponentProvider` and
-uses a service of `HttpRoutingCliComponentProvider`. Add that provider to the list.
+uses a service of `HttpRoutingCliComponentProvider`. Remove the HTTP provider from the CLI
+application, and boot the HTTP application in the command that reads it:
+
+```java
+HttpConfig httpConfig = new HttpConfig();
+ApplicationContract httpApp =
+        new io.valkyrja.http.application.entry.App().app(httpConfig);
+
+RouteCollectionContract routes =
+        httpApp.getContainer().getSingleton(RouteCollectionContract.class);
+```
 
 #### The UUID and VLID route patterns reject a value that no version generates
 
