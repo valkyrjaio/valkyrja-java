@@ -52,6 +52,13 @@ final class RequestTest {
     }
 
     @Test
+    void requestTargetStartsWithASlashForAQueryWithNoPath() {
+        var request = request(new Uri(Scheme.HTTP, "", "", "h", 80, "", "a=1", ""));
+
+        assertEquals("/?a=1", request.getRequestTarget());
+    }
+
+    @Test
     void withRequestTargetOverridesAndValidates() {
         var request = new Request();
 

@@ -55,12 +55,12 @@ public class Request extends Message implements RequestContract {
 
         String target = uri.getPath();
 
-        if (!uri.getQuery().isEmpty()) {
-            target += "?" + uri.getQuery();
-        }
-
         if (target.isEmpty()) {
             target = "/";
+        }
+
+        if (!uri.getQuery().isEmpty()) {
+            target += "?" + uri.getQuery();
         }
 
         return target;
