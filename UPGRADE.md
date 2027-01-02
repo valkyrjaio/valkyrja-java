@@ -871,6 +871,7 @@ value, and it dropped the others.
    ```
 
    In `getValidationRules()`, read the field with `getValues()`, and give rules for each value.
+   The framework evaluates no rule until the struct overrides `validateAllRules()`.
 
 2. Declare a field of a form with the literal name that the form sends, such as `tags[]`.
 

@@ -461,7 +461,9 @@ that the request does not hold. A bracket in a name is a literal character, so d
 `tags[]` with its brackets.
 
 Warning: read a list field with `getValues` in `getValidationRules` too, and give rules for
-each value. `get` gives only the first value of a name in a query or a form.
+each value. `get` gives only the first value of a name in a query or a form. The framework
+evaluates no rule until the struct overrides `validateAllRules`, as the
+[validation component](../validation/README.md) shows.
 
 A query or a form that repeats any other field throws `HttpStructRepeatedFieldException`,
 and the client gets a 400 response. Override `validateOneValue` to accept the request. The
@@ -473,7 +475,7 @@ protected void validateOneValue(String name, List<String> values) {}
 ```
 
 `JsonRequestStruct` makes no such check, and a field of one value can then hold an array.
-Check its type in `getValidationRules`.
+Check its type with a rule.
 
 ## The message sub-component
 
