@@ -16,7 +16,6 @@ import io.valkyrja.http.application.kernel.contract.ApplicationContract;
 import io.valkyrja.http.message.enum_.StatusCode;
 import io.valkyrja.http.message.header.contract.HeaderContract;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
-import io.valkyrja.http.message.request.factory.RequestFactory;
 import io.valkyrja.http.message.response.Response;
 import io.valkyrja.http.message.response.contract.ResponseContract;
 import io.valkyrja.http.message.stream.contract.StreamContract;
@@ -47,15 +46,6 @@ public abstract class App extends io.valkyrja.application.entry.abstract_.App<Ap
         super.bindApplication(app, container);
 
         container.setSingleton(ApplicationContract.class, app);
-    }
-
-    /**
-     * Get the current HTTP request from the global server state.
-     *
-     * @return the current server request
-     */
-    public ServerRequestContract getRequest() {
-        return RequestFactory.fromGlobals();
     }
 
     /**

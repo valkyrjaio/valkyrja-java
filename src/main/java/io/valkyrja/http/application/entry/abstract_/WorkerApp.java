@@ -335,4 +335,13 @@ public abstract class WorkerApp extends App {
         // Subclasses may force-resolve expensive shared services here, e.g.:
         // app.getContainer().getSingleton(CollectionContract.class);
     }
+
+    /**
+     * Get the current HTTP request from the global server state.
+     *
+     * @return the current server request
+     */
+    public ServerRequestContract getRequest() {
+        return RequestFactory.fromGlobals();
+    }
 }
