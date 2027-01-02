@@ -13,6 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.valkyrja.forseti.vector.VectorInput;
+import io.valkyrja.forseti.vector.VectorReporter;
+import io.valkyrja.forseti.vector.data.VectorCase;
 import io.valkyrja.http.message.param.ParsedBodyParamCollection;
 import io.valkyrja.http.message.request.ServerRequest;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
@@ -20,12 +23,19 @@ import io.valkyrja.http.struct.request.abstract_.ParsedBodyRequestStruct;
 import io.valkyrja.http.struct.throwable.exception.HttpStructRepeatedFieldException;
 import io.valkyrja.tests.fixtures.http.struct.ParsedBodyListStructFixture;
 import io.valkyrja.tests.fixtures.http.struct.ParsedBodyStructFixture;
+import io.valkyrja.tests.fixtures.http.struct.StructVectorFixture;
+import io.valkyrja.tests.fixtures.vector.ForsetiFixture;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Test the {@link ParsedBodyRequestStruct}. */
 final class ParsedBodyRequestStructTest {
+
+    private static final VectorReporter REPORTER = ForsetiFixture.getReporter();
 
     @Test
     void selectsOnlyAndDetectsExtraFields() {
@@ -85,5 +95,45 @@ final class ParsedBodyRequestStructTest {
 
         assertEquals("The field tags[] takes one value.", exception.getMessage());
         assertFalse(struct.determineIfRequestContainsExtraData(request));
+    }
+
+    static List<VectorCase> provideGetDataFromRequestVectors() {
+        return REPORTER.provideVectors(
+                "http.struct.request.parsed-body-request-struct.get-data-from-request");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideGetDataFromRequestVectors")
+    void getDataFromRequestVectors(VectorCase item) {
+        Map<String, @Nullable Object> input = VectorInput.map(item.input());
+
+        REPORTER.assertVector(item, ignored -> struct(input).getDataFromRequest(request(input)));
+    }
+
+    static List<VectorCase> provideDetermineIfRequestContainsExtraDataVectors() {
+        return REPORTER.provideVectors(
+                "http.struct.request.parsed-body-request-struct.determine-if-request-contains-extra-data");
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideDetermineIfRequestContainsExtraDataVectors")
+    void determineIfRequestContainsExtraDataVectors(VectorCase item) {
+        Map<String, @Nullable Object> input = VectorInput.map(item.input());
+
+        REPORTER.assertVector(
+                item, ignored -> struct(input).determineIfRequestContainsExtraData(request(input)));
+    }
+
+    private static ParsedBodyListStructFixture struct(Map<String, @Nullable Object> input) {
+        var struct = new StructVectorFixture(input.get("struct"));
+
+        return new ParsedBodyListStructFixture(struct.getFields(), struct.getListFields());
+    }
+
+    private static ServerRequestContract request(Map<String, @Nullable Object> input) {
+        return new ServerRequest()
+                .withParsedBody(
+                        new ParsedBodyParamCollection(
+                                StructVectorFixture.getParams(input.get("parsedBody"))));
     }
 }
