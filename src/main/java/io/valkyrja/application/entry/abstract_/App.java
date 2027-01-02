@@ -8,7 +8,6 @@
 
 package io.valkyrja.application.entry.abstract_;
 
-import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.directory.Directory;
@@ -100,10 +99,6 @@ public abstract class App<T extends ApplicationContract> {
      */
     public void bindConfig(ConfigContract config, ContainerContract container) {
         container.setSingleton(ConfigContract.class, config);
-
-        if (config instanceof CliConfigContract cliConfig) {
-            container.setSingleton(CliConfigContract.class, cliConfig);
-        }
 
         if (config instanceof GrpcConfigContract grpcConfig) {
             container.setSingleton(GrpcConfigContract.class, grpcConfig);

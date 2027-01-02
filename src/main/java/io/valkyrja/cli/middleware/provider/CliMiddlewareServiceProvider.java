@@ -8,7 +8,7 @@
 
 package io.valkyrja.cli.middleware.provider;
 
-import io.valkyrja.application.data.contract.CliConfigContract;
+import io.valkyrja.cli.application.data.contract.CliConfigContract;
 import io.valkyrja.cli.middleware.handler.InputReceivedHandler;
 import io.valkyrja.cli.middleware.handler.ProcessExitingHandler;
 import io.valkyrja.cli.middleware.handler.ThrowableCaughtHandler;

@@ -15,8 +15,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.valkyrja.application.data.contract.CliConfigContract;
-import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.cli.application.data.contract.CliConfigContract;
+import io.valkyrja.cli.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.output.EmptyOutput;
 import io.valkyrja.cli.interaction.output.factory.contract.OutputFactoryContract;
 import io.valkyrja.cli.middleware.handler.contract.ProcessExitingHandlerContract;

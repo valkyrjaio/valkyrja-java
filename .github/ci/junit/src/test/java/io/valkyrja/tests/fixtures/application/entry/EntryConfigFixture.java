@@ -8,9 +8,9 @@
 
 package io.valkyrja.tests.fixtures.application.entry;
 
-import io.valkyrja.application.data.CliConfig;
 import io.valkyrja.application.data.GrpcConfig;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
+import io.valkyrja.cli.application.data.CliConfig;
 import io.valkyrja.http.application.data.HttpConfig;
 import java.util.List;
 import java.util.function.Consumer;
