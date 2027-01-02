@@ -54,7 +54,7 @@ dependencies {
     testImplementation("io.grpc:grpc-netty-shaded:1.86.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // Runtime-entry SDKs for the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Runtime-entry SDKs for the optional worker adapters of each application.entry package.
     // compileOnly so the main src (the adapters) compiles; testImplementation so the smoke tests can
     // boot the real servers. Not framework dependencies — the published artifact keeps them
     // compileOnly (non-transitive).

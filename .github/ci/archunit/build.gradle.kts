@@ -51,7 +51,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // Compile the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Compile the optional worker adapters of each application.entry package.
     compileOnly("org.eclipse.jetty:jetty-server:12.1.16")
     compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     compileOnly("io.netty:netty-codec-http:4.2.22.Final")

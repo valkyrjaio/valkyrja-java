@@ -41,7 +41,7 @@ dependencies {
     compileOnly("io.grpc:grpc-api:1.86.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
 
-    // Runtime-entry SDKs for the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Runtime-entry SDKs for the optional worker adapters of each application.entry package.
     // compileOnly (non-transitive) so core still builds and is consumable with none of them on the
     // runtime classpath — a consumer that picks a runtime adds that runtime's dependency itself.
     compileOnly("org.eclipse.jetty:jetty-server:12.1.16")

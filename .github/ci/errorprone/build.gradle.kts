@@ -50,7 +50,7 @@ dependencies {
     errorprone("com.google.errorprone:error_prone_core:2.54.0")
     errorprone("com.uber.nullaway:nullaway:0.14.4")
 
-    // Compile the optional worker adapters in application.entry.{jetty,netty,tomcat}.
+    // Compile the optional worker adapters of each application.entry package.
     compileOnly("org.eclipse.jetty:jetty-server:12.1.16")
     compileOnly("org.eclipse.jetty.ee10:jetty-ee10-servlet:12.1.16")
     compileOnly("io.netty:netty-codec-http:4.2.22.Final")
