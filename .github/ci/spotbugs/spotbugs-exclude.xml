@@ -173,7 +173,7 @@
         fields are safe.
     -->
     <Match>
-        <Class name="~io\.valkyrja\.application\.entry\.tomcat\.TomcatHttp.*" />
+        <Class name="~io\.valkyrja\.http\.application\.entry\.tomcat\.TomcatApp.*" />
         <Bug pattern="SE_BAD_FIELD" />
     </Match>
 

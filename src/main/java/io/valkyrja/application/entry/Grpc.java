@@ -8,8 +8,10 @@
 
 package io.valkyrja.application.entry;
 
+import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.entry.abstract_.App;
+import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.grpc.message.call.contract.ServiceCallContract;
@@ -23,7 +25,7 @@ import io.valkyrja.grpc.server.handler.contract.ServiceHandlerContract;
  * containers, etc.) use {@link io.valkyrja.application.entry.abstract_.WorkerGrpc} or one of its
  * concrete subclasses instead, which bootstraps once and reuses the frozen container per call.
  */
-public class Grpc extends App {
+public class Grpc extends App<ApplicationContract> {
 
     /**
      * Bootstrap the application from the given gRPC configuration.
@@ -56,5 +58,10 @@ public class Grpc extends App {
         handler.terminate(call, response);
 
         return response;
+    }
+
+    @Override
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
+        return new Valkyrja(container, config);
     }
 }

@@ -8,8 +8,10 @@
 
 package io.valkyrja.application.entry.abstract_;
 
+import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
 import io.valkyrja.application.kernel.ChildApplication;
+import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.container.data.ContainerData;
 import io.valkyrja.container.manager.ChildContainer;
@@ -49,7 +51,7 @@ import java.util.function.Function;
  * <p>A subclass overrides the step that it replaces. Each step is public, so a runtime that already
  * has its own class hierarchy calls the steps in order itself.
  */
-public abstract class WorkerGrpc extends App {
+public abstract class WorkerGrpc extends App<ApplicationContract> {
 
     /**
      * Bootstrap the application once at worker startup.
@@ -226,5 +228,10 @@ public abstract class WorkerGrpc extends App {
      */
     public void bootstrapParentServices(ApplicationContract app) {
         app.getContainer().getSingleton(RouteCollectionContract.class);
+    }
+
+    @Override
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
+        return new Valkyrja(container, config);
     }
 }

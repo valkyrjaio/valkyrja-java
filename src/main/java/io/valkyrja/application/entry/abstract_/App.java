@@ -11,9 +11,7 @@ package io.valkyrja.application.entry.abstract_;
 import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.data.contract.GrpcConfigContract;
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
-import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.application.throwable.exception.ApplicationInvalidTimezoneIdException;
 import io.valkyrja.container.data.contract.ContainerDataContract;
@@ -24,7 +22,7 @@ import io.valkyrja.support.time.Microtime;
 import java.util.TimeZone;
 import java.util.concurrent.atomic.AtomicLong;
 
-public abstract class App {
+public abstract class App<T extends ApplicationContract> {
 
     private static final AtomicLong APP_START = new AtomicLong();
 
@@ -32,7 +30,7 @@ public abstract class App {
         return APP_START.get();
     }
 
-    public ApplicationContract start(ConfigContract config) {
+    public T start(ConfigContract config) {
         if (config.debugMode()) {
             defaultExceptionHandler();
         }
@@ -69,9 +67,9 @@ public abstract class App {
         TimeZone.setDefault(zone);
     }
 
-    public ApplicationContract app(ConfigContract config) {
+    public T app(ConfigContract config) {
         ContainerContract container = getContainer();
-        ApplicationContract app = getApplication(container, config);
+        T app = getApplication(container, config);
 
         bootstrapServices(app, container, config);
 
@@ -82,30 +80,44 @@ public abstract class App {
         return new Container();
     }
 
-    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
-        return new Valkyrja(container, config);
+    public abstract T getApplication(ContainerContract container, ConfigContract config);
+
+    public void bootstrapServices(T app, ContainerContract container, ConfigContract config) {
+        bindConfig(config, container);
+        container.setSingleton(ContainerContract.class, container);
+        bindApplication(app, container);
+
+        app.publishProviderCallbacks();
+
+        loadContainerData(container);
     }
 
-    public void bootstrapServices(
-            ApplicationContract app, ContainerContract container, ConfigContract config) {
-        container.setSingleton(ApplicationContract.class, app);
+    /**
+     * Bind the config to the container.
+     *
+     * @param config the application configuration
+     * @param container the container
+     */
+    public void bindConfig(ConfigContract config, ContainerContract container) {
         container.setSingleton(ConfigContract.class, config);
 
         if (config instanceof CliConfigContract cliConfig) {
             container.setSingleton(CliConfigContract.class, cliConfig);
         }
 
-        if (config instanceof HttpConfigContract httpConfig) {
-            container.setSingleton(HttpConfigContract.class, httpConfig);
-        }
-
         if (config instanceof GrpcConfigContract grpcConfig) {
             container.setSingleton(GrpcConfigContract.class, grpcConfig);
         }
+    }
 
-        app.publishProviderCallbacks();
-
-        loadContainerData(container);
+    /**
+     * Bind the application to the container.
+     *
+     * @param app the application
+     * @param container the container
+     */
+    public void bindApplication(T app, ContainerContract container) {
+        container.setSingleton(ApplicationContract.class, app);
     }
 
     public void loadContainerData(ContainerContract container) {

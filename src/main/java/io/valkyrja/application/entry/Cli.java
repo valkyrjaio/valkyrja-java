@@ -9,14 +9,16 @@
 package io.valkyrja.application.entry;
 
 import io.valkyrja.application.data.contract.CliConfigContract;
+import io.valkyrja.application.data.contract.ConfigContract;
 import io.valkyrja.application.entry.abstract_.App;
+import io.valkyrja.application.kernel.Valkyrja;
 import io.valkyrja.application.kernel.contract.ApplicationContract;
 import io.valkyrja.cli.interaction.input.contract.InputContract;
 import io.valkyrja.cli.interaction.input.factory.InputFactory;
 import io.valkyrja.cli.server.handler.contract.InputHandlerContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 
-public class Cli extends App {
+public class Cli extends App<ApplicationContract> {
 
     public void run(CliConfigContract config, String[] args) {
 
@@ -33,5 +35,10 @@ public class Cli extends App {
     public InputContract getInput(CliConfigContract config, String[] args) {
         return InputFactory.fromGlobals(
                 args, config.applicationName(), config.defaultCommandName());
+    }
+
+    @Override
+    public ApplicationContract getApplication(ContainerContract container, ConfigContract config) {
+        return new Valkyrja(container, config);
     }
 }

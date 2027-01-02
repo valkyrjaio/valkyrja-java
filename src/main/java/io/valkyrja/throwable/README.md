@@ -61,8 +61,8 @@ method that constructs the exception and throws it.
 Warning: `Exception.throwException` declares `throws Exception`, because the
 base `Exception` is checked. It is the one framework throwable that a caller
 declares. A method that calls a JDK or an SDK method also declares the checked
-exception of that call. `ExchangeHttp.run` declares `IOException`, and
-`NettyHttp.run` declares `InterruptedException`.
+exception of that call. `ExchangeApp.run` declares `IOException`, and
+`NettyApp.run` declares `InterruptedException`.
 
 ## The trace code
 

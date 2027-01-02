@@ -1,0 +1,43 @@
+/*
+ * This file is part of the Valkyrja Framework package.
+ *
+ * Copyright (c) 2016-present Melech Mizrachi
+ *
+ * Released under the MIT License. See LICENSE.md for details.
+ */
+
+package io.valkyrja.http.application.entry;
+
+import io.valkyrja.container.manager.contract.ContainerContract;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
+import io.valkyrja.http.application.kernel.contract.ApplicationContract;
+import io.valkyrja.http.message.request.contract.ServerRequestContract;
+import io.valkyrja.http.server.handler.contract.RequestHandlerContract;
+
+/**
+ * HTTP entry point for traditional CGI / single-request runtimes.
+ *
+ * <p>Bootstraps the application from scratch on every request — suitable for conventional servlet
+ * containers or raw CGI where no persistent process state survives between requests. For persistent
+ * worker runtimes (Sun HTTP, Netty, Tomcat, Jetty, etc.) use {@link
+ * io.valkyrja.http.application.entry.abstract_.WorkerApp} or one of its concrete subclasses
+ * instead.
+ */
+public class App extends io.valkyrja.http.application.entry.abstract_.App {
+
+    /**
+     * Bootstrap the application and handle a single HTTP request.
+     *
+     * @param config the HTTP configuration
+     */
+    public void run(HttpConfigContract config) {
+        ApplicationContract app = start(config);
+        ContainerContract container = app.getContainer();
+
+        bootstrapThrowableHandler(app, container);
+
+        RequestHandlerContract handler = container.getSingleton(RequestHandlerContract.class);
+        ServerRequestContract request = getRequest();
+        handler.run(request);
+    }
+}

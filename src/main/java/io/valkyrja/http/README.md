@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The HTTP component turns a request into a response. It holds seven sub-components.
+The HTTP component turns a request into a response. It holds these sub-components.
 
 | Sub-component | Holds                                                                                                  |
 | :------------ | :----------------------------------------------------------------------------------------------------- |
@@ -12,10 +12,9 @@ The HTTP component turns a request into a response. It holds seven sub-component
 | `server`      | The request handler and the middleware the framework ships                                             |
 | `struct`      | The request struct and the response struct                                                             |
 | `client`      | The contract of an HTTP client                                                                         |
-| `application` | The HTTP application contract and the HTTP component provider contract                                 |
+| `application` | The HTTP application, its config, its component provider, and its entry classes                        |
 
-`io.valkyrja.application.entry.Http` and the worker entry classes start the
-component. The [application component](../application/README.md) describes them.
+The entry classes of the [HTTP application](application/README.md) start the component.
 
 ## The request handler
 

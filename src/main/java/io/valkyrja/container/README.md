@@ -516,7 +516,7 @@ container that publishes it.
 
 ### Using a child container
 
-`WorkerHttp.dispatch` builds one child for each request.
+`WorkerApp.dispatch` builds one child for each request.
 
 ```java
 ContainerContract childContainer = new ChildContainer(app.getContainer(), data);

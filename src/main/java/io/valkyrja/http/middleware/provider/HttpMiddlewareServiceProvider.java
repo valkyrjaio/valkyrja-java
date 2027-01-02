@@ -8,9 +8,9 @@
 
 package io.valkyrja.http.middleware.provider;
 
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.container.manager.contract.ContainerContract;
 import io.valkyrja.container.provider.contract.ServiceProviderContract;
+import io.valkyrja.http.application.data.contract.HttpConfigContract;
 import io.valkyrja.http.middleware.handler.RequestReceivedHandler;
 import io.valkyrja.http.middleware.handler.ResponseSentHandler;
 import io.valkyrja.http.middleware.handler.SendingResponseHandler;

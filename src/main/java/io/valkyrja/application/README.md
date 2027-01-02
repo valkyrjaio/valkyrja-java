@@ -18,22 +18,19 @@ This document covers each part.
 
 ## Entry points
 
-An entry class starts one protocol. The framework groups an entry by its
-runtime, and the protocol is the name of the class.
+An entry class starts one protocol. `io.valkyrja.application.entry.abstract_.App` holds
+the boot that every entry class shares.
 
-| Class                                                    | Runtime              | Boots        |
-| :------------------------------------------------------- | :------------------- | :----------- |
-| `io.valkyrja.application.entry.Http`                     | CGI, or a servlet    | Each request |
-| `io.valkyrja.application.entry.Cli`                      | The command line     | Once         |
-| `io.valkyrja.application.entry.Grpc`                     | One call, or a test  | Each call    |
-| `io.valkyrja.application.entry.exchange.ExchangeHttp`    | The JDK `HttpServer` | Once         |
-| `io.valkyrja.application.entry.exchange.ExchangeCgiHttp` | The JDK `HttpServer` | Each request |
-| `io.valkyrja.application.entry.jetty.JettyHttp`          | Jetty                | Once         |
-| `io.valkyrja.application.entry.jetty.JettyGrpc`          | Jetty                | Once         |
-| `io.valkyrja.application.entry.netty.NettyHttp`          | Netty                | Once         |
-| `io.valkyrja.application.entry.netty.NettyGrpc`          | Netty                | Once         |
-| `io.valkyrja.application.entry.tomcat.TomcatHttp`        | Tomcat               | Once         |
-| `io.valkyrja.application.entry.tomcat.TomcatGrpc`        | Tomcat               | Once         |
+The [HTTP application](../http/application/README.md) holds the entry classes for HTTP.
+This component holds the entry classes for the CLI and for gRPC:
+
+| Class                                             | Runtime             | Boots     |
+| :------------------------------------------------ | :------------------ | :-------- |
+| `io.valkyrja.application.entry.Cli`               | The command line    | Once      |
+| `io.valkyrja.application.entry.Grpc`              | One call, or a test | Each call |
+| `io.valkyrja.application.entry.jetty.JettyGrpc`   | Jetty               | Once      |
+| `io.valkyrja.application.entry.netty.NettyGrpc`   | Netty               | Once      |
+| `io.valkyrja.application.entry.tomcat.TomcatGrpc` | Tomcat              | Once      |
 
 Construct an entry class, and call `run` with the config of its protocol. Every
 entry class except `Grpc` holds a `run` method.
@@ -43,28 +40,22 @@ Warning: `io.valkyrja.application.entry.Grpc` holds no `run` method. It holds
 which dispatches one call.
 
 ```java
-public final class App {
+public final class OrdersCommand {
 
-    public static void main(String[] args) throws IOException {
-        new ExchangeHttp().run(new HttpConfig());
+    public static void main(String[] args) {
+        new Cli().run(new CliConfig(), args);
     }
 }
 ```
 
-The CLI entry takes the arguments of the process as well.
-
-```java
-new Cli().run(new CliConfig(), args);
-```
-
 ### The optional adapters
 
-The JDK `HttpServer` needs no dependency, so `ExchangeHttp` is the default. Each
+The JDK `HttpServer` needs no dependency, so the HTTP application uses it by default. Each
 other adapter needs the SDK of its runtime, and the build declares that SDK as
 `compileOnly`.
 
 Warning: a `compileOnly` dependency is absent from the published POM, so the SDK
-does not reach the classpath of a consumer. An application that runs `JettyHttp`
+does not reach the classpath of a consumer. An application that runs `JettyApp`
 declares `org.eclipse.jetty:jetty-server` in its own build.
 
 The framework compiles and runs with none of the SDKs present. A consumer pulls
@@ -91,15 +82,14 @@ every application.
 
 Three contracts extend it, one for each protocol.
 
-`HttpConfigContract` adds `port`, one list for each of the seven HTTP middleware
-stages, and `requestBodyLimit`
-([The limit of a request body](#the-limit-of-a-request-body)). `CliConfigContract` adds `applicationName`,
+The [HTTP application](../http/application/README.md) describes `HttpConfigContract`.
+`CliConfigContract` adds `applicationName`,
 `defaultCommandName`, and one list for each of the six CLI middleware stages.
 `GrpcConfigContract` adds `port`, `maxInboundMessages`, and one list for each of
 the seven gRPC middleware stages.
 
-Each contract has a record that implements it: `Config`, `HttpConfig`,
-`CliConfig`, and `GrpcConfig`. The no-argument constructor of each record holds
+Each contract has a record that implements it, such as `Config`, `CliConfig`, and
+`GrpcConfig`. The no-argument constructor of each record holds
 the defaults.
 
 Warning: `key` has no default, and the no-argument constructor sets an empty string. A
@@ -109,12 +99,8 @@ same one. Set `key` to a secret of your own where the application uses it.
 | Config       | Port    | Component provider                        |
 | :----------- | :------ | :---------------------------------------- |
 | `Config`     | —       | `ApplicationComponentProvider`            |
-| `HttpConfig` | `8080`  | `HttpApplicationComponentProvider`        |
 | `CliConfig`  | —       | `CliWithHttpApplicationComponentProvider` |
 | `GrpcConfig` | `50051` | `GrpcApplicationComponentProvider`        |
-
-`HttpConfig` also holds `LogThrowableCaughtMiddleware` in its
-`throwableCaughtMiddleware` list. Every other middleware list is empty.
 
 `GrpcConfig` reads `maxInboundMessages` as
 `GrpcConfigContract.DEFAULT_MAX_INBOUND_MESSAGES`, which is `1000`, when the
@@ -129,17 +115,17 @@ Write a record that implements the contract of the protocol, and list the
 component providers of the application.
 
 ```java
-public record AppHttpConfig(...) implements HttpConfigContract {}
+public record AppCliConfig(...) implements CliConfigContract {}
 ```
 
 Warning: the container publishes the config under the contract it implements.
-`App.bootstrapServices` binds `ConfigContract`, and it binds
-`CliConfigContract`, `HttpConfigContract`, or `GrpcConfigContract` when the
-config implements that contract. Resolve the config through a contract, and
+`App.bindConfig` binds `ConfigContract`, and it binds `CliConfigContract` or
+`GrpcConfigContract` when the config implements that contract. The HTTP entry classes
+bind `HttpConfigContract`. Resolve the config through a contract, and
 never through the record.
 
 ```java
-HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
+CliConfigContract config = container.getSingleton(CliConfigContract.class);
 ```
 
 ## The bootstrap sequence
@@ -154,9 +140,11 @@ HttpConfigContract config = container.getSingleton(HttpConfigContract.class);
    process. It throws `ApplicationInvalidTimezoneIdException` for an id that does
    not exist.
 5. `getContainer()` builds a `Container`.
-6. `getApplication(container, config)` builds a `Valkyrja` kernel.
-7. `bootstrapServices(app, container, config)` binds the application and the
-   config, runs each config callback, and loads the container data.
+6. `getApplication(container, config)` builds the application of the protocol.
+7. `bootstrapServices(app, container, config)` binds the config, the container and the
+   application, runs each config callback, and loads the container data. `bindConfig` and
+   `bindApplication` are steps of their own, and a protocol overrides them to bind under
+   its own contract too.
 
 `loadContainerData` publishes `ContainerDataContract` when no binding holds it,
 and it merges the result into the container.
@@ -175,7 +163,7 @@ Each step is a public instance method. An application extends its entry class an
 overrides the step that it replaces:
 
 ```java
-public class OrdersHttp extends ExchangeHttp {
+public class OrdersHttp extends ExchangeApp {
 
     @Override
     public void defaultExceptionHandler() {
@@ -251,13 +239,13 @@ The kernel caches each list after the first call, so the walk runs once.
 
 ### The component providers of the framework
 
-| Provider                                  | Loads                                                                                                |
-| :---------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `ApplicationComponentProvider`            | The container and the event components                                                               |
-| `HttpApplicationComponentProvider`        | The application component, the four HTTP components, the HTTP routing command, and the log component |
-| `CliApplicationComponentProvider`         | The application component, the four CLI components, and the log component                            |
-| `CliWithHttpApplicationComponentProvider` | The CLI providers, and the HTTP components                                                           |
-| `GrpcApplicationComponentProvider`        | The application component, and the three gRPC components                                             |
+| Provider                                  | Loads                                                                      |
+| :---------------------------------------- | :------------------------------------------------------------------------- |
+| `ApplicationComponentProvider`            | The container and the event components                                     |
+| `HttpApplicationComponentProvider`        | The application component, the four HTTP components, and the log component |
+| `CliApplicationComponentProvider`         | The application component, the four CLI components, and the log component  |
+| `CliWithHttpApplicationComponentProvider` | The CLI providers, and the HTTP components                                 |
+| `GrpcApplicationComponentProvider`        | The application component, and the three gRPC components                   |
 
 `CliWithHttpApplicationComponentProvider` is the default of `CliConfig`, so a
 command reaches an HTTP service.
@@ -283,12 +271,14 @@ any service resolves it.
 ApplicationContract app = container.getSingleton(ApplicationContract.class);
 ```
 
-`io.valkyrja.application.kernel.Valkyrja` is the default implementation.
+`io.valkyrja.application.kernel.abstract_.Valkyrja` holds what the application of every
+protocol shares. `io.valkyrja.application.kernel.Valkyrja` is the application of the CLI
+and of gRPC, and the [HTTP application](../http/application/README.md) has its own.
 
 ## Persistent workers
 
 A worker runtime boots once, and it serves many requests.
-`io.valkyrja.application.entry.abstract_.WorkerHttp` and
+`io.valkyrja.http.application.entry.abstract_.WorkerApp` and
 `io.valkyrja.application.entry.abstract_.WorkerGrpc` hold that lifecycle.
 
 `bootstrap(config)` starts the application, and it returns the kernel. After that
@@ -302,40 +292,6 @@ that container answers for a child still changes the container, and the
 response to the emitter. The [container component](../container/README.md)
 describes the child.
 
-`WorkerHttp.handle(app, data, request, emitter)` takes a supplier that reads the
-request, and it hands the request to `dispatch()`. A request with an invalid
-method, protocol version or `Host` throws a `HttpInvalidArgumentException` from
-the supplier. So does a `multipart/form-data` body that cannot be parsed, such as
-one with no boundary in the media type. A supplier that calls
-`RequestFactory.jsonFromGlobals()` also throws one for an invalid JSON body. `handle()` then hands the response of
-`getInvalidRequestResponse()` to the emitter, which is a 400. No middleware runs
-for that request. Each worker HTTP entry calls `handle()`. `NettyHttp` gives the
-same 400 before that call for a request that Netty cannot decode.
-
-```java
-ExchangeHttp entry = new ExchangeHttp();
-ApplicationContract app = entry.bootstrap(config);
-ContainerData data = (ContainerData) app.getContainer().getData();
-
-// For each request:
-entry.handle(app, data, () -> entry.getRequest(exchange, config.requestBodyLimit()), emitter);
-```
-
-An emitter of your own writes each header line with `sendHeaders()`. It
-gives each cookie a line of its own, because a browser does not split a
-`Set-Cookie` line:
-
-```java
-entry.sendHeaders(response, nativeResponse::addHeader);
-```
-
-It takes the body from `getBodyBytes()`. A middleware can read the body of a
-response, and `getBodyBytes()` still gives all of it:
-
-```java
-nativeResponse.getOutputStream().write(entry.getBodyBytes(response));
-```
-
 Capture the snapshot once, after the bootstrap. Each request reads that one
 snapshot, and each child copies from it.
 
@@ -348,7 +304,7 @@ describes the handler contract.
 Override either one in your own entry class:
 
 ```java
-public class OrdersHttp extends ExchangeHttp {
+public class OrdersHttp extends ExchangeApp {
 
     @Override
     public void bootstrapParentServices(ApplicationContract app) {

@@ -17,10 +17,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.valkyrja.application.data.CliConfig;
 import io.valkyrja.application.data.Config;
-import io.valkyrja.application.data.HttpConfig;
 import io.valkyrja.application.data.contract.CliConfigContract;
 import io.valkyrja.application.data.contract.ConfigContract;
-import io.valkyrja.application.data.contract.HttpConfigContract;
 import io.valkyrja.application.directory.Directory;
 import io.valkyrja.application.entry.abstract_.App;
 import io.valkyrja.application.kernel.Valkyrja;
@@ -45,7 +43,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Test the {@link App} application entry point. */
 final class AppTest {
 
-    private final App entry = new AppFixture();
+    private final App<ApplicationContract> entry = new AppFixture();
 
     private String originalBasePath;
     private TimeZone originalTimezone;
@@ -165,6 +163,7 @@ final class AppTest {
 
         assertSame(app, container.getSingleton(ApplicationContract.class));
         assertSame(config, container.getSingleton(ConfigContract.class));
+        assertSame(container, container.getSingleton(ContainerContract.class));
         assertTrue(container.isSingleton(ContainerDataContract.class));
     }
 
@@ -181,18 +180,6 @@ final class AppTest {
     }
 
     @Test
-    void bootstrapServicesBindsHttpConfig() {
-        var container = new Container();
-        var config = new HttpConfig();
-        var app = entry.getApplication(container, config);
-
-        entry.bootstrapServices(app, container, config);
-
-        assertTrue(container.isSingleton(HttpConfigContract.class));
-        assertSame(config, container.getSingleton(HttpConfigContract.class));
-    }
-
-    @Test
     void startWithDebugModeEnabled() {
         var app = entry.start(debugConfig(true));
 
@@ -205,7 +192,7 @@ final class AppTest {
         var steps = new ArrayList<String>();
         var container = new Container();
         var overriding =
-                new App() {
+                new AppFixture() {
                     @Override
                     public void defaultExceptionHandler() {
                         steps.add("exception handler");
@@ -260,7 +247,7 @@ final class AppTest {
 
     @Test
     void abstractClassIsInstantiableBySubclass() {
-        var instance = new App() {};
+        var instance = new AppFixture();
 
         assertInstanceOf(App.class, instance);
     }
