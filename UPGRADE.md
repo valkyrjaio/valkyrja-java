@@ -886,8 +886,8 @@ contract is `io.valkyrja.cli.application.kernel.contract.ApplicationContract`:
 Warning: `run()` now calls `bootstrapThrowableHandler()`, which `Cli.run()` of version 26
 did not call. An override in your entry class therefore starts to run.
 
-Only this class binds `CliConfigContract`. An application that starts through another entry
-class, and that resolves the contract, binds it in `bindConfig()` of its entry class.
+Only this class binds `CliConfigContract` and the CLI contract of the application. The
+routing of the CLI needs both, so an application that routes commands extends this class.
 
 #### `CliConfig` lists no HTTP component
 
