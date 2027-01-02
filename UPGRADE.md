@@ -189,6 +189,7 @@ table starts at `io.valkyrja.`:
 | :------------------------------------------------------ | :----------------------------------------------------------- |
 | `application.data.contract.HttpConfigContract`          | `http.application.data.contract.HttpConfigContract`          |
 | `application.data.HttpConfig`                           | `http.application.data.HttpConfig`                           |
+| `application.entry.Http`                                | `http.application.entry.cgi.CgiApp`                          |
 | `application.entry.abstract_.WorkerHttp`                | `http.application.entry.abstract_.WorkerApp`                 |
 | `application.entry.exchange.ExchangeHttp`               | `http.application.entry.App`                                 |
 | `application.entry.jetty.JettyHttp`                     | `http.application.entry.jetty.JettyApp`                      |
@@ -219,11 +220,15 @@ public class AppComponentProvider
         implements io.valkyrja.http.application.provider.contract.ComponentProviderContract {}
 ```
 
-#### The HTTP entry classes for one request are gone
+#### `ExchangeCgiHttp` is gone
 
-This change affects an application that uses `Http` or `ExchangeCgiHttp` of
-`io.valkyrja.application.entry`. Use `io.valkyrja.http.application.entry.App`, which boots
-once and serves each request in a child container:
+This change affects an application that uses or extends
+`io.valkyrja.application.entry.exchange.ExchangeCgiHttp`. The class started the server of
+the JDK, and it never read or answered a request of that server.
+
+- For the server of the JDK, use `io.valkyrja.http.application.entry.App`. It boots once, and
+  it serves each request in a child container.
+- For a process that serves one request, use `io.valkyrja.http.application.entry.cgi.CgiApp`.
 
 ```java
 // Before
@@ -233,28 +238,10 @@ ExchangeCgiHttp.run(new HttpConfig());
 new io.valkyrja.http.application.entry.App().run(new HttpConfig());
 ```
 
-`run()` of that class declares `IOException`, so a caller declares or catches it.
+`run()` of `App` declares `IOException`, so a caller declares or catches it.
 
-Warning: a service that holds the state of one request must not be in the parent container,
-because every request shares the parent.
-
-An application that a web server starts once for each request writes its own entry class:
-
-```java
-public class CgiApp extends io.valkyrja.http.application.entry.abstract_.App {
-
-    public void run(HttpConfigContract config) {
-        ApplicationContract app = start(config);
-
-        bootstrapThrowableHandler(app, app.getContainer());
-
-        RequestHandlerContract handler =
-                app.getContainer().getSingleton(RequestHandlerContract.class);
-
-        handler.run(getRequest());
-    }
-}
-```
+Warning: a service that holds the state of one request must not be in the parent container of
+`App`, because every request shares the parent.
 
 #### Only an HTTP entry class binds `HttpConfigContract`
 

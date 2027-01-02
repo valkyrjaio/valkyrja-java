@@ -9,12 +9,14 @@ hierarchy.
 
 ## Entry points
 
-An entry class is grouped by its runtime. Each one boots once, and it serves each
-request in a child container.
+An entry class is grouped by its runtime. A worker entry boots once, and it serves each
+request in a child container. `CgiApp` is not a worker entry: it boots, serves one request,
+and returns.
 
 | Class                    | Runtime              |
 | :----------------------- | :------------------- |
 | `entry.App`              | The JDK `HttpServer` |
+| `entry.cgi.CgiApp`       | One request          |
 | `entry.jetty.JettyApp`   | Jetty                |
 | `entry.netty.NettyApp`   | Netty                |
 | `entry.tomcat.TomcatApp` | Tomcat               |
