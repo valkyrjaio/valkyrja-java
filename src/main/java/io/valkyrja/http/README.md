@@ -496,6 +496,7 @@ covers 3xx, `isClientError()` covers 4xx, `isServerError()` covers 5xx, and
 
 `MessageContract` holds the protocol version, the headers, and the body.
 `RequestContract` adds the request target, the request method, and the URI.
+
 A client can send a whole uri as the request target. The host of that uri then replaces the
 `Host` header, because a server must ignore the header there:
 
