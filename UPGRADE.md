@@ -273,7 +273,7 @@ class built an empty request, and it started the response with an HTTP status li
 reads the environment and the standard input of the process, and it writes a response that
 starts with a `Status` header.
 
-- Remove an override of `getRequest()`, and give the limit in a call. `CgiApp` holds
+- Remove your own `getRequest()`, and give the limit in a call. `CgiApp` holds
   `getRequest(int requestBodyLimit)` only, which reads the environment and the standard input,
   and keeps no more than `requestBodyLimit`.
 - Configure the web server to set `REQUEST_URI`. Without it, each request has the path `/`.
@@ -283,13 +283,15 @@ starts with a `Status` header.
 
 ```java
 // Before, in a class that extends the entry
-@Override
-public ServerRequestContract getRequest() {
+public static ServerRequestContract getRequest() {
     return RequestFactory.fromGlobals(System.getenv(), readInput());
 }
 
-// After: no override, because CgiApp reads both
+// After: no method, because CgiApp reads both
 ```
+
+Warning: a `getRequest()` that stays in your class gives no error, and the entry does not
+call it.
 
 #### Only an HTTP entry class binds `HttpConfigContract`
 
