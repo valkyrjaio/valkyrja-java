@@ -8,6 +8,7 @@
 
 package io.valkyrja.http.message.param.contract;
 
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +17,14 @@ public interface ParamCollectionContract {
     boolean has(String key);
 
     @Nullable Object get(String key);
+
+    /**
+     * Get the elements of a param that holds a list, or else a list of its one value.
+     *
+     * @param key the name of the param
+     * @return the values, or an empty list for a param that does not exist
+     */
+    List<@Nullable Object> getValues(String key);
 
     Map<String, Object> getAll();
 

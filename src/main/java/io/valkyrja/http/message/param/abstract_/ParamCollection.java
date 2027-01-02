@@ -10,7 +10,9 @@ package io.valkyrja.http.message.param.abstract_;
 
 import io.valkyrja.http.message.param.contract.ParamCollectionContract;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -67,6 +69,12 @@ public abstract class ParamCollection implements ParamCollectionContract {
     @Override
     public @Nullable Object get(String key) {
         return params.getOrDefault(key, null);
+    }
+
+    @Override
+    public List<@Nullable Object> getValues(String key) {
+        // A value can be null, and List.of() refuses it
+        return has(key) ? Collections.singletonList(get(key)) : List.of();
     }
 
     @Override

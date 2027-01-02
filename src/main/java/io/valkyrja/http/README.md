@@ -484,7 +484,11 @@ var tags = (ParsedJsonParamCollectionContract) json.get("tags");
 
 user.get("name"); // "Ada"
 tags.get("0"); // "new"
+json.getValues("tags"); // ["new"]
 ```
+
+`getValues` gives the elements of a JSON array, and a list of the one value for every other
+value. The server params and the attributes have it too.
 
 Warning: the constructor throws `HttpRequestInvalidJsonBodyException` for a body
 that is not valid JSON, for a body that is not an object or an array, such as

@@ -834,6 +834,25 @@ status code 413.
    An entry answers a multipart body that it cannot parse with the status code 400. Version 26
    ran the application with an empty form.
 
+#### `ParamCollectionContract` requires `getValues()`
+
+This change affects an application that has its own class for the server params, the
+attributes, or the parsed JSON, and that does not extend `ParamCollection`. A class that
+extends it inherits the method.
+
+1. Add `getValues()`. Return a list of the one value, or an empty list for a name that the
+   collection does not hold:
+
+   ```java
+   @Override
+   public List<@Nullable Object> getValues(String key) {
+       return has(key) ? Collections.singletonList(get(key)) : List.of();
+   }
+   ```
+
+2. In a class for the parsed JSON, return the elements of the array for a name that holds a JSON
+   array.
+
 ### Cli
 
 #### The route stages of the middleware move to `io.valkyrja.cli.routing.middleware`
