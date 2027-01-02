@@ -66,6 +66,8 @@ import java.util.function.Consumer;
 import javax.net.ssl.SSLSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 /** Test the {@link GrpcBridge} grpc-java translation layer. */
@@ -632,9 +634,10 @@ final class GrpcBridgeTest {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"pkg.Greeter/Missing", "pkg.Greeter/Echo"})
     @Timeout(10)
-    void handlerDispatchesThroughTheEntryThatItReceives() throws InterruptedException {
+    void handlerDispatchesThroughTheEntryThatItReceives(String method) throws InterruptedException {
         CountDownLatch bootstrapped = new CountDownLatch(1);
         WorkerGrpc overriding =
                 new WorkerGrpc() {
@@ -651,7 +654,7 @@ final class GrpcBridgeTest {
                 mockCall(new SocketAddressAndSession(new InetSocketAddress("1.2.3.4", 80), null));
         CountDownLatch closed = closeLatch(call);
 
-        GrpcBridge.handler(overriding, app, data, "pkg.Greeter/Missing")
+        GrpcBridge.handler(overriding, app, data, method)
                 .startCall(call, new io.grpc.Metadata())
                 .onHalfClose();
 
