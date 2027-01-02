@@ -11,10 +11,12 @@ package io.valkyrja.tests.fixtures.http.struct;
 import io.valkyrja.http.message.request.contract.ServerRequestContract;
 import io.valkyrja.http.struct.request.abstract_.QueryRequestStruct;
 import io.valkyrja.validation.rule.contract.RuleContract;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /** The query request struct of a shared case, which evaluates the rules of the case. */
 public final class ValidatedQueryStructFixture extends QueryRequestStruct {
@@ -40,9 +42,17 @@ public final class ValidatedQueryStructFixture extends QueryRequestStruct {
         Map<String, List<RuleContract>> rules = new LinkedHashMap<>();
 
         for (String name : values()) {
+            List<@Nullable String> values =
+                    new ArrayList<>(request.getQueryParams().getValues(name));
+
+            // A rule also runs for a field that the request does not hold
+            if (values.isEmpty()) {
+                values.add(null);
+            }
+
             rules.put(
                     name,
-                    request.getQueryParams().getValues(name).stream()
+                    values.stream()
                             .<RuleContract>map(
                                     value -> new EvaluatedRuleFixture(struct.isValid(name, value)))
                             .toList());
@@ -53,7 +63,9 @@ public final class ValidatedQueryStructFixture extends QueryRequestStruct {
 
     @Override
     protected List<String> getListFields() {
-        return struct.getListFields();
+        List<String> listFields = struct.getListFields();
+
+        return listFields != null ? listFields : super.getListFields();
     }
 
     @Override

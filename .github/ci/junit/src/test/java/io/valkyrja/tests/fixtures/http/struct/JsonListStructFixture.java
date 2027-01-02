@@ -12,14 +12,15 @@ import io.valkyrja.http.struct.request.abstract_.JsonRequestStruct;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /** Concrete JSON request struct with the given fields, some of which hold a list. */
 public final class JsonListStructFixture extends JsonRequestStruct {
 
     private final List<String> fields;
-    private final List<String> listFields;
+    private final @Nullable List<String> listFields;
 
-    public JsonListStructFixture(List<String> fields, List<String> listFields) {
+    public JsonListStructFixture(List<String> fields, @Nullable List<String> listFields) {
         this.fields = fields;
         this.listFields = listFields;
     }
@@ -36,6 +37,6 @@ public final class JsonListStructFixture extends JsonRequestStruct {
 
     @Override
     protected List<String> getListFields() {
-        return listFields;
+        return listFields != null ? listFields : super.getListFields();
     }
 }

@@ -12,14 +12,15 @@ import io.valkyrja.http.struct.request.abstract_.QueryRequestStruct;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /** Concrete query request struct with the given fields, some of which hold a list. */
 public final class QueryListStructFixture extends QueryRequestStruct {
 
     private final List<String> fields;
-    private final List<String> listFields;
+    private final @Nullable List<String> listFields;
 
-    public QueryListStructFixture(List<String> fields, List<String> listFields) {
+    public QueryListStructFixture(List<String> fields, @Nullable List<String> listFields) {
         this.fields = fields;
         this.listFields = listFields;
     }
@@ -36,6 +37,6 @@ public final class QueryListStructFixture extends QueryRequestStruct {
 
     @Override
     protected List<String> getListFields() {
-        return listFields;
+        return listFields != null ? listFields : super.getListFields();
     }
 }

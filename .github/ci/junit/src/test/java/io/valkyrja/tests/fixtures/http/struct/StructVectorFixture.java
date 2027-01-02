@@ -38,12 +38,13 @@ public final class StructVectorFixture {
         return getStrings(struct.get("fields"));
     }
 
-    public List<String> getListFields() {
-        return struct.containsKey("listFields") ? getStrings(struct.get("listFields")) : List.of();
+    /** Get the list fields, or null for a struct that names none. */
+    public @Nullable List<String> getListFields() {
+        return struct.containsKey("listFields") ? getStrings(struct.get("listFields")) : null;
     }
 
     /** Tell whether a value satisfies each rule of a field. */
-    public boolean isValid(String field, String value) {
+    public boolean isValid(String field, @Nullable String value) {
         Map<String, @Nullable Object> rules =
                 struct.containsKey("rules") ? VectorInput.map(struct.get("rules")) : Map.of();
 
@@ -51,11 +52,11 @@ public final class StructVectorFixture {
                 || getStrings(rules.get(field)).stream().allMatch(rule -> satisfies(rule, value));
     }
 
-    private static boolean satisfies(String rule, String value) {
+    private static boolean satisfies(String rule, @Nullable String value) {
         return switch (rule) {
-            case "required", "is-string" -> true;
-            case "not-empty" -> !value.isEmpty();
-            case "is-numeric" -> value.matches("\\d+");
+            case "is-string" -> value != null;
+            case "required", "not-empty" -> value != null && !value.isEmpty();
+            case "is-numeric" -> value != null && value.matches("[+-]?\\d+(\\.\\d+)?");
             default -> throw new VectorDefectException("The test maps no rule `" + rule + "`");
         };
     }
