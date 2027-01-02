@@ -166,6 +166,16 @@
     </Match>
 
     <!--
+        False positive: bindApplication overrides the generic method of the shared entry class.
+        SpotBugs compares the erased signatures, and it reports two methods that only look alike.
+    -->
+    <Match>
+        <Class name="io.valkyrja.http.application.entry.abstract_.App" />
+        <Method name="bindApplication" />
+        <Bug pattern="NM_WRONG_PACKAGE_INTENTIONAL" />
+    </Match>
+
+    <!--
         Intentional framework design: the embedded Tomcat HTTP entry adapter registers an
         anonymous HttpServlet (which implements Serializable) that captures the frozen
         application and the container-data snapshot. The servlet is only ever invoked inside
