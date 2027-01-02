@@ -108,8 +108,7 @@ final class RouteCollectionTest {
         assertTrue(collection.getRegexes(RequestMethod.GET).containsKey("/users/(\\d+)"));
         assertFalse(collection.getRegexes(RequestMethod.ANY).isEmpty());
         assertEquals(
-                Set.of("users.index", "users.show"),
-                collection.getAll(RequestMethod.GET).keySet());
+                Set.of("users.index", "users.show"), collection.getAll(RequestMethod.GET).keySet());
     }
 
     @Test
@@ -139,8 +138,7 @@ final class RouteCollectionTest {
                         "users.delete", delete),
                 shared.getAll(RequestMethod.ANY));
         assertEquals(
-                Map.of("users.index", index, "users.show", show),
-                shared.getAll(RequestMethod.GET));
+                Map.of("users.index", index, "users.show", show), shared.getAll(RequestMethod.GET));
         assertEquals(Map.of("users.index", index), shared.getAll(RequestMethod.HEAD));
         assertEquals(Map.of("users.delete", delete), shared.getAll(RequestMethod.DELETE));
         assertEquals(Map.of("users.create", create), shared.getAll(RequestMethod.POST));
