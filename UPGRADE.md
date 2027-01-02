@@ -284,12 +284,15 @@ overrides it and one of the methods above writes one of the two contracts with i
 
 This change affects a CLI application that lists `HttpApplicationComponentProvider` and
 uses a service of `HttpRoutingCliComponentProvider`. Remove the HTTP provider from the CLI
-application, and boot the HTTP application in the command that reads it:
+application, and boot the HTTP application in the command that reads it. Pass the HTTP
+config of your application, because it names your routes:
 
 ```java
-HttpConfig httpConfig = new HttpConfig();
+import io.valkyrja.http.application.kernel.contract.ApplicationContract;
+import io.valkyrja.http.routing.collection.contract.RouteCollectionContract;
+
 ApplicationContract httpApp =
-        new io.valkyrja.http.application.entry.App().app(httpConfig);
+        new io.valkyrja.http.application.entry.App().app(new AppHttpConfig());
 
 RouteCollectionContract routes =
         httpApp.getContainer().getSingleton(RouteCollectionContract.class);
