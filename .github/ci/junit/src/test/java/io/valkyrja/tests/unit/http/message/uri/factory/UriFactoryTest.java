@@ -279,6 +279,7 @@ final class UriFactoryTest {
         "httpbin.org/, httpbin.org, 0",
         "HTTPBIN.org:8080/, httpbin.org, 8080",
         "httpd:8080/, httpd, 8080",
+        "httpuser:secret@example.com/, example.com, 0",
         "'http://[2001:DB8::1]:8080/', '[2001:db8::1]', 8080"
     })
     void fromStringReadsTheHostAndThePort(String value, String host, int port) {
@@ -293,6 +294,7 @@ final class UriFactoryTest {
     @ValueSource(
             strings = {
                 "https:example.com",
+                "http:8080/a",
                 "https:/example.com",
                 "http:///example.com",
                 "httpx://example.com",
