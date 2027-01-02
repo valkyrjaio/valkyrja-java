@@ -433,7 +433,7 @@ Three abstract request structs read one part of the request:
 | `uri`      | `Uri`, its factory, and the scheme and port types                                                                  |
 | `header`   | `Header`, the collection, and the typed headers                                                                    |
 | `stream`   | `Stream`, its factory, and the seek and mode enums                                                                 |
-| `file`     | `UploadedFile` and its collection                                                                                  |
+| `file`     | `UploadedFile`, its collection, and the `UploadError` enum                                                         |
 | `param`    | The parameter collections, one for each part of a request                                                          |
 | `enum_`    | `RequestMethod`, `StatusCode`, `StatusText`, `ProtocolVersion`, and `SameSite`                                     |
 
@@ -466,6 +466,11 @@ query.withAdded(Map.of("id", List.of("44"))).getValues("id"); // ["42", "43", "4
 `get()` returns `null` for a missing name, and `getValues()` returns an empty
 list. A struct of the query or of the parsed body reads the first value of each
 field.
+
+An uploaded file reports its upload error with `getError()`, which is `UploadError.OK` for a file
+that has its contents. `getStream()` and `moveTo()` throw `UploadedFileUploadErrorException` for
+every other value. The server entry points build each file with `UploadError.OK`.
+A browser also sends a part for an empty file input, so check `hasClientFilename()` too.
 
 `JsonServerRequest` parses a body with the media type `application/json`. `get` returns a
 nested collection for an object and for an array. The names of an array are the

@@ -16,17 +16,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 
 import io.valkyrja.http.message.file.UploadedFile;
+import io.valkyrja.http.message.file.enum_.UploadError;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileAlreadyMovedException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidDirectoryException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileInvalidUploadedFileException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileMoveFailureException;
 import io.valkyrja.http.message.file.throwable.exception.UploadedFileUnableToWriteFileException;
+import io.valkyrja.http.message.file.throwable.exception.UploadedFileUploadErrorException;
 import io.valkyrja.http.message.stream.Stream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.stubbing.Answer;
 
 /** Test the {@link UploadedFile}. */
@@ -47,9 +51,32 @@ final class UploadedFileTest {
     }
 
     @Test
+    void requiresEitherFileOrStreamWhenTheErrorIsOk() {
+        assertThrows(
+                UploadedFileInvalidUploadedFileException.class,
+                () -> new UploadedFile(null, null, UploadError.OK, 0, null, null));
+    }
+
+    @ParameterizedTest
+    @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "OK")
+    void anUploadErrorBlocksTheStreamAndTheMove(UploadError error, @TempDir Path dir) {
+        var withNothing = new UploadedFile(null, null, error, 0, null, null);
+        var withStream = new UploadedFile(null, streamOf("data"), error, 4, null, null);
+        var target = dir.resolve("moved.txt");
+
+        assertEquals(error, withNothing.getError());
+        assertThrows(UploadedFileUploadErrorException.class, withNothing::getStream);
+        assertThrows(UploadedFileUploadErrorException.class, withStream::getStream);
+        assertThrows(
+                UploadedFileUploadErrorException.class, () -> withStream.moveTo(target.toString()));
+        assertFalse(Files.exists(target));
+    }
+
+    @Test
     void accessors() {
         var file = new UploadedFile(null, streamOf("data"), 4, "report.txt", "text/plain");
 
+        assertEquals(UploadError.OK, file.getError());
         assertTrue(file.hasSize());
         assertEquals(4, file.getSize());
         assertTrue(file.hasClientFilename());

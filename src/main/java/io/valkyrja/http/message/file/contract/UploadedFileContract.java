@@ -8,6 +8,7 @@
 
 package io.valkyrja.http.message.file.contract;
 
+import io.valkyrja.http.message.file.enum_.UploadError;
 import io.valkyrja.http.message.stream.contract.StreamContract;
 
 public interface UploadedFileContract {
@@ -19,6 +20,9 @@ public interface UploadedFileContract {
     boolean hasSize();
 
     int getSize();
+
+    /** Get the upload error of the file. */
+    UploadError getError();
 
     boolean hasClientFilename();
 
