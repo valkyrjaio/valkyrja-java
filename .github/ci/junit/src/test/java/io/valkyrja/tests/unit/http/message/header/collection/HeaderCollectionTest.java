@@ -62,6 +62,14 @@ final class HeaderCollectionTest {
     }
 
     @Test
+    void getOnlyAndGetAllExceptFindANameInAnyCase() {
+        var collection = collection();
+
+        assertEquals(Set.of("content-type"), collection.getOnly("Content-Type").keySet());
+        assertEquals(Set.of("accept"), collection.getAllExcept("CONTENT-TYPE").keySet());
+    }
+
+    @Test
     void withHeaderAndWithoutHeader() {
         var collection = collection();
 

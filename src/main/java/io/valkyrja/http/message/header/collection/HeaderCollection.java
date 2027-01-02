@@ -79,7 +79,7 @@ public class HeaderCollection implements HeaderCollectionContract {
 
     @Override
     public Map<String, HeaderContract> getOnly(String... names) {
-        Set<String> nameSet = Arrays.stream(names).collect(Collectors.toSet());
+        Set<String> nameSet = getNormalizedNames(names);
 
         Map<String, HeaderContract> result = new LinkedHashMap<>();
         for (var entry : headers.entrySet()) {
@@ -93,7 +93,7 @@ public class HeaderCollection implements HeaderCollectionContract {
 
     @Override
     public Map<String, HeaderContract> getAllExcept(String... names) {
-        Set<String> nameSet = Arrays.stream(names).collect(Collectors.toSet());
+        Set<String> nameSet = getNormalizedNames(names);
 
         Map<String, HeaderContract> result = new LinkedHashMap<>();
         for (var entry : headers.entrySet()) {
@@ -151,6 +151,12 @@ public class HeaderCollection implements HeaderCollectionContract {
         }
 
         return newCollection;
+    }
+
+    protected Set<String> getNormalizedNames(String... names) {
+        return Arrays.stream(names)
+                .map(name -> name.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toSet());
     }
 
     protected void removeHeader(String name) {
